@@ -50,73 +50,34 @@ namespace Assets._Scripts.GameControllers.Settings
         {
             value = Clamp(value);
 
-            if (Math.Abs(_settingsData.VolumeAudio - value) < double.Epsilon) return;
+            //if (Math.Abs(_settingsData.VolumeAudio - value) < double.Epsilon) return;
 
             _settingsData.VolumeAudio = value;
             OnAudioValueChanged?.Invoke(value);
             RaiseChangedForSave();
 
-            //if (value < _minSliderValue)
-            //{
-            //    value = _minSliderValue;
-            //}
-            //else if( value > _maxSliderValue)
-            //{
-            //    value = _maxSliderValue;
-            //}
-
-            //_settingsData.VolumeAudio = value;
-            //OnAudioValueChanged?.Invoke(value);
-            //OnChangedForSave?.Invoke(); // тут проблема что при загрузке ещё раз сохраняет и получается много сохранений.
         }
 
         public void SetMusicValue(double value) 
         {
             value = Clamp(value);
 
-            if (Math.Abs(_settingsData.VolumeMusic - value) < double.Epsilon) return;
+            //if (Math.Abs(_settingsData.VolumeMusic - value) < double.Epsilon) return;
 
             _settingsData.VolumeMusic = value;
             OnMusicValueChanged?.Invoke(value);
             RaiseChangedForSave();
-
-            //if (value < _minSliderValue)
-            //{
-            //    value = _minSliderValue;
-            //}
-            //else if (value > _maxSliderValue)
-            //{
-            //    value = _maxSliderValue;
-            //}
-
-            //_settingsData.VolumeMusic = value;
-            //OnMusicValueChanged?.Invoke(value);
-            //OnChangedForSave?.Invoke(); // тут проблема что при загрузке ещё раз сохраняет и получается много сохранений.
         }
 
         public void SetEffectsValue(double value) 
         {
             value = Clamp(value);
 
-            if (Math.Abs(_settingsData.VolumeEffects - value) < double.Epsilon) return;
+            //if (Math.Abs(_settingsData.VolumeEffects - value) < double.Epsilon) return;
 
             _settingsData.VolumeEffects = value;
             OnEffectsValueChanged?.Invoke(value);
             RaiseChangedForSave();
-
-
-            //if (value < _minSliderValue)
-            //{
-            //    value = _minSliderValue;
-            //}
-            //else if (value > _maxSliderValue)
-            //{
-            //    value = _maxSliderValue;
-            //}
-
-            //_settingsData.VolumeEffects = value;
-            //OnEffectsValueChanged?.Invoke(value);
-            //OnChangedForSave?.Invoke(); // тут проблема что при загрузке ещё раз сохраняет и получается много сохранений.
         }
 
         public void SetSoundStatus(bool value)
@@ -125,8 +86,6 @@ namespace Assets._Scripts.GameControllers.Settings
             OnSoundStatusChanged?.Invoke(value);
 
             RaiseChangedForSave();
-
-            //OnChangedForSave?.Invoke(); // тут проблема что при загрузке ещё раз сохраняет и получается много сохранений.
         }
 
         public void Reset()

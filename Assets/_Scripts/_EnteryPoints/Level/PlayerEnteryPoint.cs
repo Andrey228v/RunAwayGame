@@ -9,14 +9,15 @@ using Assets._Scripts.ObjectsScripts.StateMachines.Player;
 using Assets._Scripts.SaveLoad.Service;
 using Assets._Scripts.UI;
 using Assets.Input;
+using Assets.Scripts.SaveLoad.Data;
 using ECM2;
 using System;
-using Unity.VisualScripting;
+//using Unity.VisualScripting;
 using VContainer.Unity;
 
 namespace Assets._Scripts.EnteryPoints
 {
-    public class PlayerEnteryPoint : IStartable, IDisposable
+    public class PlayerEnteryPoint : IInitializable, IStartable, IDisposable
     {
         private PlayerController _playerController;
         private PlayerStateMachineFactory _playerStateMachineFactory;
@@ -29,7 +30,6 @@ namespace Assets._Scripts.EnteryPoints
         private GameLoopService _gameLoopService;
         private GameSaveLoadService _gameSaveLoadService;
         private LevelLoopService _levelLoopService;
-
         private UnitInfoUIView _unitInfoUI;
 
         public PlayerEnteryPoint(PlayerController playerController,
@@ -56,10 +56,17 @@ namespace Assets._Scripts.EnteryPoints
             _levelLoopService = levelLoopService;
         }
 
+        public void Initialize()
+        {
+            var gameSaveData = _gameSaveLoadService.GameSaveData;
+
+            _unitInfoUI = _unitInfoUIFactory();
+            _walletController.AddView(_unitInfoUI, gameSaveData);
+
+        }
+
         public void Start()
         {
-            _unitInfoUI = _unitInfoUIFactory();
-
             _levelLoopService.SaveDict.Add("PlayerController", _playerController);
             _levelLoopService.LoadDict.Add("PlayerController", _playerController);
             _levelLoopService.DieRestartDict.Add("PlayerController", _playerController);
@@ -73,12 +80,11 @@ namespace Assets._Scripts.EnteryPoints
             var levelConfig = _levelsController.Config;
             var levelData = _gameSaveLoadService.GameSaveData.LevelsData[levelConfig.LevelName];
 
-
             _playerController.Initialization(levelData);
             _playerController.Load(levelData);
 
-            //_playerController.PlayerMB.OnDie += _gameLoopController.DieRestart;
-            //_playerController.PlayerMB.OnDie += _gameLoopService.Di
+            //
+            //_walletController.Load(gameSaveData);
         }
 
         public void Dispose()
@@ -89,7 +95,6 @@ namespace Assets._Scripts.EnteryPoints
 
             _billboardManager = null;
             _unitInfoUIFactory = null;
-            //_playerController.PlayerMB.OnDie -= _gameLoopController.DieRestart;
         }
 
         private void InitPlayer(CameraView cameraController, 
@@ -97,7 +102,7 @@ namespace Assets._Scripts.EnteryPoints
             PlayerController playerController, BillboardManager billboardManager)
         {
             Character character = characterFactory();
-            character.AddComponent<PlayerMB>(); // Тут подумать так ли делать ...
+            //character.AddComponent<PlayerMB>(); // Тут подумать так ли делать ...
 
             cameraController.SetTarget(character.transform);
             InputReader inputReader = new InputReader();
@@ -107,7 +112,6 @@ namespace Assets._Scripts.EnteryPoints
             playerController.SetCharacter(character);
             playerController.SetPlayerStateMachine(playerStateMachine);
 
-            //UnitInfoUIView unitInfoUI = unitInfoUIFactory();
             _unitInfoUI.transform.SetParent(character.transform);
 
             billboardManager.AddUnitUI(_unitInfoUI);
@@ -117,10 +121,7 @@ namespace Assets._Scripts.EnteryPoints
             PlayerMB playerMB =  character.gameObject.GetComponent<PlayerMB>();
             playerMB.OnDie += RestarDie;
 
-
             playerController.SetPlayerMB(playerMB);
-
-            _walletController.AddView(_unitInfoUI);
         }
 
         //Так ли и тут ли делается ...

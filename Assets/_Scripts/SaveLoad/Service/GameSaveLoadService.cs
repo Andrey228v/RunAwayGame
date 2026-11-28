@@ -38,27 +38,6 @@ namespace Assets._Scripts.SaveLoad.Service
             _gameLogger.Log("GameSaveLoadService Dispose complite", "Service");
         }
 
-        public void RequestSave()             // ← вместо прямого SaveGame из подписчика
-        {
-            _saveDirty = true;
-            if (Time.time - _lastSaveRequestTime >= _saveCooldown)
-                FlushSave();
-        }
-
-        public void Tick()                    // вызывать из Update/корутины/UniTask
-        {
-            if (_saveDirty && Time.time - _lastSaveRequestTime >= _saveCooldown)
-                FlushSave();
-        }
-
-        public void FlushSave()
-        {
-            if (!_saveDirty) return;
-            _saveDirty = false;
-            _lastSaveRequestTime = Time.time;
-            SaveGame();
-        }
-
         public void SaveGame()
         {
             _gameLogger.Log("GameSaveLoadService Save game", "Save");

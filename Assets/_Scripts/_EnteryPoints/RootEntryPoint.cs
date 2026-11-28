@@ -119,10 +119,5 @@ namespace Assets._Scripts.EnteryPoints
         {
             _gameLoopService.SaveAllServices(_gameSaveLoadService.GameSaveData);
         }
-
-        //private void SetLanguage(int id)
-        //{
-        //    _languageManger.SetLanguageId(id);
-        //}
     }
 }

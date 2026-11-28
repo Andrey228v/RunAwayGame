@@ -64,7 +64,10 @@ namespace Assets._Scripts.EnteryPoints
 
         public void Initialize()
         {
-            _walletController.AddView(_menuTabsView);
+            var gameSaveData = _gameSaveLoadService.GameSaveData;
+
+            _walletController.AddView(_menuTabsView, gameSaveData);
+
             _achievmentsController.AddMenuView(_menuTabsView.AchievmentsParent);
             _levelsController.AddMenuView(_menuTabsView.LevelsParent);
             _languageManger.AddLangageFlip(_menuTabsView);

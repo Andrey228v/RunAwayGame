@@ -1,4 +1,5 @@
-﻿using Assets._Scripts.GameMVP.Achievments;
+﻿using Assets._Scripts.GameControllers.Wallets;
+using Assets._Scripts.GameMVP.Achievments;
 using Assets._Scripts.SaveLoad.Data;
 using Assets._Scripts.SaveLoad.Data.Interfaces.Game;
 using Assets._Scripts.UI._1MenuWindow.Achievements;
@@ -16,15 +17,24 @@ namespace Assets._Scripts.GameControllers.Achievments
         private IGameLogger _gameLogger;
         private Transform _objectParent;
         private readonly AchievmentDictinaryModel _dictinaryModel;
-        private readonly Dictionary<string, AchievementView> _dictinaryView;
+        private readonly Dictionary<string, AchievementView> _dictionaryView;
+        private readonly List<AchievmentsReward> _listRewards;
 
-        public AchievmentsController(IGameLogger gameLogger, AchievmentDictinaryModel dictinaryModel) 
+        public AchievmentsController(IGameLogger gameLogger, AchievmentDictinaryModel dictinaryModel, WalletController walletController) 
         {
+            _listRewards = new();
+
             _gameLogger = gameLogger;
-            _dictinaryView = new Dictionary<string, AchievementView>();
+            _dictionaryView = new Dictionary<string, AchievementView>();
             _dictinaryModel = dictinaryModel;
 
             _dictinaryModel.OnObjectAdd += ObjectInit;
+
+
+            CreateDictionaryRewards(walletController);
+
+
+
         }
 
         //Надо проверить работает ли...
@@ -44,13 +54,15 @@ namespace Assets._Scripts.GameControllers.Achievments
                 gameSaveData.AchievmentsData = dictData;
             }
 
+            int counter = 0;
+
             foreach (var key in dictData.Keys)
             {
                 var id = dictData[key].Id;
                 var data = dictData[key];
-                var reward = new AchievmentsReward();
-
+                var reward = _listRewards[counter];
                 _dictinaryModel.TryAddObject(id, data, reward); // под вопросом... почему тут Трай, а это никак не используется.
+                counter++;
             }
         }
 
@@ -61,16 +73,16 @@ namespace Assets._Scripts.GameControllers.Achievments
 
         public void DisposeMenuView()
         {
-            foreach(var key in _dictinaryView.Keys)
+            foreach(var key in _dictionaryView.Keys)
             {
-                var view = _dictinaryView[key];
+                var view = _dictionaryView[key];
 
                 if(_dictinaryModel.TryGetModel(key, out var model))
                 {
                     view.OnTakeRewardButtonClick -= model.TakeReward;
                 }
             }
-            _dictinaryView.Clear();
+            _dictionaryView.Clear();
         }
 
         public void AddMenuView(Transform parent)
@@ -83,7 +95,7 @@ namespace Assets._Scripts.GameControllers.Achievments
                 {
                     var id = view.Id;
 
-                    _dictinaryView.Add(id, view);
+                    _dictionaryView.Add(id, view);
 
                     //var data = new AchievmentData();
                     //var reward = new AchievmentsReward();
@@ -97,7 +109,7 @@ namespace Assets._Scripts.GameControllers.Achievments
 
         private void OnModelStatusChanged(string id, AchievmentData data)
         {
-            if (_dictinaryView.TryGetValue(id, out var view))
+            if (_dictionaryView.TryGetValue(id, out var view))
             {
                 view.SetDataView(data);
             }
@@ -133,21 +145,29 @@ namespace Assets._Scripts.GameControllers.Achievments
         {
             _dictinaryModel.Reset();
         }
+    
+        private void CreateDictionaryRewards(WalletController walletController) 
+        {
+            var rewardType1 = new AchievmentsReward();
+            rewardType1.AddRevard(new CoinReward(10, walletController));
 
-        //public void Reset(GameSaveData gameSaveData, LevelConfig levelConfig)
-        //{
-        //    //_gameLogger.Log("AchievmentsController RESET", "Success");
+            var rewardType2 = new AchievmentsReward();
+            rewardType2.AddRevard(new GobeletReward(1, walletController));
 
-        //    //for (int i = 0; i < _modelsAchievments.Count; i++)
-        //    //{
-        //    //    var model = _modelsAchievments[i];
-        //    //    var data = gameSaveData.AchievmentsData[i];
+            var rewardType3 = new AchievmentsReward();
+            rewardType3.AddRevard(new CoinReward(5, walletController));
+            rewardType3.AddRevard(new GobeletReward(2, walletController));
 
-        //    //    model.Reset(data);
-
-        //    //    UpdateCellView(data);
-        //    //}
-        //}
-
+            //Тут переделать надо... 
+            _listRewards.Add(rewardType1);
+            _listRewards.Add(rewardType2);
+            _listRewards.Add(rewardType3);
+            _listRewards.Add(rewardType1);
+            _listRewards.Add(rewardType1);
+            _listRewards.Add(rewardType2);
+            _listRewards.Add(rewardType1);
+            _listRewards.Add(rewardType1);
+        }
+    
     }
 }

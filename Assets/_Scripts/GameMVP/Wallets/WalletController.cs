@@ -67,11 +67,12 @@ namespace Assets._Scripts.GameControllers.Wallets
             _model.Reset();
         }
 
-        public void AddView(IWalletView view)
+        public void AddView(IWalletView view, GameSaveData data)
         {
             if (view == null || _views.Contains(view)) return;
 
             _views.Add(view);
+            _model.LoadData(data.WalletData);
         }
 
         public void RemoveView(IWalletView view)

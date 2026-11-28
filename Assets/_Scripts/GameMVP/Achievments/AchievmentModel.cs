@@ -27,10 +27,8 @@ namespace Assets._Scripts.GameControllers.Achievments
         private AchievmentsReward _achievmentsReward;
         private AchievmentData _data;
         private IGameLogger _gameLogger;
-
         public event Action<AchievmentData> OnUnlock; // открылась ачивка
         public event Action<string, AchievmentData> OnAchievementDataChanged;
-
         public AchievmentData Data => _data;
 
         public AchievmentModel(
@@ -47,6 +45,11 @@ namespace Assets._Scripts.GameControllers.Achievments
         {
             _data = data;
             OnAchievementDataChanged?.Invoke(_data.Id, _data);
+        }
+
+        public void SetReward()
+        {
+
         }
 
         public void TakeReward() // Событие для нажатия кнопки взять награду. Доступно после открытия.

@@ -35,6 +35,8 @@ namespace Assets._Scripts.Installers
         [SerializeField] private Character _characterPrefab; // префаб Unit, тут надо префаб делать пустой без Player и Bot. Потом переделать.
         [SerializeField] private NavMeshCharacter _navMeshCharacterPrefab;
 
+
+
 #if UNITY_EDITOR
         private void OnValidate()
         {
@@ -89,7 +91,8 @@ namespace Assets._Scripts.Installers
 
             builder.RegisterFactory<Character>(container => () =>
             {
-                return container.Instantiate(_characterPrefab);
+                var chp = container.Instantiate(_characterPrefab);
+                return chp;
             }, Lifetime.Transient);
 
             builder.RegisterFactory<NavMeshCharacter>(container => () =>

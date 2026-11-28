@@ -1,7 +1,6 @@
-﻿using Assets._Scripts.GameControllers;
-using Assets._Scripts.GameControllers.Levels;
-using Assets._Scripts.GameControllers.Wallets;
+﻿using Assets._Scripts.GameControllers.Wallets;
 using Assets._Scripts.ObjectsScripts.UI.GamePanel;
+using Assets._Scripts.SaveLoad.Service;
 using Assets._Scripts.SceneLoading;
 using Assets.Scripts.UI;
 using System;
@@ -10,46 +9,39 @@ using VContainer.Unity;
 
 namespace Assets._Scripts.EnteryPoints
 {
-    public class PlayerHUDEnteryPoint : IStartable, IDisposable
+    public class PlayerHUDEnteryPoint : IInitializable, IDisposable
     {
         private Func<GamePanelView> _gamePanelFactory;
         private WalletController _walletController;
         private GamePanelController _gamePanelController;
-        private GameLoopService _gameLoopService;
         private LoadManager _loadManager;
-        private LevelsController _levelsController;
         private List<SceneGroupHandle> _sceneGroupHandle;
         private GamePanelView _panel;
+        private GameSaveLoadService _gameSaveLoadService;
 
         public PlayerHUDEnteryPoint(Func<GamePanelView> gamePanelFactory,
             GamePanelController gamePanelController,
-            GameLoopService gameLoopService,
             LoadManager loadManager,
-            LevelsController levelsController,
+            GameSaveLoadService gameSaveLoadService,
             List<SceneGroupHandle> sceneGroupHandle,
             WalletController walletController) 
         {
             _walletController = walletController;
             _gamePanelFactory = gamePanelFactory;
             _gamePanelController = gamePanelController;
-            _gameLoopService = gameLoopService;
             _loadManager = loadManager;
-            _levelsController = levelsController;
             _sceneGroupHandle = sceneGroupHandle;
+            _gameSaveLoadService = gameSaveLoadService;
         }
 
-        public void Start()
+        public void Initialize()
         {
+            var gameSaveData = _gameSaveLoadService.GameSaveData;
+
             _panel = _gamePanelFactory();
-            _walletController.AddView(_panel);
+            _walletController.AddView(_panel, gameSaveData);
 
             _gamePanelController.AddGamePaneView(_panel);
-
-            //_levelsController.SaveList.Add(_gamePanelController);
-            //_levelsController.LoadList.Add(_gamePanelController);
-            //_levelsController.RestartList.Add(_gamePanelController);
-            //_levelsController.FinishList.Add(_gamePanelController);
-
             _panel.GameWinPanelView.OnButtonBackToMenuClick += TransitToMenuWindow;
             _panel.GameMenuPanelView.OnButtonBackToMenuClick += TransitToMenuWindow;
         }

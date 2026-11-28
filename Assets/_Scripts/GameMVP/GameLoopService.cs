@@ -66,8 +66,10 @@ namespace Assets._Scripts.GameControllers
                 var levelData = gameSaveData.LevelsData[levelName];
                 _levelLoopSerivece.SaveAllServices(levelData);
             }
-
-            _gameSaveLoadService.SaveGame();
+            else
+            {
+                _gameSaveLoadService.SaveGame();
+            }
         }
 
         public void LoadHightLevelServices(GameSaveData gameSaveData)

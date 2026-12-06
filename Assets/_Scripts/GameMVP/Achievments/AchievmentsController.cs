@@ -96,11 +96,6 @@ namespace Assets._Scripts.GameControllers.Achievments
                     var id = view.Id;
 
                     _dictionaryView.Add(id, view);
-
-                    //var data = new AchievmentData();
-                    //var reward = new AchievmentsReward();
-
-                    //_dictinaryModel.TryAddObject(id, data, reward); // под вопросом... почему тут Трай, а это никак не используется.
                     _dictinaryModel.TryGetModel(id, out var model); // под вопросом. Тут тоже трай не понятно зачем.
                     view.OnTakeRewardButtonClick += model.TakeReward;
                 }

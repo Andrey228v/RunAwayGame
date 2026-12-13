@@ -32,23 +32,5 @@ namespace Assets.Scripts.SaveLoad.Data
             CheckPoints = checkPoints;
             Coins = coins;
         }
-
-        public void ResetData(LevelConfig levelConfig)
-        {
-            //LastCheckPointPosition = levelConfig.StartPosition;
-
-            //PlayerData.ResetData();
-
-            // Переделать.
-            //foreach (var checkPoint in CheckPoints) 
-            //{
-            //    checkPoint.ResetData();
-            //}
-
-            //foreach (var coin in Coins)
-            //{
-            //    coin.ResetData();
-            //}
-        }
     }
 }

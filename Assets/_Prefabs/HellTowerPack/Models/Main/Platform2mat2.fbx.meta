@@ -15,7 +15,7 @@ ModelImporter:
       name: Orange
     second: {fileID: -876546973899608171, guid: cced9f3c935be1043bd3001fbd8963b5, type: 3}
   materials:
-    materialImportMode: 2
+    materialImportMode: 0
     materialName: 0
     materialSearch: 1
     materialLocation: 1

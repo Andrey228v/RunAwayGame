@@ -13,10 +13,7 @@ namespace Assets._Scripts.ObjectsScripts.Points.CheckPoint
         [SerializeField] private Material _diactivateMaterail;
         [SerializeField] private Transform _savePointPlayerPosition;
 
-
         public event Action<string, bool, Vector3> OnActivateObject;
-
-        private int _isHitID = Shader.PropertyToID("_isHit");
 
         public string Id => _id;
 

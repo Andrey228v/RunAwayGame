@@ -364,10 +364,10 @@
     },
     "m_Color": {
         "color": {
-            "r": 103.96829223632813,
+            "r": 766.9961547851563,
             "g": 0.0,
             "b": 0.0,
-            "a": 0.9137254953384399
+            "a": 1.0
         },
         "mode": 1
     }
@@ -483,7 +483,7 @@
     "m_Hidden": false,
     "m_ShaderOutputName": "Smoothness",
     "m_StageCapability": 2,
-    "m_Value": 0.5,
+    "m_Value": 0.0,
     "m_DefaultValue": 0.5,
     "m_Labels": [],
     "m_LiteralMode": false

@@ -14,11 +14,5 @@ namespace Assets.Scripts.SaveLoad
             PlayerPosition = Vector3.zero;
             PlayerRotation = Quaternion.identity;
         }
-
-        public void ResetData()
-        {
-            PlayerPosition = new Vector3();
-            PlayerRotation = new Quaternion();
-        }
     }
 }

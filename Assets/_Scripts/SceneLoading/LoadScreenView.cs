@@ -13,34 +13,34 @@ namespace Assets._Scripts.SceneLoading
         [SerializeField] private Canvas _loadingCanvas;
         [SerializeField] private Camera _loadingCamera;
 
-        public void Show()
-        {
-            _loadingCanvas.gameObject.SetActive(true);
-            _loadingCamera.gameObject.SetActive(true);
-        }
+        //public void Show()
+        //{
+        //    _loadingCanvas.gameObject.SetActive(true);
+        //    _loadingCamera.gameObject.SetActive(true);
+        //}
 
-        public void Hide()
-        {
-            _loadingCanvas.gameObject.SetActive(false);
-            _loadingCamera.gameObject.SetActive(false);
-        }
+        //public void Hide()
+        //{
+        //    _loadingCanvas.gameObject.SetActive(false);
+        //    _loadingCamera.gameObject.SetActive(false);
+        //}
 
-        public void SetProgress(float progress)
-        {
-            _progressBar.value = progress;
-        }
+        //public void SetProgress(float progress)
+        //{
+        //    _progressBar.value = progress;
+        //}
 
-        public void SetStatus(string status)
-        {
-            _statusText.text = status;
-        }
+        //public void SetStatus(string status)
+        //{
+        //    _statusText.text = status;
+        //}
 
-        public IProgress<float> CreateProgressReporter()
-        {
-            return Progress.Create<float>(value =>
-            {
-                _progressBar.value = value;
-            });
-        }
+        //public IProgress<float> CreateProgressReporter()
+        //{
+        //    return Progress.Create<float>(value =>
+        //    {
+        //        _progressBar.value = value;
+        //    });
+        //}
     }
 }

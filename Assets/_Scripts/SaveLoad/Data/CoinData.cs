@@ -7,10 +7,5 @@ namespace Assets._Scripts.SaveLoad.Data
     {
         public string Id;
         public bool IsActivated;
-
-        public void ResetData()
-        {
-            IsActivated = false;
-        }
     }
 }

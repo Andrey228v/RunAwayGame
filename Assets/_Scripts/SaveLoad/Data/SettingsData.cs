@@ -22,13 +22,5 @@ namespace Assets._Scripts.SaveLoad.Data
             VolumeEffects = volumeEffects;
             IsSoundOn = isSoundOn;
         }
-
-        public void ResetData()
-        {
-            VolumeAudio = 0.5;
-            VolumeMusic = 0.5;
-            VolumeEffects = 0.5;
-            IsSoundOn = true;
-        }
     }
 }

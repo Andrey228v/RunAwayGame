@@ -93,7 +93,6 @@ namespace Assets._Scripts.EnteryPoints
             _menuTabsView.OnLevelStart2 += LoadLevel;
 
             _menuTabsView.OnButtonDeletSaveClick += ResetSaveData;
-            //_menuTabsView.OnButtonDeletSaveClick += _gameSaveLoadService.ResetSaveData; // тут вопрос в том, что эвент должен ли с вью приходить или нет...
         }
 
         public void Dispose()
@@ -107,7 +106,6 @@ namespace Assets._Scripts.EnteryPoints
             _menuTabsView.OnLevelStart2 -= LoadLevel;
 
             _menuTabsView.OnButtonDeletSaveClick -= ResetSaveData;
-            //_menuTabsView.OnButtonDeletSaveClick -= _gameSaveLoadService.ResetSaveData;
 
             _walletController.RemoveView(_menuTabsView);
             _languageManger.RemoveLanguageFlip(_menuTabsView);
@@ -116,15 +114,13 @@ namespace Assets._Scripts.EnteryPoints
         }
 
         //Временное решение ?? 
-        private async void LoadLevel(int id)
+        private void LoadLevel(int id)
         {
-            await _loadManager.LoadScene(_scensGroups[id]);
+            _loadManager.LoadScene(_scensGroups[id]);
         }
 
         private void ResetSaveData()
         {
-            //_gameLoopController.ResetGame(_gameSaveLoadService.GameSaveData);
-            
             _gameSaveLoadService.ResetSaveData();
             _gameLoopController.LoadHightLevelServices(_gameSaveLoadService.GameSaveData);
         }

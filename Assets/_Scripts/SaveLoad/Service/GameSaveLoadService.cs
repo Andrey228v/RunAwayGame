@@ -4,7 +4,6 @@ using Assets.Scripts.SaveLoad;
 using Assets.Scripts.SaveLoad.Data;
 using System;
 using System.Collections.Generic;
-using UnityEngine;
 
 namespace Assets._Scripts.SaveLoad.Service
 {
@@ -13,10 +12,6 @@ namespace Assets._Scripts.SaveLoad.Service
         private readonly EasySaveSystem _saveSystem;
         private GameSaveData _gameSaveData;
         private readonly IGameLogger _gameLogger;
-
-        private float _saveCooldown = 1f;     // сек
-        private float _lastSaveRequestTime = -999f;
-        private bool _saveDirty;
 
         public GameSaveData GameSaveData => _gameSaveData;
 

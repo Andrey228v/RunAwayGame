@@ -70,7 +70,7 @@ namespace Assets._Scripts.EnteryPoints
 
         }
 
-        public async void Initialize()
+        public void Initialize()
         {
             Application.targetFrameRate = 60;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
@@ -110,8 +110,7 @@ namespace Assets._Scripts.EnteryPoints
 
             _settingsModel.OnChangedForSave += SaveLevel;
 
-
-            await _loadManager.LoadScene(_scensGroups[0]);
+            _loadManager.LoadScene(_scensGroups[0]);
         }
 
         //Сохранаяем при взятии чекпоинта, монетки, завершении уровня.

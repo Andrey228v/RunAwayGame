@@ -54,9 +54,9 @@ namespace Assets._Scripts.EnteryPoints
             _panel.GameMenuPanelView.OnButtonBackToMenuClick -= TransitToMenuWindow;
         }
 
-        private async void TransitToMenuWindow()
+        private void TransitToMenuWindow()
         {
-            await _loadManager.LoadScene(_sceneGroupHandle[0]);
+            _loadManager.LoadScene(_sceneGroupHandle[0]);
         }
     }
 }

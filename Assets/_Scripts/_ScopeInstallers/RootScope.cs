@@ -9,7 +9,6 @@ using Assets._Scripts.GameControllers.Wallets;
 using Assets._Scripts.GameMVP;
 using Assets._Scripts.GameMVP.Achievments;
 using Assets._Scripts.GameMVP.Language;
-using Assets._Scripts.GameMVP.Levels;
 using Assets._Scripts.SaveLoad.Service;
 using Assets._Scripts.SceneLoading;
 using Assets._Scripts.UI;
@@ -30,12 +29,9 @@ namespace Assets._Scripts.Installers
         [SerializeField] private List<LanguageConfig> _languages;
         [SerializeField] private List<SceneGroupHandle> _sceneGroupHandle;
         [SerializeField] private LoadScreenView _loadScreenView;
-
         [SerializeField] private UnitInfoUIView _unitInfoUIPrefab;
         [SerializeField] private Character _characterPrefab; // префаб Unit, тут надо префаб делать пустой без Player и Bot. Потом переделать.
         [SerializeField] private NavMeshCharacter _navMeshCharacterPrefab;
-
-
 
 #if UNITY_EDITOR
         private void OnValidate()
@@ -69,7 +65,6 @@ namespace Assets._Scripts.Installers
             builder.RegisterEntryPoint<GameLoopService>(Lifetime.Singleton).AsSelf();
             builder.RegisterEntryPoint<LevelLoopService>(Lifetime.Singleton).AsSelf();
 
-            //builder.RegisterEntryPoint<LevelsDictinaryModel>().AsSelf();
             builder.RegisterEntryPoint<AchievmentDictinaryModel>().AsSelf();
             builder.RegisterEntryPoint<BillboardManager>().AsSelf();
 
@@ -100,12 +95,5 @@ namespace Assets._Scripts.Installers
                 return container.Instantiate(_navMeshCharacterPrefab);
             }, Lifetime.Transient);
         }
-
-        //private LanguageModel CreateModelLanguage()
-        //{
-        //    LanguageModel model = new LanguageModel();
-
-        //    return model;
-        //}
     }
 }

@@ -10,16 +10,16 @@ namespace Assets._Scripts.SceneLoading
         public string groupName;
         public List<SceneWrapper> scenesNames;
 
-        public string FindSceneNameByType(SceneType sceneType)
-        {
-            // под вопросом
-            return scenesNames.FirstOrDefault(scene => scene.type == sceneType).Name;
-        }
+        //public string FindSceneNameByType(SceneType sceneType)
+        //{
+        //    // под вопросом
+        //    return scenesNames.FirstOrDefault(scene => scene.type == sceneType).Name;
+        //}
 
-        //Надо изменить...
-        public SceneWrapper FindScene(string sceneName)
-        {
-            return scenesNames.FirstOrDefault(scene => scene.Name == sceneName);
-        }
+        ////Надо изменить...
+        //public SceneWrapper FindScene(string sceneName)
+        //{
+        //    return scenesNames.FirstOrDefault(scene => scene.Name == sceneName);
+        //}
     }
 }

@@ -6,8 +6,6 @@ namespace Assets._Scripts.SaveLoad.Data
     public class AchievmentData
     {
         public string Id;
-        //public string Name;
-        //public string Description;
         public bool IsUnlock;
         public int TargetValue;
         public int CurrentValue;
@@ -20,12 +18,6 @@ namespace Assets._Scripts.SaveLoad.Data
         public AchievmentData()
         {
 
-        }
-
-        public void ResetData()
-        {
-            IsUnlock = false;
-            IsRevardEnable = false;
         }
     }
 }

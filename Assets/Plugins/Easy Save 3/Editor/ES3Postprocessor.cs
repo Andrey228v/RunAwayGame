@@ -3,12 +3,7 @@ using UnityEditor;
 using UnityEditor.Callbacks;
 using UnityEditor.SceneManagement;
 using UnityEngine.SceneManagement;
-using System.Collections;
 using System.Collections.Generic;
-using System.Reflection;
-using ES3Internal;
-using System.Linq;
-
 
 /*
  * ---- How Postprocessing works for the reference manager ----
@@ -102,21 +97,22 @@ public class ES3Postprocessor : UnityEditor.AssetModificationProcessor
         for (int i = 0; i < stream.length; i++)
         {
             var eventType = stream.GetEventType(i);
-            int[] instanceIds;
+            EntityId[] instanceIds;
             Scene scene;
 
             if (eventType == ObjectChangeKind.ChangeGameObjectOrComponentProperties)
             {
                 ChangeGameObjectOrComponentPropertiesEventArgs evt;
                 stream.GetChangeGameObjectOrComponentPropertiesEvent(i, out evt);
-                instanceIds = new int[] { evt.instanceId };
+                instanceIds = new EntityId[] { evt.entityId};
+                //EntityId entityId = evt.entityId;
                 scene = evt.scene;
             }
             else if (eventType == ObjectChangeKind.CreateGameObjectHierarchy)
             {
                 CreateGameObjectHierarchyEventArgs evt;
                 stream.GetCreateGameObjectHierarchyEvent(i, out evt);
-                instanceIds = new int[] { evt.instanceId };
+                instanceIds = new EntityId[] { evt.entityId };
                 scene = evt.scene;
             }
             /*else if (eventType == ObjectChangeKind.ChangeAssetObjectProperties)
@@ -129,7 +125,7 @@ public class ES3Postprocessor : UnityEditor.AssetModificationProcessor
             {
                 UpdatePrefabInstancesEventArgs evt;
                 stream.GetUpdatePrefabInstancesEvent(i, out evt);
-                instanceIds = evt.instanceIds.ToArray();
+                instanceIds = evt.entityIds.ToArray();
                 scene = evt.scene;
             }
             else
@@ -144,7 +140,7 @@ public class ES3Postprocessor : UnityEditor.AssetModificationProcessor
             {
                 try
                 {
-                    var obj = EditorUtility.InstanceIDToObject(id);
+                    var obj = EditorUtility.EntityIdToObject(id);
 
                     if (obj == null)
                         continue;

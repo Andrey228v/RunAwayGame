@@ -1,6 +1,7 @@
 ﻿using Assets._Scripts.EnteryPoints;
 using Assets._Scripts.GameControllers.Levels;
 using Assets._Scripts.GameMVP;
+using Assets._Scripts.GameMVP.Achievments;
 using Assets._Scripts.GameMVP.LevelLoop.Participants;
 using Assets._Scripts.ObjectsScripts.Coins;
 using Assets._Scripts.ObjectsScripts.Points.CheckPoint;
@@ -51,6 +52,7 @@ namespace Assets._Scripts.Installers
             builder.RegisterEntryPoint<FinishController>().AsSelf();
             builder.RegisterEntryPoint<FinishModel>().AsSelf();
             builder.RegisterEntryPoint<LevelEnteryPoint>();
+            builder.RegisterEntryPoint<LevelAchievementTracker>();
 
             builder.RegisterEntryPoint<LastCheckPointController>().AsSelf();
             builder.RegisterEntryPoint<LastCheckPointModel>().AsSelf();

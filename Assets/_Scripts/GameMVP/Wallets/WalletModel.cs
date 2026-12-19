@@ -35,12 +35,11 @@ namespace Assets._Scripts.GameControllers.Wallets
                 return;
             }
 
-            int oldCoins = _data.Coins;
-            _data.Coins = Mathf.Min(_maxCoins, _data.Coins + amount);
-            int actualAdded = _data.Coins - oldCoins;
+            int actualAdded = Mathf.Min(amount, _maxCoins - _data.Coins);
 
             if (actualAdded > 0)
             {
+                _data.Coins += actualAdded;
                 _data.LastTransactionAmount = actualAdded;
                 _data.LastTransactionTime = DateTime.Now.ToString("HH:mm:ss");
 

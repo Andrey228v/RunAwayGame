@@ -4,24 +4,15 @@ using System;
 
 namespace Assets._Scripts.ObjectsScripts.Points.Finish
 {
-    public class FinishController : IFinish
+    public sealed class FinishController : IFinish, IDisposable
     {
-        private FinishPointView _finishPointView;
-        private FinishModel _finishModel;
-
-        public event Action<int> OnFinishLvl0;
-        public event Action<int> OnFinishLvl1;
-        public event Action<int> OnFinishLvl2;
+        private readonly FinishPointView _finishPointView;
+        private readonly FinishModel _finishModel;
 
         public FinishController(FinishModel finishModel, FinishPointView finishPointView)
         {
-            if (finishPointView != null || finishModel != null)
-            {
-                _finishPointView = finishPointView;
-                _finishModel = finishModel;
-            }
-            else
-                throw new ArgumentNullException(nameof(finishPointView), "CoinController parent cannot be null");
+            _finishModel = finishModel ?? throw new ArgumentNullException(nameof(finishModel));
+            _finishPointView = finishPointView ?? throw new ArgumentNullException(nameof(finishPointView));
 
             _finishPointView.OnActivateObject += SetActivateStatus;
             _finishModel.OnObjectStatusChange += UpdatePointView;
@@ -31,27 +22,11 @@ namespace Assets._Scripts.ObjectsScripts.Points.Finish
         {
             _finishPointView.OnActivateObject -= SetActivateStatus;
             _finishModel.OnObjectStatusChange -= UpdatePointView;
-
-            _finishPointView = null;
-            _finishModel = null;
         }
 
         public void Finish(LevelData levelData)
         {
             _finishModel.Reset();
-
-            if (levelData.Id == "0")
-            {
-                OnFinishLvl0?.Invoke(1);
-            }
-            else if (levelData.Id == "1")
-            {
-                OnFinishLvl1?.Invoke(1);
-            }
-            else if (levelData.Id == "2")
-            {
-                OnFinishLvl2?.Invoke(1);
-            }
         }
 
         public void SetActivateStatus(bool status)

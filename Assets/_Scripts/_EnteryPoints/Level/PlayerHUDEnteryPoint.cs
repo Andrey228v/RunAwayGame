@@ -1,4 +1,5 @@
-﻿using Assets._Scripts.GameControllers.Wallets;
+﻿using Assets._Scripts.GameMVP;
+using Assets._Scripts.GameControllers.Wallets;
 using Assets._Scripts.ObjectsScripts.UI.GamePanel;
 using Assets._Scripts.SaveLoad.Service;
 using Assets._Scripts.SceneLoading;
@@ -14,6 +15,7 @@ namespace Assets._Scripts.EnteryPoints
         private Func<GamePanelView> _gamePanelFactory;
         private WalletController _walletController;
         private GamePanelController _gamePanelController;
+        private readonly LevelLoopService _levelLoopService;
         private LoadManager _loadManager;
         private List<SceneGroupHandle> _sceneGroupHandle;
         private GamePanelView _panel;
@@ -21,6 +23,7 @@ namespace Assets._Scripts.EnteryPoints
 
         public PlayerHUDEnteryPoint(Func<GamePanelView> gamePanelFactory,
             GamePanelController gamePanelController,
+            LevelLoopService levelLoopService,
             LoadManager loadManager,
             GameSaveLoadService gameSaveLoadService,
             List<SceneGroupHandle> sceneGroupHandle,
@@ -29,6 +32,7 @@ namespace Assets._Scripts.EnteryPoints
             _walletController = walletController;
             _gamePanelFactory = gamePanelFactory;
             _gamePanelController = gamePanelController;
+            _levelLoopService = levelLoopService;
             _loadManager = loadManager;
             _sceneGroupHandle = sceneGroupHandle;
             _gameSaveLoadService = gameSaveLoadService;
@@ -56,6 +60,7 @@ namespace Assets._Scripts.EnteryPoints
 
         private void TransitToMenuWindow()
         {
+            _levelLoopService.SaveProgress();
             _loadManager.LoadScene(_sceneGroupHandle[0]);
         }
     }

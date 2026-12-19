@@ -1,4 +1,5 @@
-﻿using Assets._Scripts.GameMVP.LevelLoop.Participants;
+﻿using Assets._Scripts.GameControllers;
+using Assets._Scripts.GameMVP.LevelLoop.Participants;
 using Assets.Scripts.SaveLoad.Data;
 using System;
 using UnityEngine;
@@ -7,18 +8,26 @@ namespace Assets._Scripts.GameMVP
 {
     public sealed class LevelLoopService
     {
+        private readonly IGameLoopService _gameLoopService;
+        private LevelData _levelData;
         private ILevelParticipantOperations _operations;
         private ILevelParticipantRegistry _registry;
         private int _lastFinishFrame = -1;
 
+        public LevelLoopService(IGameLoopService gameLoopService)
+        {
+            _gameLoopService = gameLoopService;
+        }
+
         // Пока сервис живёт в RootScope, LevelEnteryPoint подключает реестр своего уровня.
-        internal void Attach(ILevelParticipantOperations operations, ILevelParticipantRegistry registry)
+        internal void Attach(LevelData levelData, ILevelParticipantOperations operations, ILevelParticipantRegistry registry)
         {
             if (operations == null)
             {
                 throw new ArgumentNullException(nameof(operations));
             }
 
+            _levelData = levelData ?? throw new ArgumentNullException(nameof(levelData));
             _registry = registry ?? throw new ArgumentNullException(nameof(registry));
             _operations = operations;
             _lastFinishFrame = -1;
@@ -31,6 +40,7 @@ namespace Assets._Scripts.GameMVP
                 return false;
             }
 
+            _levelData = null;
             _operations = null;
             _registry = null;
             return true;
@@ -46,24 +56,28 @@ namespace Assets._Scripts.GameMVP
             return _registry.Register(participant);
         }
 
-        public void SaveAllServices(LevelData levelData)
+        public void LoadLevel()
         {
-            GetOperations().SaveAll(levelData);
+            GetOperations().LoadAll(_levelData);
         }
 
-        public void LoadAllServices(LevelData levelData)
+        public void SaveProgress()
         {
-            GetOperations().LoadAll(levelData);
+            GetOperations().SaveAll(_levelData);
+            _gameLoopService.SaveNow();
         }
 
-        public void DieRestart(LevelData levelData)
+        public void DieRestart()
         {
-            GetOperations().DieRestartAll(levelData);
+            GetOperations().DieRestartAll(_levelData);
+            _gameLoopService.NotifyPlayerDied();
+            GetOperations().SaveAll(_levelData);
+            _gameLoopService.CollectProfileData();
         }
 
-        public bool TryFinish(LevelData levelData)
+        public bool TryFinish()
         {
-            // Сейчас финиш сразу возвращает игрока на старт. Игнорируем дубли от коллайдеров в том же кадре.
+            // До перехода к отдельным попыткам финиш сразу возвращает игрока на старт.
             int frame = Time.frameCount;
             if (_lastFinishFrame == frame)
             {
@@ -72,7 +86,9 @@ namespace Assets._Scripts.GameMVP
 
             var operations = GetOperations();
             _lastFinishFrame = frame;
-            operations.FinishAll(levelData);
+            operations.FinishAll(_levelData);
+            _gameLoopService.NotifyLevelFinished();
+            SaveProgress();
             return true;
         }
 

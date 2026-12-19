@@ -27,7 +27,6 @@ namespace Assets._Scripts.EnteryPoints
         private Func<UnitInfoUIView> _unitInfoUIFactory;
         private LevelsController _levelsController;
         private WalletController _walletController;
-        private GameLoopService _gameLoopService;
         private GameSaveLoadService _gameSaveLoadService;
         private readonly LevelLoopService _levelLoopService;
         private IDisposable _playerRegistration;
@@ -38,7 +37,6 @@ namespace Assets._Scripts.EnteryPoints
             Func<Character> characterFactory, CameraView cameraController,
             BillboardManager billboardManager, Func<UnitInfoUIView> unitInfoUIFactory,
             WalletController walletController,
-            GameLoopService gameLoopController,
             GameSaveLoadService gameSaveLoadService,
             LevelLoopService levelLoopService,
             LevelsController levelsController
@@ -52,7 +50,6 @@ namespace Assets._Scripts.EnteryPoints
             _unitInfoUIFactory = unitInfoUIFactory;
             _walletController = walletController;
             _levelsController = levelsController;
-            _gameLoopService = gameLoopController;
             _gameSaveLoadService = gameSaveLoadService;
             _levelLoopService = levelLoopService;
         }
@@ -123,7 +120,7 @@ namespace Assets._Scripts.EnteryPoints
         //Так ли и тут ли делается ...
         private void RestarDie()
         {
-            _gameLoopService.DieRestart(_gameSaveLoadService.GameSaveData);
+            _levelLoopService.DieRestart();
         }
     }
 }

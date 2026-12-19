@@ -12,7 +12,7 @@ using UnityEngine;
 
 namespace Assets._Scripts.GameControllers.Achievments
 {
-    public class AchievmentsController : ISaveGame, ILoadGame, IResetGame, IDisposable
+    public class AchievmentsController : IInitGame, ISaveGame, ILoadGame, IResetGame, IDisposable
     {
         private IGameLogger _gameLogger;
         private Transform _objectParent;

@@ -29,7 +29,7 @@ namespace Assets._Scripts.EnteryPoints
         private LoadManager _loadManager;
         private readonly LanguageManger _languageManger;
         private SettingsController _settingsController;
-        private GameLoopService _gameLoopController;
+        private IGameLoopService _gameLoopController;
 
         public MenuEnteryPoint(
             AchievmentsController achievmentsController,
@@ -43,7 +43,7 @@ namespace Assets._Scripts.EnteryPoints
             LanguageViewMenu viewLanguageMenu,
             LanguageManger languageManger,
             SettingsController settingsController,
-            GameLoopService gameLoopController,
+            IGameLoopService gameLoopController,
             List<SceneGroupHandle> scensGroups
             ) 
         {
@@ -81,11 +81,7 @@ namespace Assets._Scripts.EnteryPoints
 
             _levelsController.Initialization(gameSaveData);
 
-            _levelsController.Load(gameSaveData);
-            _walletController.Load(gameSaveData);
-            _achievmentsController.Load(gameSaveData);
-            _languageController.Load(gameSaveData);
-            _settingsController.Load(gameSaveData);
+            _gameLoopController.LoadProfile();
 
 
             _menuTabsView.OnLevelStart0 += LoadLevel;
@@ -121,8 +117,7 @@ namespace Assets._Scripts.EnteryPoints
 
         private void ResetSaveData()
         {
-            _gameSaveLoadService.ResetSaveData();
-            _gameLoopController.LoadHightLevelServices(_gameSaveLoadService.GameSaveData);
+            _gameLoopController.ResetProfile();
         }
     }
 }

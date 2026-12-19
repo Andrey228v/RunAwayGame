@@ -58,12 +58,12 @@ namespace Assets._Scripts.Installers
             builder.Register<LoadManager>(Lifetime.Singleton);
             builder.RegisterEntryPoint<GameSaveLoadService>(Lifetime.Singleton).AsSelf();
             builder.RegisterEntryPoint<LevelsController>().AsSelf();
+            builder.Register<WalletController>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.RegisterEntryPoint<AchievmentsController>().AsSelf();
             builder.RegisterEntryPoint<ShopController>().AsSelf();
-            builder.Register<WalletController>(Lifetime.Singleton).AsSelf();
             builder.Register<IGameLogger>(container => new UnityLogger("Game"), Lifetime.Singleton);
-            builder.RegisterEntryPoint<GameLoopService>(Lifetime.Singleton).AsSelf();
-            builder.RegisterEntryPoint<LevelLoopService>(Lifetime.Singleton).AsSelf();
+            builder.Register<GameLoopService>(Lifetime.Singleton).AsSelf().As<IGameLoopService>();
+            builder.Register<LevelLoopService>(Lifetime.Singleton);
 
             builder.RegisterEntryPoint<AchievmentDictinaryModel>().AsSelf();
             builder.RegisterEntryPoint<BillboardManager>().AsSelf();

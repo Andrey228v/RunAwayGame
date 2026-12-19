@@ -1,5 +1,4 @@
-﻿using Assets._Scripts.GameControllers;
-using Assets._Scripts.GameControllers.Achievments;
+﻿using Assets._Scripts.GameControllers.Achievments;
 using Assets._Scripts.GameControllers.Levels;
 using Assets._Scripts.GameControllers.Wallets;
 using Assets._Scripts.GameMVP;
@@ -26,7 +25,6 @@ namespace Assets._Scripts.EnteryPoints
         private WalletController _walletController;
         private LevelConfig _levelConfig;
         private FinishController _finishController;
-        private GameLoopService _gameLoopController;
         private FinishModel _finishModel;
         private LastCheckPointController _lastCheckPointController;
         private LevelLoopService _levelLoopService;
@@ -43,7 +41,6 @@ namespace Assets._Scripts.EnteryPoints
             WalletController walletController,
             LevelConfig levelConfig,
             FinishController finishController,
-            GameLoopService gameLoopController,
             FinishModel finishModel,
             LastCheckPointController lastCheckPointController,
             LevelLoopService levelLoopService,
@@ -57,7 +54,6 @@ namespace Assets._Scripts.EnteryPoints
             _levelConfig = levelConfig;
             _walletController = walletController;
             _finishController = finishController;
-            _gameLoopController = gameLoopController;
             _finishModel = finishModel;
             _lastCheckPointController = lastCheckPointController;
             _levelLoopService = levelLoopService;
@@ -68,8 +64,6 @@ namespace Assets._Scripts.EnteryPoints
 
         public void Start()
         {
-            _levelLoopService.Attach(_operations, _registry);
-
             _levelsController.SetLevelConfig(_levelConfig); // шаг №1 задание конфига.
             _levelsController.InitializationLevelData(_gameSaveLoadService.GameSaveData); // создаём lvldata если его нет для данного уровня.
 
@@ -84,7 +78,8 @@ namespace Assets._Scripts.EnteryPoints
 
             _finishModel.OnFinish += FinishLevel;
 
-            _levelLoopService.LoadAllServices(levelData);
+            _levelLoopService.Attach(levelData, _operations, _registry);
+            _levelLoopService.LoadLevel();
 
             //Под большим вопросом....
             if(_levelConfig.LevelName == "Lvl0")
@@ -178,25 +173,18 @@ namespace Assets._Scripts.EnteryPoints
         private void CoinAddInDictinary(CoinModel model)
         {
             model.OnTakeValue += _walletController.AddConis;
-            model.OnTake += SaveLevel;
+            model.OnTake += _levelLoopService.SaveProgress;
         }
 
         private void CheckPointAddInDictinary(CheckPointModel model)
         {
             model.OnTakePosition += _lastCheckPointController.SetData;
-            model.OnTake += SaveLevel;
+            model.OnTake += _levelLoopService.SaveProgress;
         }
 
         private void FinishLevel()
         {
-            _gameLoopController.FinishLevel(_gameSaveLoadService.GameSaveData);
-        }
-
-
-        //Сохранаяем при взятии чекпоинта, монетки, завершении уровня.
-        private void SaveLevel()
-        {
-            _gameLoopController.SaveAllServices(_gameSaveLoadService.GameSaveData);
+            _levelLoopService.TryFinish();
         }
     }
 }

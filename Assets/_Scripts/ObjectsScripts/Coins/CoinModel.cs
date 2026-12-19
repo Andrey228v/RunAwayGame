@@ -29,8 +29,8 @@ namespace Assets._Scripts.ObjectsScripts.Coins
 
         public void Take()
         {
-            OnTake?.Invoke();
             OnTakeValue?.Invoke(1);
+            OnTake?.Invoke();
         }
 
         public void Reset()

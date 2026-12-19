@@ -27,7 +27,7 @@ namespace Assets._Scripts.Installers
         protected override void Configure(IContainerBuilder builder)
         {
             builder.RegisterInstance(_cameraController);
-            builder.RegisterEntryPoint<PlayerController>().AsSelf();
+            builder.Register<PlayerController>(Lifetime.Singleton).AsSelf().As<IFixedTickable>();
             builder.Register<PlayerStateMachineFactory>(Lifetime.Singleton);
             builder.RegisterEntryPoint<PlayerEnteryPoint>();
         }

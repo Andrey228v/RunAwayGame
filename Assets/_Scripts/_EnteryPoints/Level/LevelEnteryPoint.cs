@@ -1,13 +1,11 @@
 ﻿using Assets._Scripts.GameControllers.Achievments;
-using Assets._Scripts.GameControllers.Levels;
 using Assets._Scripts.GameControllers.Wallets;
 using Assets._Scripts.GameMVP;
 using Assets._Scripts.GameMVP.Achievments;
 using Assets._Scripts.ObjectsScripts.Coins;
 using Assets._Scripts.ObjectsScripts.Points.CheckPoint;
 using Assets._Scripts.ObjectsScripts.Points.Finish;
-using Assets._Scripts.SaveLoad.Service;
-using Assets._Scripts.GameMVP.LevelLoop.Participants;
+using Assets.Scripts.SaveLoad.Data;
 using System;
 using VContainer.Unity;
 
@@ -16,69 +14,54 @@ namespace Assets._Scripts.EnteryPoints
     //Основная цель сделать так, чтобы уровень не зависил от частей его наполнения и они могли быть разной конфигурации.
     // для этого всё делает интерфейсами, выделяя в них только общее и вынося уже для каждого в своё.
     // Разные типы уровней будут обладать разными LevelEntryPoin. Благодаря этому их можно наполнять по разному.
-    public class LevelEnteryPoint : IStartable, IDisposable
+    public class LevelEnteryPoint : IInitializable, IDisposable
     {
         private CheckPointsController _checkPointsController;
         private CoinController _coinController;
-        private LevelsController _levelsController;
-        private GameSaveLoadService _gameSaveLoadService;
+        private readonly LevelData _levelData;
         private WalletController _walletController;
         private LevelConfig _levelConfig;
         private FinishController _finishController;
         private FinishModel _finishModel;
         private LastCheckPointController _lastCheckPointController;
-        private LevelLoopService _levelLoopService;
-        private readonly ILevelParticipantRegistry _registry;
-        private readonly ILevelParticipantOperations _operations;
+        private readonly LevelLoopService _levelLoopService;
         private AchievmentModel _coinAchievement;
         private AchievmentDictinaryModel _achievmentDictinaryModel;
 
-        public LevelEnteryPoint(ILevelParticipantRegistry registry,
-            ILevelParticipantOperations operations,
+        public LevelEnteryPoint(LevelData levelData,
             CheckPointsController checkPointsController,
             CoinController coinController,
-            GameSaveLoadService gameSaveLoadService,
             WalletController walletController,
             LevelConfig levelConfig,
             FinishController finishController,
             FinishModel finishModel,
             LastCheckPointController lastCheckPointController,
             LevelLoopService levelLoopService,
-            LevelsController levelsController,
             AchievmentDictinaryModel achievmentDictinaryModel)
         {
             _checkPointsController = checkPointsController;
             _coinController = coinController;
-            _levelsController = levelsController;
-            _gameSaveLoadService = gameSaveLoadService;
+            _levelData = levelData;
             _levelConfig = levelConfig;
             _walletController = walletController;
             _finishController = finishController;
             _finishModel = finishModel;
             _lastCheckPointController = lastCheckPointController;
             _levelLoopService = levelLoopService;
-            _registry = registry;
-            _operations = operations;
             _achievmentDictinaryModel = achievmentDictinaryModel;
         }
 
-        public void Start()
+        public void Initialize()
         {
-            _levelsController.SetLevelConfig(_levelConfig); // шаг №1 задание конфига.
-            _levelsController.InitializationLevelData(_gameSaveLoadService.GameSaveData); // создаём lvldata если его нет для данного уровня.
-
-            var levelData = _gameSaveLoadService.GameSaveData.LevelsData[_levelConfig.LevelName];
-
             _coinController.OnModelAdd += CoinAddInDictinary;
             _checkPointsController.OnModelAdd += CheckPointAddInDictinary;
 
-            _coinController.Initialization(levelData, _levelConfig);
-            _checkPointsController.Initialization(levelData, _levelConfig);
-            _lastCheckPointController.Initialization(levelData, _levelConfig);
+            _coinController.Initialization(_levelData, _levelConfig);
+            _checkPointsController.Initialization(_levelData, _levelConfig);
+            _lastCheckPointController.Initialization(_levelData, _levelConfig);
 
             _finishModel.OnFinish += FinishLevel;
 
-            _levelLoopService.Attach(levelData, _operations, _registry);
             _levelLoopService.LoadLevel();
 
             //Под большим вопросом....
@@ -150,11 +133,6 @@ namespace Assets._Scripts.EnteryPoints
 
         public void Dispose()
         {
-            if (_levelLoopService.Detach(_operations))
-            {
-                _levelsController.SetLevelConfig(null);
-            }
-
             if (_coinAchievement != null)
             {
                 _walletController.OnAddCoin -= _coinAchievement.ChangeCurrentProgress;

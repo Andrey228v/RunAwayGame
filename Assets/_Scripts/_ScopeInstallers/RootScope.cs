@@ -6,7 +6,6 @@ using Assets._Scripts.GameControllers.Levels;
 using Assets._Scripts.GameControllers.Menu;
 using Assets._Scripts.GameControllers.Settings;
 using Assets._Scripts.GameControllers.Wallets;
-using Assets._Scripts.GameMVP;
 using Assets._Scripts.GameMVP.Achievments;
 using Assets._Scripts.GameMVP.Language;
 using Assets._Scripts.SaveLoad.Service;
@@ -63,7 +62,6 @@ namespace Assets._Scripts.Installers
             builder.RegisterEntryPoint<ShopController>().AsSelf();
             builder.Register<IGameLogger>(container => new UnityLogger("Game"), Lifetime.Singleton);
             builder.Register<GameLoopService>(Lifetime.Singleton).AsSelf().As<IGameLoopService>();
-            builder.Register<LevelLoopService>(Lifetime.Singleton);
 
             builder.RegisterEntryPoint<AchievmentDictinaryModel>().AsSelf();
             builder.RegisterEntryPoint<BillboardManager>().AsSelf();

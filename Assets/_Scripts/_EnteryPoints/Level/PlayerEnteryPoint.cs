@@ -1,7 +1,7 @@
 ﻿using Assets._Scripts.GameControllers;
-using Assets._Scripts.GameControllers.Levels;
 using Assets._Scripts.GameControllers.Wallets;
 using Assets._Scripts.GameMVP;
+using Assets._Scripts.GameMVP.LevelLoop.Participants;
 using Assets._Scripts.ObjectsScripts.Camera;
 using Assets._Scripts.ObjectsScripts.Player;
 using Assets._Scripts.ObjectsScripts.Player.Factorys;
@@ -25,7 +25,8 @@ namespace Assets._Scripts.EnteryPoints
         private Func<Character> _characterFactory;
         private BillboardManager _billboardManager;
         private Func<UnitInfoUIView> _unitInfoUIFactory;
-        private LevelsController _levelsController;
+        private readonly LevelData _levelData;
+        private readonly ILevelParticipantRegistry _registry;
         private WalletController _walletController;
         private GameSaveLoadService _gameSaveLoadService;
         private readonly LevelLoopService _levelLoopService;
@@ -39,8 +40,8 @@ namespace Assets._Scripts.EnteryPoints
             WalletController walletController,
             GameSaveLoadService gameSaveLoadService,
             LevelLoopService levelLoopService,
-            LevelsController levelsController
-            ) 
+            LevelData levelData,
+            ILevelParticipantRegistry registry)
         {
             _playerController = playerController;
             _playerStateMachineFactory = playerStateMachineFactory;
@@ -49,7 +50,8 @@ namespace Assets._Scripts.EnteryPoints
             _billboardManager = billboardManager;
             _unitInfoUIFactory = unitInfoUIFactory;
             _walletController = walletController;
-            _levelsController = levelsController;
+            _levelData = levelData;
+            _registry = registry;
             _gameSaveLoadService = gameSaveLoadService;
             _levelLoopService = levelLoopService;
         }
@@ -69,13 +71,10 @@ namespace Assets._Scripts.EnteryPoints
                         _playerStateMachineFactory, _playerController,
                         _billboardManager);
 
-            var levelConfig = _levelsController.Config;
-            var levelData = _gameSaveLoadService.GameSaveData.LevelsData[levelConfig.LevelName];
+            _playerController.Initialization(_levelData);
+            _playerController.Load(_levelData);
 
-            _playerController.Initialization(levelData);
-            _playerController.Load(levelData);
-
-            _playerRegistration = _levelLoopService.Register(_playerController);
+            _playerRegistration = _registry.Register(_playerController);
         }
 
         public void Dispose()

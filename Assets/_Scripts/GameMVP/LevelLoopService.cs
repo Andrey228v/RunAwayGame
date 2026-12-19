@@ -1,7 +1,6 @@
 ﻿using Assets._Scripts.GameControllers;
 using Assets._Scripts.GameMVP.LevelLoop.Participants;
 using Assets.Scripts.SaveLoad.Data;
-using System;
 using UnityEngine;
 
 namespace Assets._Scripts.GameMVP
@@ -9,69 +8,36 @@ namespace Assets._Scripts.GameMVP
     public sealed class LevelLoopService
     {
         private readonly IGameLoopService _gameLoopService;
-        private LevelData _levelData;
-        private ILevelParticipantOperations _operations;
-        private ILevelParticipantRegistry _registry;
+        private readonly ILevelParticipantOperations _operations;
+        private readonly LevelData _levelData;
         private int _lastFinishFrame = -1;
 
-        public LevelLoopService(IGameLoopService gameLoopService)
+        public LevelLoopService(
+            IGameLoopService gameLoopService,
+            ILevelParticipantOperations operations,
+            LevelData levelData)
         {
             _gameLoopService = gameLoopService;
-        }
-
-        // Пока сервис живёт в RootScope, LevelEnteryPoint подключает реестр своего уровня.
-        internal void Attach(LevelData levelData, ILevelParticipantOperations operations, ILevelParticipantRegistry registry)
-        {
-            if (operations == null)
-            {
-                throw new ArgumentNullException(nameof(operations));
-            }
-
-            _levelData = levelData ?? throw new ArgumentNullException(nameof(levelData));
-            _registry = registry ?? throw new ArgumentNullException(nameof(registry));
             _operations = operations;
-            _lastFinishFrame = -1;
-        }
-
-        internal bool Detach(ILevelParticipantOperations operations)
-        {
-            if (_operations == null || !ReferenceEquals(_operations, operations))
-            {
-                return false;
-            }
-
-            _levelData = null;
-            _operations = null;
-            _registry = null;
-            return true;
-        }
-
-        internal IDisposable Register(ILevelParticipant participant)
-        {
-            if (_registry == null)
-            {
-                throw new InvalidOperationException("Cannot register a participant without an active level.");
-            }
-
-            return _registry.Register(participant);
+            _levelData = levelData;
         }
 
         public void LoadLevel()
         {
-            GetOperations().LoadAll(_levelData);
+            _operations.LoadAll(_levelData);
         }
 
         public void SaveProgress()
         {
-            GetOperations().SaveAll(_levelData);
+            _operations.SaveAll(_levelData);
             _gameLoopService.SaveNow();
         }
 
         public void DieRestart()
         {
-            GetOperations().DieRestartAll(_levelData);
+            _operations.DieRestartAll(_levelData);
             _gameLoopService.NotifyPlayerDied();
-            GetOperations().SaveAll(_levelData);
+            _operations.SaveAll(_levelData);
             _gameLoopService.CollectProfileData();
         }
 
@@ -84,9 +50,8 @@ namespace Assets._Scripts.GameMVP
                 return false;
             }
 
-            var operations = GetOperations();
             _lastFinishFrame = frame;
-            operations.FinishAll(_levelData);
+            _operations.FinishAll(_levelData);
             _gameLoopService.NotifyLevelFinished();
             SaveProgress();
             return true;
@@ -94,13 +59,8 @@ namespace Assets._Scripts.GameMVP
 
         public void ResetLevel(LevelConfig levelConfig)
         {
-            GetOperations().ResetAll(levelConfig);
+            _operations.ResetAll(levelConfig);
             _lastFinishFrame = -1;
-        }
-
-        private ILevelParticipantOperations GetOperations()
-        {
-            return _operations ?? throw new InvalidOperationException("No level is attached.");
         }
     }
 }

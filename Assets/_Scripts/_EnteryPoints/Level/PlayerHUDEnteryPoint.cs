@@ -4,6 +4,7 @@ using Assets._Scripts.ObjectsScripts.UI.GamePanel;
 using Assets._Scripts.SaveLoad.Service;
 using Assets._Scripts.SceneLoading;
 using Assets.Scripts.UI;
+using Cysharp.Threading.Tasks;
 using System;
 using System.Collections.Generic;
 using VContainer.Unity;
@@ -60,8 +61,13 @@ namespace Assets._Scripts.EnteryPoints
 
         private void TransitToMenuWindow()
         {
+            if (_loadManager.IsLoading)
+            {
+                return;
+            }
+
             _levelLoopService.SaveProgress();
-            _loadManager.LoadScene(_sceneGroupHandle[0]);
+            _loadManager.LoadSceneAsync(_sceneGroupHandle[0]).Forget();
         }
     }
 }

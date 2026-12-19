@@ -35,13 +35,13 @@ namespace Assets._Scripts.GameControllers.Wallets
 
             _model = new WalletModel(data, _gameLogger);
 
-            _model.OnCoinsChanged += CoinUpdateView;
+            _model.OnCoinsChanged += OnCoinsChanged;
             _model.OnGobeletsChanged += GobeletsUpdateView;
         }
 
         public void Dispose()
         {
-            _model.OnCoinsChanged -= CoinUpdateView;
+            _model.OnCoinsChanged -= OnCoinsChanged;
             _model.OnGobeletsChanged -= GobeletsUpdateView;
         }
 
@@ -81,8 +81,16 @@ namespace Assets._Scripts.GameControllers.Wallets
         }
 
 
-        //from model event =>
-        public void CoinUpdateView(int current, int value) 
+        private void OnCoinsChanged(int current, int value)
+        {
+            CoinUpdateView(current, value);
+            if (value > 0)
+            {
+                OnAddCoin?.Invoke(value);
+            }
+        }
+
+        public void CoinUpdateView(int current, int value)
         {
             foreach(IWalletView view in _views)
             {
@@ -103,7 +111,6 @@ namespace Assets._Scripts.GameControllers.Wallets
         public void AddConis(int count)
         {
             _model.AddCoins(count);
-            OnAddCoin?.Invoke(count);
         }
 
         //from Entery =>

@@ -7,6 +7,10 @@ public class LevelConfig : ScriptableObject
     [SerializeField] private string _levelName;
     [SerializeField] private string _sceneName;
 
+    [Header("Achievements")]
+    [SerializeField] private string _startAchievementId;
+    [SerializeField] private string _finishAchievementId;
+
     [Header("Spawn Settings")]
     [SerializeField] private Vector3 _startPoint;
     [SerializeField] private Vector3 _finishPoint;
@@ -14,6 +18,8 @@ public class LevelConfig : ScriptableObject
 
     public string LevelName => _levelName;
     public string SceneName => _sceneName;
+    public string StartAchievementId => _startAchievementId;
+    public string FinishAchievementId => _finishAchievementId;
     public Vector3 StartPosition => _startPoint;
     public Quaternion PlayerStartRotation => Quaternion.Euler(_playerStartRotation);
     public Vector3 StartRotationEuler => _playerStartRotation;

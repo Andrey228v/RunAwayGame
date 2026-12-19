@@ -15,6 +15,8 @@ MonoBehaviour:
   _levelId: 0
   _levelName: Lvl0
   _sceneName: LEVEL_0
+  _startAchievementId: ACh_0
+  _finishAchievementId: ACh_3
   _startPoint: {x: 45, y: 6, z: 0}
   _finishPoint: {x: -237, y: -13, z: 12}
   _playerStartRotation: {x: 0, y: 0, z: 0}

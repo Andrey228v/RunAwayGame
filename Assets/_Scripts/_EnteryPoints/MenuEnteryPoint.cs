@@ -9,6 +9,7 @@ using Assets._Scripts.SceneLoading;
 using Assets._Scripts.UI._1MenuWindow;
 using Assets._Scripts.UI._1MenuWindow.Language;
 using Assets._Scripts.Utilites.Loger;
+using Cysharp.Threading.Tasks;
 using System;
 using System.Collections.Generic;
 using VContainer.Unity;
@@ -112,7 +113,7 @@ namespace Assets._Scripts.EnteryPoints
         //Временное решение ?? 
         private void LoadLevel(int id)
         {
-            _loadManager.LoadScene(_scensGroups[id]);
+            _loadManager.LoadSceneAsync(_scensGroups[id]).Forget();
         }
 
         private void ResetSaveData()

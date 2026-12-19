@@ -5,6 +5,7 @@ using Assets._Scripts.SaveLoad.Service;
 using Assets._Scripts.SceneLoading;
 using Assets._Scripts.UI._1MenuWindow.Language;
 using DG.Tweening;
+using Cysharp.Threading.Tasks;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -53,7 +54,7 @@ namespace Assets._Scripts.EnteryPoints
             _settingsModel.OnChangedForSave += _gameLoopService.SaveNow;
             _languageModel.OnLangageIdChanged += _languageManager.SetLanguageId;
 
-            _loadManager.LoadScene(_sceneGroups[0]);
+            _loadManager.LoadSceneAsync(_sceneGroups[0]).Forget();
         }
 
         public void Dispose()

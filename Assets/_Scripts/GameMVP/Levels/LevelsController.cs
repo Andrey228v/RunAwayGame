@@ -17,10 +17,6 @@ namespace Assets._Scripts.GameControllers.Levels
         private readonly LevelsDictinaryModel _dictinaryModel;
         private readonly Dictionary<string, LevelUIView> _dictinaryView;
 
-        private LevelConfig _levelConfig;
-
-        public LevelConfig Config => _levelConfig;
-
         public LevelsController(IGameLogger gameLogger)
         {
             _gameLogger = gameLogger;
@@ -71,30 +67,15 @@ namespace Assets._Scripts.GameControllers.Levels
             //OnModelAdd?.Invoke(model);
         }
 
-
-        //Шаг №2 инициализация словоря загрузки.
-        //Инициализируется именно при запуске уровня. Правильно ли это или нет. Пока не знаю.
-        //Запускать только в LevelEnteryPoint...
-        public void InitializationLevelData(GameSaveData gameSaveData)
+        public LevelData GetOrCreateLevelData(GameSaveData profile, string levelName)
         {
-            var levelsData = gameSaveData.LevelsData;
-            var key = _levelConfig.LevelName;
-
-            if (levelsData.ContainsKey(key) == false)
+            if (!profile.LevelsData.TryGetValue(levelName, out var levelData))
             {
-
-                //Мысль такая что каждый инициализирует свои элименеты в своём модуле. Тут инициализируется только ЛвлДата.
-                var newData = new LevelData(
-                    "test",
-                    false,
-                    null,
-                    null,
-                    null,
-                    null
-                 );
-
-                gameSaveData.LevelsData.Add(key, newData);
+                levelData = new LevelData("test", false, null, null, null, null);
+                profile.LevelsData.Add(levelName, levelData);
             }
+
+            return levelData;
         }
 
         //Шаг №3
@@ -128,11 +109,6 @@ namespace Assets._Scripts.GameControllers.Levels
             _dictinaryView.Clear();
             _dictinaryModel.Dispose();
 
-        }
-
-        public void SetLevelConfig(LevelConfig levelConfig)
-        {
-            _levelConfig = levelConfig;
         }
 
         public void Save(GameSaveData gameSaveData)

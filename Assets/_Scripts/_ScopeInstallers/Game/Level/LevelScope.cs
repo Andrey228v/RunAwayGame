@@ -1,8 +1,13 @@
 ﻿using Assets._Scripts.EnteryPoints;
+using Assets._Scripts.GameControllers.Levels;
+using Assets._Scripts.GameMVP;
+using Assets._Scripts.GameMVP.LevelLoop.Participants;
 using Assets._Scripts.ObjectsScripts.Coins;
 using Assets._Scripts.ObjectsScripts.Points.CheckPoint;
 using Assets._Scripts.ObjectsScripts.Points.Finish;
+using Assets._Scripts.SaveLoad.Service;
 using Assets.Scripts.Points;
+using Assets.Scripts.SaveLoad.Data;
 using System.Collections.Generic;
 using UnityEngine;
 using VContainer;
@@ -30,13 +35,22 @@ namespace Assets._Scripts.Installers
             builder.RegisterInstance(checkPoinDictinary);
             builder.RegisterInstance(_finishPoint);
 
+            builder.RegisterInstance(_levelConfig);
+            builder.Register<LevelData>(resolver =>
+            {
+                var profile = resolver.Resolve<GameSaveLoadService>().GameSaveData;
+                return resolver.Resolve<LevelsController>().GetOrCreateLevelData(profile, _levelConfig.LevelName);
+            }, Lifetime.Singleton);
+
+            builder.Register<LevelLoopService>(Lifetime.Singleton);
+            builder.Register<LevelParticipantRegistry>(Lifetime.Singleton)
+                .As<ILevelParticipantRegistry, ILevelParticipantOperations>();
 
             builder.RegisterEntryPoint<CoinController>().AsSelf();
             builder.RegisterEntryPoint<CheckPointsController>().AsSelf();
             builder.RegisterEntryPoint<FinishController>().AsSelf();
             builder.RegisterEntryPoint<FinishModel>().AsSelf();
             builder.RegisterEntryPoint<LevelEnteryPoint>();
-            builder.RegisterInstance(_levelConfig);
 
             builder.RegisterEntryPoint<LastCheckPointController>().AsSelf();
             builder.RegisterEntryPoint<LastCheckPointModel>().AsSelf();

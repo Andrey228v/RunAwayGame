@@ -1,85 +1,66 @@
-﻿using Assets._Scripts.SaveLoad.Data.Interfaces;
+﻿using Assets._Scripts.GameControllers;
+using Assets._Scripts.GameMVP.LevelLoop.Participants;
 using Assets.Scripts.SaveLoad.Data;
-using System;
-using System.Collections.Generic;
+using UnityEngine;
 
 namespace Assets._Scripts.GameMVP
 {
-    public class LevelLoopService
+    public sealed class LevelLoopService
     {
-        private readonly Dictionary<string, ISave> _saveDict;
-        private readonly Dictionary<string, ILoad> _loadDict;
-        private readonly Dictionary<string, IDieRestart> _dieRestartDict;
-        private readonly Dictionary<string, IFinish> _finishDict;
-        private readonly Dictionary<string, IReset> _resetDict;
+        private readonly IGameLoopService _gameLoopService;
+        private readonly ILevelParticipantOperations _operations;
+        private readonly LevelData _levelData;
+        private int _lastFinishFrame = -1;
 
-        public Dictionary<string, ISave> SaveDict => _saveDict;
-        public Dictionary<string, ILoad> LoadDict => _loadDict;
-        public Dictionary<string, IDieRestart> DieRestartDict => _dieRestartDict;
-        public Dictionary<string, IFinish> FinishDict => _finishDict;
-        public Dictionary<string, IReset> ResetDict => _resetDict;
-
-        public LevelLoopService()
+        public LevelLoopService(
+            IGameLoopService gameLoopService,
+            ILevelParticipantOperations operations,
+            LevelData levelData)
         {
-            _saveDict = new Dictionary<string, ISave>();
-            _loadDict = new Dictionary<string, ILoad>();
-            _dieRestartDict = new Dictionary<string, IDieRestart>();
-            _finishDict = new Dictionary<string, IFinish>();
-            _resetDict = new Dictionary<string, IReset>();
+            _gameLoopService = gameLoopService;
+            _operations = operations;
+            _levelData = levelData;
         }
 
-        public void Dispose()
+        public void LoadLevel()
         {
-            _saveDict.Clear();
-            _loadDict.Clear();
-            _dieRestartDict.Clear();
-            _finishDict.Clear();
-            _resetDict.Clear();
+            _operations.LoadAll(_levelData);
         }
 
-        public void SaveAllServices(LevelData levelData)
+        public void SaveProgress()
         {
-            if (levelData == null)
-            {
-                throw new ArgumentNullException(nameof(levelData), "levelData cannot be null");
-            }
-
-            foreach (var key in _saveDict.Keys)
-            {
-                _saveDict[key].Save(levelData);
-            }
+            _operations.SaveAll(_levelData);
+            _gameLoopService.SaveNow();
         }
 
-        public void LoadAllServices(LevelData levelData)
+        public void DieRestart()
         {
-            foreach (var key in _loadDict.Keys)
-            {
-                _loadDict[key].Load(levelData);
-            }
+            _operations.DieRestartAll(_levelData);
+            _gameLoopService.NotifyPlayerDied();
+            _operations.SaveAll(_levelData);
+            _gameLoopService.CollectProfileData();
         }
 
-        public void DieRestart(LevelData levelData)
+        public bool TryFinish()
         {
-            foreach (var key in _dieRestartDict.Keys)
+            // До перехода к отдельным попыткам финиш сразу возвращает игрока на старт.
+            int frame = Time.frameCount;
+            if (_lastFinishFrame == frame)
             {
-                _dieRestartDict[key].DieRestart(levelData);
+                return false;
             }
-        }
 
-        public void FinishLevel(LevelData levelData)
-        {
-            foreach (var key in _finishDict.Keys)
-            {
-                _finishDict[key].Finish(levelData);
-            }
+            _lastFinishFrame = frame;
+            _operations.FinishAll(_levelData);
+            _gameLoopService.NotifyLevelFinished();
+            SaveProgress();
+            return true;
         }
 
         public void ResetLevel(LevelConfig levelConfig)
         {
-            foreach (var key in _finishDict.Keys)
-            {
-                _resetDict[key].ResetAllObjects(levelConfig);
-            }
+            _operations.ResetAll(levelConfig);
+            _lastFinishFrame = -1;
         }
     }
 }

@@ -1,142 +1,112 @@
-﻿using Assets._Scripts.GameControllers.Levels;
-using Assets._Scripts.GameControllers.Menu;
-using Assets._Scripts.GameMVP;
-using Assets._Scripts.SaveLoad.Data.Interfaces.Game;
+﻿using Assets._Scripts.SaveLoad.Data.Interfaces.Game;
 using Assets._Scripts.SaveLoad.Service;
-using Assets.Scripts.SaveLoad.Data;
-using System;
 using System.Collections.Generic;
 
 namespace Assets._Scripts.GameControllers
 {
-    public class GameLoopService : IDisposable
+    public sealed class GameLoopService : IGameLoopService
     {
-        private GameSaveLoadService _gameSaveLoadService;
-        private LevelLoopService _levelLoopSerivece;
-        private LevelsController _levelsController;
-        private MenuController _menuController;
+        private readonly GameSaveLoadService _storage;
+        private readonly IReadOnlyList<IInitGame> _initializers;
+        private readonly IReadOnlyList<ILoadGame> _loaders;
+        private readonly IReadOnlyList<ISaveGame> _savers;
+        private readonly IReadOnlyList<IDieRestartGame> _respawnHandlers;
+        private readonly IReadOnlyList<IFinishGame> _finishHandlers;
 
-        private readonly Dictionary<string, ISaveGame> _saveDict;
-        private readonly Dictionary<string, ILoadGame> _loadDict;
-        private readonly Dictionary<string, IDieRestartGame> _dieRestartDict;
-        private readonly Dictionary<string, IFinishGame> _finishDict;
-        private readonly Dictionary<string, IResetGame> _resetDict;
-        public Dictionary<string, ISaveGame> SaveDict => _saveDict;
-        public Dictionary<string, ILoadGame> LoadDict => _loadDict;
-        public Dictionary<string, IDieRestartGame> DieRestartDict => _dieRestartDict;
-        public Dictionary<string, IFinishGame> FinishDict => _finishDict;
-        public Dictionary<string, IResetGame> ResetDict => _resetDict;
+        private bool _isInitialized;
+        private bool _isLoading;
 
-        public GameLoopService(GameSaveLoadService gameSaveLoadService,
-            LevelLoopService levelLoopService,
-            MenuController menuController,
-            LevelsController levelsController)
+        public GameLoopService(
+            GameSaveLoadService storage,
+            IReadOnlyList<IInitGame> initializers,
+            IReadOnlyList<ILoadGame> loaders,
+            IReadOnlyList<ISaveGame> savers,
+            IReadOnlyList<IDieRestartGame> respawnHandlers,
+            IReadOnlyList<IFinishGame> finishHandlers)
         {
-            _gameSaveLoadService = gameSaveLoadService;
-            _levelLoopSerivece = levelLoopService;
-            _levelsController = levelsController;
-            _menuController = menuController;
-
-            _saveDict = new Dictionary<string, ISaveGame>();
-            _loadDict = new Dictionary<string, ILoadGame>();
-            _dieRestartDict = new Dictionary<string, IDieRestartGame>();
-            _finishDict = new Dictionary<string, IFinishGame>();
-            _resetDict = new Dictionary<string, IResetGame>();
+            _storage = storage;
+            _initializers = initializers;
+            _loaders = loaders;
+            _savers = savers;
+            _respawnHandlers = respawnHandlers;
+            _finishHandlers = finishHandlers;
         }
 
-        public void Dispose()
+        public void InitializeProfile()
         {
-            _saveDict.Clear();
-            _loadDict.Clear();
-            _dieRestartDict.Clear();
-            _finishDict.Clear();
-            _resetDict.Clear();
+            if (_isInitialized)
+            {
+                return;
+            }
+
+            var profile = _storage.GameSaveData;
+            foreach (var participant in _initializers)
+            {
+                participant.Initialization(profile);
+            }
+
+            _isInitialized = true;
         }
 
-        public void SaveAllServices(GameSaveData gameSaveData)
+        public void LoadProfile()
         {
-            foreach (var key in _saveDict.Keys) 
+            var profile = _storage.GameSaveData;
+            _isLoading = true;
+            try
             {
-                _saveDict[key].Save(gameSaveData);
+                foreach (var participant in _loaders)
+                {
+                    participant.Load(profile);
+                }
             }
-
-            if(_levelsController.Config != null)
+            finally
             {
-                var levelName = _levelsController.Config.LevelName;
-                var levelData = gameSaveData.LevelsData[levelName];
-                _levelLoopSerivece.SaveAllServices(levelData);
-            }
-            else
-            {
-                _gameSaveLoadService.SaveGame();
-            }
-        }
-
-        public void LoadHightLevelServices(GameSaveData gameSaveData)
-        {
-            foreach (var key in _loadDict.Keys)
-            {
-                _loadDict[key].Load(gameSaveData);
-            }
-
-            if (_levelsController.Config != null)
-            {
-                var levelName = _levelsController.Config.LevelName;
-                var levelData = gameSaveData.LevelsData[levelName];
-                _levelLoopSerivece.LoadAllServices(levelData);
+                _isLoading = false;
             }
         }
 
-        public void DieRestart(GameSaveData gameSaveData)
+        public void CollectProfileData()
         {
-            foreach (var key in _dieRestartDict.Keys)
+            var profile = _storage.GameSaveData;
+            foreach (var participant in _savers)
             {
-                _dieRestartDict[key].DieRestart(gameSaveData);
+                participant.Save(profile);
             }
-
-            if (_levelsController.Config != null)
-            {
-                var levelName = _levelsController.Config.LevelName;
-                var levelData = gameSaveData.LevelsData[levelName];
-                _levelLoopSerivece.DieRestart(levelData);
-            }
-
-            SaveAllServices(gameSaveData);
         }
 
-        public void FinishLevel(GameSaveData gameSaveData)
+        public void SaveNow()
         {
-            foreach (var key in _finishDict.Keys)
+            // Восстановление языка вызывает OnChangedForSave до загрузки остальных моделей.
+            if (_isLoading)
             {
-                _finishDict[key].Finish(gameSaveData);
+                return;
             }
 
-            if (_levelsController.Config != null)
-            {
-                var levelName = _levelsController.Config.LevelName;
-                var levelData = gameSaveData.LevelsData[levelName];
-                _levelLoopSerivece.FinishLevel(levelData);
-            }
-
-            SaveAllServices(gameSaveData);
+            CollectProfileData();
+            _storage.SaveGame();
         }
 
-        //Тут надо менять. Словарь ResetDict
-        //public void ResetGame(GameSaveData gameSaveData)
-        //{
-        //    foreach (var key in _resetDict.Keys)
-        //    {
-        //        _resetDict[key].Reset(gameSaveData);
-        //    }
+        public void ResetProfile()
+        {
+            _storage.ResetSaveData();
+            LoadProfile();
+            SaveNow();
+        }
 
-        //    if (_levelsController.Config != null) // если уровень запущен, мы переходим к LevelLoopSerivece, который содержит данные по уровню.
-        //    {
-        //        var levelName = _levelsController.Config.LevelName;
-        //        var levelData = gameSaveData.LevelsData[levelName];
-        //        _levelLoopSerivece.ResetLevel(_levelsController.Config);
-        //    }
+        public void NotifyPlayerDied()
+        {
+            foreach (var participant in _respawnHandlers)
+            {
+                participant.DieRestart(_storage.GameSaveData);
+            }
+        }
 
-        //    SaveAllServices(gameSaveData);
-        //}
+        public void NotifyLevelFinished()
+        {
+            foreach (var participant in _finishHandlers)
+            {
+                participant.Finish(_storage.GameSaveData);
+            }
+        }
     }
 }

@@ -1,7 +1,7 @@
 ﻿using Assets._Scripts.GameControllers;
-using Assets._Scripts.GameControllers.Levels;
 using Assets._Scripts.GameControllers.Wallets;
 using Assets._Scripts.GameMVP;
+using Assets._Scripts.GameMVP.LevelLoop.Participants;
 using Assets._Scripts.ObjectsScripts.Camera;
 using Assets._Scripts.ObjectsScripts.Player;
 using Assets._Scripts.ObjectsScripts.Player.Factorys;
@@ -25,11 +25,12 @@ namespace Assets._Scripts.EnteryPoints
         private Func<Character> _characterFactory;
         private BillboardManager _billboardManager;
         private Func<UnitInfoUIView> _unitInfoUIFactory;
-        private LevelsController _levelsController;
+        private readonly LevelData _levelData;
+        private readonly ILevelParticipantRegistry _registry;
         private WalletController _walletController;
-        private GameLoopService _gameLoopService;
         private GameSaveLoadService _gameSaveLoadService;
-        private LevelLoopService _levelLoopService;
+        private readonly LevelLoopService _levelLoopService;
+        private IDisposable _playerRegistration;
         private UnitInfoUIView _unitInfoUI;
 
         public PlayerEnteryPoint(PlayerController playerController,
@@ -37,11 +38,10 @@ namespace Assets._Scripts.EnteryPoints
             Func<Character> characterFactory, CameraView cameraController,
             BillboardManager billboardManager, Func<UnitInfoUIView> unitInfoUIFactory,
             WalletController walletController,
-            GameLoopService gameLoopController,
             GameSaveLoadService gameSaveLoadService,
             LevelLoopService levelLoopService,
-            LevelsController levelsController
-            ) 
+            LevelData levelData,
+            ILevelParticipantRegistry registry)
         {
             _playerController = playerController;
             _playerStateMachineFactory = playerStateMachineFactory;
@@ -50,8 +50,8 @@ namespace Assets._Scripts.EnteryPoints
             _billboardManager = billboardManager;
             _unitInfoUIFactory = unitInfoUIFactory;
             _walletController = walletController;
-            _levelsController = levelsController;
-            _gameLoopService = gameLoopController;
+            _levelData = levelData;
+            _registry = registry;
             _gameSaveLoadService = gameSaveLoadService;
             _levelLoopService = levelLoopService;
         }
@@ -67,28 +67,20 @@ namespace Assets._Scripts.EnteryPoints
 
         public void Start()
         {
-            _levelLoopService.SaveDict.Add("PlayerController", _playerController);
-            _levelLoopService.LoadDict.Add("PlayerController", _playerController);
-            _levelLoopService.DieRestartDict.Add("PlayerController", _playerController);
-            _levelLoopService.FinishDict.Add("PlayerController",_playerController);
-            _levelLoopService.ResetDict.Add("PlayerController", _playerController);
-
             InitPlayer(_cameraController, _characterFactory, //Переделать...
                         _playerStateMachineFactory, _playerController,
                         _billboardManager);
 
-            var levelConfig = _levelsController.Config;
-            var levelData = _gameSaveLoadService.GameSaveData.LevelsData[levelConfig.LevelName];
+            _playerController.Initialization(_levelData);
+            _playerController.Load(_levelData);
 
-            _playerController.Initialization(levelData);
-            _playerController.Load(levelData);
-
-            //
-            //_walletController.Load(gameSaveData);
+            _playerRegistration = _registry.Register(_playerController);
         }
 
         public void Dispose()
         {
+            _playerRegistration?.Dispose();
+            _playerRegistration = null;
             _walletController.RemoveView(_unitInfoUI);
 
             _playerController.PlayerMB.OnDie -= RestarDie;
@@ -127,7 +119,7 @@ namespace Assets._Scripts.EnteryPoints
         //Так ли и тут ли делается ...
         private void RestarDie()
         {
-            _gameLoopService.DieRestart(_gameSaveLoadService.GameSaveData);
+            _levelLoopService.DieRestart();
         }
     }
 }

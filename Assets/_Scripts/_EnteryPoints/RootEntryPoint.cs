@@ -1,8 +1,5 @@
 ﻿using Assets._Scripts.GameControllers;
-using Assets._Scripts.GameControllers.Achievments;
-using Assets._Scripts.GameControllers.Levels;
 using Assets._Scripts.GameControllers.Settings;
-using Assets._Scripts.GameControllers.Wallets;
 using Assets._Scripts.GameMVP.Language;
 using Assets._Scripts.SaveLoad.Service;
 using Assets._Scripts.SceneLoading;
@@ -11,63 +8,36 @@ using DG.Tweening;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using VContainer;
 using VContainer.Unity;
 
 namespace Assets._Scripts.EnteryPoints
 {
-    public class RootEntryPoint : IInitializable, IDisposable
+    public sealed class RootEntryPoint : IInitializable, IDisposable
     {
         private readonly LoadManager _loadManager;
-        private readonly List<SceneGroupHandle> _scensGroups;
-        private readonly GameLoopService _gameLoopService;
-        private readonly LevelsController _levelsController;
-        private readonly WalletController _walletController;
-        private readonly AchievmentsController _achievmentsController;
+        private readonly List<SceneGroupHandle> _sceneGroups;
+        private readonly IGameLoopService _gameLoopService;
         private readonly GameSaveLoadService _gameSaveLoadService;
-        private readonly LanguageController _languageController;
         private readonly LanguageModel _languageModel;
-        private readonly LanguageManger _languageManger;
-        private readonly SettingsController _settingsController;
+        private readonly LanguageManger _languageManager;
         private readonly SettingsModel _settingsModel;
 
-        [Inject]
-        public RootEntryPoint(LoadManager loadManager,
-            List<SceneGroupHandle> scensGroups,
-            WalletController walletController,
-            AchievmentsController achievmentsController,
-            LevelsController levelsController,
+        public RootEntryPoint(
+            LoadManager loadManager,
+            List<SceneGroupHandle> sceneGroups,
+            IGameLoopService gameLoopService,
             GameSaveLoadService gameSaveLoadService,
-            LanguageController languageController,
             LanguageModel languageModel,
-            LanguageManger languageManger,
-            SettingsController settingsController,
-            SettingsModel settingsModel,
-            GameLoopService gameLoopService
-            )
+            LanguageManger languageManager,
+            SettingsModel settingsModel)
         {
             _loadManager = loadManager;
-            _scensGroups = scensGroups;
-            _walletController = walletController;
-            _achievmentsController = achievmentsController;
-            _levelsController = levelsController;
+            _sceneGroups = sceneGroups;
             _gameLoopService = gameLoopService;
             _gameSaveLoadService = gameSaveLoadService;
-            _languageController = languageController;
             _languageModel = languageModel;
-            _languageManger = languageManger;
-            _settingsController = settingsController;
+            _languageManager = languageManager;
             _settingsModel = settingsModel;
-        }
-
-        public void Dispose()
-        {
-            _languageModel.OnChangedForSave -= SaveLevel;
-            _settingsModel.OnChangedForSave -= SaveLevel;
-            _languageModel.OnLangageIdChanged -= _languageManger.SetLanguageId; // было SetLanguage
-            _languageController.Dispose();
-            _settingsController.Dispose();
-
         }
 
         public void Initialize()
@@ -76,47 +46,21 @@ namespace Assets._Scripts.EnteryPoints
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             DOTween.SetTweensCapacity(5000, 100);
 
-            _gameLoopService.SaveDict.Add("levelsController", _levelsController);
-            _gameLoopService.LoadDict.Add("levelsController", _levelsController);
-            _gameLoopService.DieRestartDict.Add("levelsController", _levelsController);
-            _gameLoopService.FinishDict.Add("levelsController", _levelsController);
-            _gameLoopService.ResetDict.Add("levelsController", _levelsController);
+            _gameLoopService.InitializeProfile();
+            _languageManager.Initialization(_gameSaveLoadService.GameSaveData);
 
-            _gameLoopService.SaveDict.Add("waletController", _walletController);
-            _gameLoopService.LoadDict.Add("waletController", _walletController);
-            _gameLoopService.FinishDict.Add("waletController", _walletController);
-            _gameLoopService.ResetDict.Add("waletController", _walletController);
+            _languageModel.OnChangedForSave += _gameLoopService.SaveNow;
+            _settingsModel.OnChangedForSave += _gameLoopService.SaveNow;
+            _languageModel.OnLangageIdChanged += _languageManager.SetLanguageId;
 
-            _gameLoopService.SaveDict.Add("achievmentsController", _achievmentsController);
-            _gameLoopService.LoadDict.Add("achievmentsController", _achievmentsController);
-            _gameLoopService.ResetDict.Add("achievmentsController", _achievmentsController);
-
-            _gameLoopService.SaveDict.Add("languageController", _languageController);
-            _gameLoopService.LoadDict.Add("languageController", _languageController);
-            _gameLoopService.ResetDict.Add("languageController", _languageController);
-
-            _gameLoopService.SaveDict.Add("settingsController", _settingsController);
-            _gameLoopService.LoadDict.Add("settingsController", _settingsController);
-            _gameLoopService.ResetDict.Add("settingsController", _settingsController);
-
-            _walletController.Initialization(_gameSaveLoadService.GameSaveData);
-            _achievmentsController.Initialization(_gameSaveLoadService.GameSaveData);
-            _languageController.Initialization(_gameSaveLoadService.GameSaveData);
-            _languageManger.Initialization(_gameSaveLoadService.GameSaveData);
-            _settingsController.Initialization(_gameSaveLoadService.GameSaveData);
-
-            _languageModel.OnChangedForSave += SaveLevel;
-            _languageModel.OnLangageIdChanged += _languageManger.SetLanguageId; // было SetLanguage
-
-            _settingsModel.OnChangedForSave += SaveLevel;
-
-            _loadManager.LoadScene(_scensGroups[0]);
+            _loadManager.LoadScene(_sceneGroups[0]);
         }
 
-        //Сохранаяем при взятии чекпоинта, монетки, завершении уровня.
-        private void SaveLevel()
+        public void Dispose()
         {
-            _gameLoopService.SaveAllServices(_gameSaveLoadService.GameSaveData);
+            _languageModel.OnChangedForSave -= _gameLoopService.SaveNow;
+            _settingsModel.OnChangedForSave -= _gameLoopService.SaveNow;
+            _languageModel.OnLangageIdChanged -= _languageManager.SetLanguageId;
         }
     }
 }

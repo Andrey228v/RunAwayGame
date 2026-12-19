@@ -1,4 +1,5 @@
 ﻿using Assets._Scripts.EnteryPoints;
+using Assets._Scripts.GameMVP.LevelLoop.Participants;
 using Assets._Scripts.ObjectsScripts.Coins;
 using Assets._Scripts.ObjectsScripts.Points.CheckPoint;
 using Assets._Scripts.ObjectsScripts.Points.Finish;
@@ -30,6 +31,8 @@ namespace Assets._Scripts.Installers
             builder.RegisterInstance(checkPoinDictinary);
             builder.RegisterInstance(_finishPoint);
 
+            builder.Register<LevelParticipantRegistry>(Lifetime.Singleton)
+                .As<ILevelParticipantRegistry, ILevelParticipantOperations>();
 
             builder.RegisterEntryPoint<CoinController>().AsSelf();
             builder.RegisterEntryPoint<CheckPointsController>().AsSelf();

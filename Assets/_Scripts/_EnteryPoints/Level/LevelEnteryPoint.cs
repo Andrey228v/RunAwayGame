@@ -8,9 +8,8 @@ using Assets._Scripts.ObjectsScripts.Coins;
 using Assets._Scripts.ObjectsScripts.Points.CheckPoint;
 using Assets._Scripts.ObjectsScripts.Points.Finish;
 using Assets._Scripts.SaveLoad.Service;
-using Assets.Scripts.Points;
+using Assets._Scripts.GameMVP.LevelLoop.Participants;
 using System;
-using UnityEngine;
 using VContainer.Unity;
 
 namespace Assets._Scripts.EnteryPoints
@@ -31,10 +30,13 @@ namespace Assets._Scripts.EnteryPoints
         private FinishModel _finishModel;
         private LastCheckPointController _lastCheckPointController;
         private LevelLoopService _levelLoopService;
-        private GamePoints _gamePoints;
+        private readonly ILevelParticipantRegistry _registry;
+        private readonly ILevelParticipantOperations _operations;
+        private AchievmentModel _coinAchievement;
         private AchievmentDictinaryModel _achievmentDictinaryModel;
 
-        public LevelEnteryPoint(GamePoints gamePoints,
+        public LevelEnteryPoint(ILevelParticipantRegistry registry,
+            ILevelParticipantOperations operations,
             CheckPointsController checkPointsController,
             CoinController coinController,
             GameSaveLoadService gameSaveLoadService,
@@ -59,34 +61,14 @@ namespace Assets._Scripts.EnteryPoints
             _finishModel = finishModel;
             _lastCheckPointController = lastCheckPointController;
             _levelLoopService = levelLoopService;
-            _gamePoints = gamePoints;
+            _registry = registry;
+            _operations = operations;
             _achievmentDictinaryModel = achievmentDictinaryModel;
-
-            _levelLoopService.SaveDict.Add("CheckPointsController", _checkPointsController);
-            _levelLoopService.SaveDict.Add("CoinController", _coinController);
-            _levelLoopService.SaveDict.Add("LastCheckPointController", _lastCheckPointController);
-
-            _levelLoopService.LoadDict.Add("CheckPointsController", _checkPointsController);
-            _levelLoopService.LoadDict.Add("CoinController", _coinController);
-            _levelLoopService.LoadDict.Add("LastCheckPointController", _lastCheckPointController);
-
-            _levelLoopService.DieRestartDict.Add("CheckPointsController", _checkPointsController);
-            _levelLoopService.DieRestartDict.Add("CoinController", _coinController);
-            _levelLoopService.DieRestartDict.Add("LastCheckPointController", _lastCheckPointController);
-
-            _levelLoopService.FinishDict.Add("LastCheckPointController", _lastCheckPointController);
-            _levelLoopService.FinishDict.Add("CheckPointsController", _checkPointsController);
-            _levelLoopService.FinishDict.Add("CoinController", _coinController);
-            _levelLoopService.FinishDict.Add("FinishController", _finishController);
-
-            _levelLoopService.ResetDict.Add("CheckPointsController", _checkPointsController);
-            _levelLoopService.ResetDict.Add("CoinController", _coinController);
-            _levelLoopService.ResetDict.Add("LastCheckPointController", _lastCheckPointController);
         }
 
         public void Start()
         {
-            Transform objectParent = _gamePoints.Coins;
+            _levelLoopService.Attach(_operations, _registry);
 
             _levelsController.SetLevelConfig(_levelConfig); // шаг №1 задание конфига.
             _levelsController.InitializationLevelData(_gameSaveLoadService.GameSaveData); // создаём lvldata если его нет для данного уровня.
@@ -102,9 +84,7 @@ namespace Assets._Scripts.EnteryPoints
 
             _finishModel.OnFinish += FinishLevel;
 
-            _coinController.Load(levelData);
-            _checkPointsController.Load(levelData);
-            _lastCheckPointController.Load(levelData);
+            _levelLoopService.LoadAllServices(levelData);
 
             //Под большим вопросом....
             if(_levelConfig.LevelName == "Lvl0")
@@ -167,25 +147,32 @@ namespace Assets._Scripts.EnteryPoints
             {
                 if (model6.Data.IsUnlock == false)
                 {
-                    _walletController.OnAddCoin += model6.ChangeCurrentProgress;
+                    _coinAchievement = model6;
+                    _walletController.OnAddCoin += _coinAchievement.ChangeCurrentProgress;
                 }
             }
         }
 
         public void Dispose()
         {
-            _levelsController.SetLevelConfig(null); // тут вопрос. Правильно ли так нулл делать??
+            if (_levelLoopService.Detach(_operations))
+            {
+                _levelsController.SetLevelConfig(null);
+            }
 
-            _checkPointsController.Dispose();
-            _coinController.Dispose();
-            _finishController.Dispose();
-            _lastCheckPointController.Dispose();
+            if (_coinAchievement != null)
+            {
+                _walletController.OnAddCoin -= _coinAchievement.ChangeCurrentProgress;
+            }
 
             _finishModel.OnFinish -= FinishLevel;
             _coinController.OnModelAdd -= CoinAddInDictinary;
             _checkPointsController.OnModelAdd -= CheckPointAddInDictinary;
 
-            _levelLoopService.Dispose();
+            _checkPointsController.Dispose();
+            _coinController.Dispose();
+            _finishController.Dispose();
+            _lastCheckPointController.Dispose();
         }
 
         private void CoinAddInDictinary(CoinModel model)

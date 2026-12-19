@@ -1,85 +1,90 @@
-﻿using Assets._Scripts.SaveLoad.Data.Interfaces;
+﻿using Assets._Scripts.GameMVP.LevelLoop.Participants;
 using Assets.Scripts.SaveLoad.Data;
 using System;
-using System.Collections.Generic;
+using UnityEngine;
 
 namespace Assets._Scripts.GameMVP
 {
-    public class LevelLoopService
+    public sealed class LevelLoopService
     {
-        private readonly Dictionary<string, ISave> _saveDict;
-        private readonly Dictionary<string, ILoad> _loadDict;
-        private readonly Dictionary<string, IDieRestart> _dieRestartDict;
-        private readonly Dictionary<string, IFinish> _finishDict;
-        private readonly Dictionary<string, IReset> _resetDict;
+        private ILevelParticipantOperations _operations;
+        private ILevelParticipantRegistry _registry;
+        private int _lastFinishFrame = -1;
 
-        public Dictionary<string, ISave> SaveDict => _saveDict;
-        public Dictionary<string, ILoad> LoadDict => _loadDict;
-        public Dictionary<string, IDieRestart> DieRestartDict => _dieRestartDict;
-        public Dictionary<string, IFinish> FinishDict => _finishDict;
-        public Dictionary<string, IReset> ResetDict => _resetDict;
-
-        public LevelLoopService()
+        // Пока сервис живёт в RootScope, LevelEnteryPoint подключает реестр своего уровня.
+        internal void Attach(ILevelParticipantOperations operations, ILevelParticipantRegistry registry)
         {
-            _saveDict = new Dictionary<string, ISave>();
-            _loadDict = new Dictionary<string, ILoad>();
-            _dieRestartDict = new Dictionary<string, IDieRestart>();
-            _finishDict = new Dictionary<string, IFinish>();
-            _resetDict = new Dictionary<string, IReset>();
+            if (operations == null)
+            {
+                throw new ArgumentNullException(nameof(operations));
+            }
+
+            _registry = registry ?? throw new ArgumentNullException(nameof(registry));
+            _operations = operations;
+            _lastFinishFrame = -1;
         }
 
-        public void Dispose()
+        internal bool Detach(ILevelParticipantOperations operations)
         {
-            _saveDict.Clear();
-            _loadDict.Clear();
-            _dieRestartDict.Clear();
-            _finishDict.Clear();
-            _resetDict.Clear();
+            if (_operations == null || !ReferenceEquals(_operations, operations))
+            {
+                return false;
+            }
+
+            _operations = null;
+            _registry = null;
+            return true;
+        }
+
+        internal IDisposable Register(ILevelParticipant participant)
+        {
+            if (_registry == null)
+            {
+                throw new InvalidOperationException("Cannot register a participant without an active level.");
+            }
+
+            return _registry.Register(participant);
         }
 
         public void SaveAllServices(LevelData levelData)
         {
-            if (levelData == null)
-            {
-                throw new ArgumentNullException(nameof(levelData), "levelData cannot be null");
-            }
-
-            foreach (var key in _saveDict.Keys)
-            {
-                _saveDict[key].Save(levelData);
-            }
+            GetOperations().SaveAll(levelData);
         }
 
         public void LoadAllServices(LevelData levelData)
         {
-            foreach (var key in _loadDict.Keys)
-            {
-                _loadDict[key].Load(levelData);
-            }
+            GetOperations().LoadAll(levelData);
         }
 
         public void DieRestart(LevelData levelData)
         {
-            foreach (var key in _dieRestartDict.Keys)
-            {
-                _dieRestartDict[key].DieRestart(levelData);
-            }
+            GetOperations().DieRestartAll(levelData);
         }
 
-        public void FinishLevel(LevelData levelData)
+        public bool TryFinish(LevelData levelData)
         {
-            foreach (var key in _finishDict.Keys)
+            // Сейчас финиш сразу возвращает игрока на старт. Игнорируем дубли от коллайдеров в том же кадре.
+            int frame = Time.frameCount;
+            if (_lastFinishFrame == frame)
             {
-                _finishDict[key].Finish(levelData);
+                return false;
             }
+
+            var operations = GetOperations();
+            _lastFinishFrame = frame;
+            operations.FinishAll(levelData);
+            return true;
         }
 
         public void ResetLevel(LevelConfig levelConfig)
         {
-            foreach (var key in _finishDict.Keys)
-            {
-                _resetDict[key].ResetAllObjects(levelConfig);
-            }
+            GetOperations().ResetAll(levelConfig);
+            _lastFinishFrame = -1;
+        }
+
+        private ILevelParticipantOperations GetOperations()
+        {
+            return _operations ?? throw new InvalidOperationException("No level is attached.");
         }
     }
 }

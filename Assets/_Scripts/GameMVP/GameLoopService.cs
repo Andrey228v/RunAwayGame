@@ -106,16 +106,20 @@ namespace Assets._Scripts.GameControllers
 
         public void FinishLevel(GameSaveData gameSaveData)
         {
-            foreach (var key in _finishDict.Keys)
+            if (_levelsController.Config == null)
             {
-                _finishDict[key].Finish(gameSaveData);
+                return;
             }
 
-            if (_levelsController.Config != null)
+            var levelData = gameSaveData.LevelsData[_levelsController.Config.LevelName];
+            if (!_levelLoopSerivece.TryFinish(levelData))
             {
-                var levelName = _levelsController.Config.LevelName;
-                var levelData = gameSaveData.LevelsData[levelName];
-                _levelLoopSerivece.FinishLevel(levelData);
+                return;
+            }
+
+            foreach (var participant in _finishDict.Values)
+            {
+                participant.Finish(gameSaveData);
             }
 
             SaveAllServices(gameSaveData);

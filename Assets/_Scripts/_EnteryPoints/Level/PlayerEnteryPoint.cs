@@ -29,7 +29,8 @@ namespace Assets._Scripts.EnteryPoints
         private WalletController _walletController;
         private GameLoopService _gameLoopService;
         private GameSaveLoadService _gameSaveLoadService;
-        private LevelLoopService _levelLoopService;
+        private readonly LevelLoopService _levelLoopService;
+        private IDisposable _playerRegistration;
         private UnitInfoUIView _unitInfoUI;
 
         public PlayerEnteryPoint(PlayerController playerController,
@@ -67,12 +68,6 @@ namespace Assets._Scripts.EnteryPoints
 
         public void Start()
         {
-            _levelLoopService.SaveDict.Add("PlayerController", _playerController);
-            _levelLoopService.LoadDict.Add("PlayerController", _playerController);
-            _levelLoopService.DieRestartDict.Add("PlayerController", _playerController);
-            _levelLoopService.FinishDict.Add("PlayerController",_playerController);
-            _levelLoopService.ResetDict.Add("PlayerController", _playerController);
-
             InitPlayer(_cameraController, _characterFactory, //Переделать...
                         _playerStateMachineFactory, _playerController,
                         _billboardManager);
@@ -83,12 +78,13 @@ namespace Assets._Scripts.EnteryPoints
             _playerController.Initialization(levelData);
             _playerController.Load(levelData);
 
-            //
-            //_walletController.Load(gameSaveData);
+            _playerRegistration = _levelLoopService.Register(_playerController);
         }
 
         public void Dispose()
         {
+            _playerRegistration?.Dispose();
+            _playerRegistration = null;
             _walletController.RemoveView(_unitInfoUI);
 
             _playerController.PlayerMB.OnDie -= RestarDie;

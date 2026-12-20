@@ -7,6 +7,11 @@ namespace Assets.Input
     public sealed class InputReader : IDisposable
     {
         private readonly InputSystem_Actions _inputSystem;
+        private readonly MobileInput _mobile;
+        private Vector2 _keyboardMove;
+        private Vector2 _stickMove;
+        private Vector2 _movement;
+        private bool _mobileJump;
         private bool _isDisposed;
 
         public event Action<Vector2> OnDirectionMoveChandged;
@@ -15,19 +20,20 @@ namespace Assets.Input
         public event Action OnStoped;
 
         private bool _isJumpPressThisFrame = false;
-        public bool IsJumpPress => _isJumpPressThisFrame;
+        public bool IsJumpPress => _isJumpPressThisFrame || _mobileJump;
 
-        public InputReader()
+        public InputReader(MobileInput mobile)
         {
+            _mobile = mobile;
+            _mobile.MovementChanged += OnStick;
+            _mobile.JumpPressed += OnMobileJump;
+            _mobile.Released += ReleaseMobile;
             _inputSystem = new InputSystem_Actions();
             _inputSystem.Player.Enable();
-            _inputSystem.Player.Move.started += OnMove;
             _inputSystem.Player.Move.performed += OnMove;
             _inputSystem.Player.Move.canceled += OnMove;
 
             _inputSystem.Player.Jump.started += OnJump;
-            _inputSystem.Player.Jump.performed += OnJump;
-            _inputSystem.Player.Jump.canceled += OnJump;
         }
 
         public void Dispose()
@@ -38,42 +44,57 @@ namespace Assets.Input
             }
 
             _isDisposed = true;
-            _inputSystem.Player.Move.started -= OnMove;
+            _mobile.MovementChanged -= OnStick;
+            _mobile.JumpPressed -= OnMobileJump;
+            _mobile.Released -= ReleaseMobile;
             _inputSystem.Player.Move.performed -= OnMove;
             _inputSystem.Player.Move.canceled -= OnMove;
             _inputSystem.Player.Jump.started -= OnJump;
-            _inputSystem.Player.Jump.performed -= OnJump;
-            _inputSystem.Player.Jump.canceled -= OnJump;
 
             _inputSystem.Player.Disable();
             _inputSystem.Dispose();
-            _isJumpPressThisFrame = false;
+            ResetJump();
             OnDirectionMoveChandged = null;
             OnMoved = null;
             OnStartMove = null;
             OnStoped = null;
         }
 
-        public void OnMove(InputAction.CallbackContext context)
+        private void OnStick(Vector2 direction)
         {
-            if (context.started == true)
-            {
-                OnStartMove?.Invoke();
-            }
-            else if (context.performed == true)
-            {
-                OnDirectionMoveChandged?.Invoke(context.ReadValue<Vector2>());
-                OnMoved?.Invoke(true);
-            }
-            else if (context.canceled == true)
-            {
-                OnDirectionMoveChandged?.Invoke(context.ReadValue<Vector2>());
-                OnMoved?.Invoke(false);
-                OnStoped?.Invoke();
-            }
+            _stickMove = direction;
+            UpdateMovement();
         }
 
-        public void OnJump(InputAction.CallbackContext context) 
+        private void OnMobileJump() => _mobileJump = true;
+
+        private void ReleaseMobile()
+        {
+            _mobileJump = false;
+            OnStick(Vector2.zero);
+        }
+
+        private void OnMove(InputAction.CallbackContext context)
+        {
+            _keyboardMove = context.ReadValue<Vector2>();
+            UpdateMovement();
+        }
+
+        private void UpdateMovement()
+        {
+            var next = _stickMove != Vector2.zero ? _stickMove : _keyboardMove;
+            if (next == _movement) return;
+
+            bool wasMoving = _movement != Vector2.zero;
+            bool moving = next != Vector2.zero;
+            _movement = next;
+            if (!wasMoving && moving) OnStartMove?.Invoke();
+            OnDirectionMoveChandged?.Invoke(next);
+            OnMoved?.Invoke(moving);
+            if (wasMoving && !moving) OnStoped?.Invoke();
+        }
+
+        private void OnJump(InputAction.CallbackContext context)
         {
             if(context.started)
             {
@@ -84,6 +105,7 @@ namespace Assets.Input
         public void ResetJump()  // Вызывать после прыжка
         {
             _isJumpPressThisFrame = false;
+            _mobileJump = false;
         }
     }
 }

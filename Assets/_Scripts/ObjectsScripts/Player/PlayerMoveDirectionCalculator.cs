@@ -37,7 +37,7 @@ namespace Assets._Scripts.ObjectsScripts.Player
 
         private void SetInputDirection(Vector2 direction)
         {
-            _inputDirection = new Vector3(direction.x, 0, direction.y).normalized;
+            _inputDirection = Vector3.ClampMagnitude(new Vector3(direction.x, 0, direction.y), 1f);
         }
 
         private void SetAngleCameraRotation(Quaternion rotation)

@@ -27,7 +27,7 @@ namespace Assets._Scripts.Installers
 
         protected override void Configure(IContainerBuilder builder)
         {
-            builder.RegisterInstance(_cameraController);
+            builder.RegisterComponent(_cameraController);
             builder.Register<InputReader>(Lifetime.Singleton);
             builder.Register<PlayerMoveDirectionCalculator>(Lifetime.Singleton);
             builder.Register<PlayerController>(Lifetime.Singleton).AsSelf().As<IFixedTickable>();

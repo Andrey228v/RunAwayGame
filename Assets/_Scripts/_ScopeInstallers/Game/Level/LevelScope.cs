@@ -1,4 +1,5 @@
-﻿using Assets._Scripts.Audio;
+﻿using Assets.Input;
+using Assets._Scripts.Audio;
 using Assets._Scripts.EnteryPoints;
 using Assets._Scripts.GameControllers;
 using Assets._Scripts.GameControllers.Levels;
@@ -44,6 +45,7 @@ namespace Assets._Scripts.Installers
                 resolver.Resolve<LevelsController>().GetOrCreateLevelData(_levelConfig), Lifetime.Singleton);
 
             builder.RegisterEntryPoint<BillboardManager>().AsSelf();
+            builder.Register<MobileInput>(Lifetime.Singleton);
             builder.Register<LevelAttemptTimer>(Lifetime.Singleton);
             builder.Register<LevelLoopService>(Lifetime.Singleton);
             builder.Register<LevelParticipantRegistry>(Lifetime.Singleton)

@@ -56,6 +56,9 @@ namespace Assets._Scripts.GameControllers.Settings
             if (view == null || _views.Contains(view)) return;
 
             _views.Add(view);
+            view.SetAudioValue(_model.VolumeAudio);
+            view.SetMusicValue(_model.VolumeMusic);
+            view.SetEffectValue(_model.VolumeEffects);
 
             _model.OnAudioValueChanged += view.SetAudioValue;
             _model.OnMusicValueChanged += view.SetMusicValue;

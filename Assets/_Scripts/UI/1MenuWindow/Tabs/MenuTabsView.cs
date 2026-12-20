@@ -177,8 +177,14 @@ namespace Assets._Scripts.UI._1MenuWindow
 
         private void SetupButtons()
         {
+            var ids = new HashSet<string>(StringComparer.Ordinal);
             foreach (var view in LevelViews)
             {
+                if (view.Level == null || string.IsNullOrWhiteSpace(view.Level.LevelId) || !ids.Add(view.Level.LevelId))
+                {
+                    throw new InvalidOperationException($"Missing or duplicate menu LevelId on '{view.name}'.");
+                }
+
                 view.Selected += SelectLevel;
             }
 
@@ -302,17 +308,17 @@ namespace Assets._Scripts.UI._1MenuWindow
 
         public void SetAudioValue(double value)
         {
-            _sliderAllAudio.value = (float)value;
+            _sliderAllAudio.SetValueWithoutNotify((float)value);
         }
 
         public void SetMusicValue(double value)
         {
-            _sliderMusic.value = (float)value;
+            _sliderMusic.SetValueWithoutNotify((float)value);
         }
 
         public void SetEffectValue(double value)
         {
-            _sliderEffect.value = (float)value;
+            _sliderEffect.SetValueWithoutNotify((float)value);
         }
 
     }

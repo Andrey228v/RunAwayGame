@@ -10,6 +10,7 @@ namespace Assets._Scripts.SceneLoading
     {
         private readonly Dictionary<LevelConfig, IReadOnlyList<int>> _levels = new Dictionary<LevelConfig, IReadOnlyList<int>>();
 
+        public IEnumerable<LevelConfig> Levels => _levels.Keys;
         public IReadOnlyList<int> Menu { get; }
 
         public SceneRouteCatalog(IEnumerable<SceneGroupHandle> groups, int bootIndex, IGameLogger logger)

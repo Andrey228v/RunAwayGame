@@ -22,6 +22,7 @@ namespace Assets._Scripts.GameMVP.Language
         public event Action<int> OnLangageIdChanged;
         public event Action<bool> OnMenuVisibilityChanged;
 
+        public bool IsMenuVisible => _isMenuVisible;
         public LanguageType CurrentLanguage => _currentLanguage;
 
 

@@ -42,7 +42,6 @@ namespace Assets._Scripts.UI._1MenuWindow.Language
                 button.onClick.AddListener(select);
             }
 
-            _buttonsParent.gameObject.SetActive(false); // при старте меню выбора скрыто
             _mainLanguageButton.onClick.AddListener(Toggle);
         }
 

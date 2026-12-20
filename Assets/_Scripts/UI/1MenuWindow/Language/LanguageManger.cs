@@ -1,6 +1,5 @@
 ﻿using Assets._Scripts.GameMVP.Language;
 using Assets.ScriptableObjects.Language;
-using Assets.Scripts.SaveLoad.Data;
 using System;
 using System.Collections.Generic;
 
@@ -19,12 +18,6 @@ namespace Assets._Scripts.UI._1MenuWindow.Language
             _idLanguage = 0;
             _languages = languages;
             _languageFlipList = new List<ILanguageFlip>();
-        }
-
-        public void Initialization(GameSaveData gameSaveData)
-        {
-            var data = gameSaveData.SettingsData;
-            _idLanguage = data.IdLanguage;
         }
 
         public void Dispose()

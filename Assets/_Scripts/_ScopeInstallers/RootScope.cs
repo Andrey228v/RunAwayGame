@@ -60,7 +60,9 @@ namespace Assets._Scripts.Installers
             builder.Register<LoadManager>(Lifetime.Singleton).As<ISceneNavigator>();
             builder.Register<GameSaveLoadService>(Lifetime.Singleton);
             builder.Register<LevelsDictinaryModel>(Lifetime.Singleton);
-            builder.Register<LevelsController>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+            builder.Register<LevelsController>(resolver => new LevelsController(
+                resolver.Resolve<LevelsDictinaryModel>(), resolver.Resolve<SceneRouteCatalog>().Levels),
+                Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<WalletController>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<AchievmentsController>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<ShopController>(Lifetime.Singleton);

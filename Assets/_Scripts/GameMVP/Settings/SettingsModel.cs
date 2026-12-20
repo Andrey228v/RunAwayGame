@@ -17,6 +17,10 @@ namespace Assets._Scripts.GameControllers.Settings
         public event Action<bool> OnSoundStatusChanged;
         public event Action OnChangedForSave;
 
+        public double VolumeAudio => _settingsData.VolumeAudio;
+        public double VolumeMusic => _settingsData.VolumeMusic;
+        public double VolumeEffects => _settingsData.VolumeEffects;
+
         public void Save(GameSaveData gameSaveData)
         {
             if (gameSaveData.SettingsData == null)

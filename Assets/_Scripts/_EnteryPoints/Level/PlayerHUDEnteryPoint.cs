@@ -1,7 +1,6 @@
 ﻿using Assets._Scripts.GameMVP;
 using Assets._Scripts.GameControllers.Wallets;
 using Assets._Scripts.ObjectsScripts.UI.GamePanel;
-using Assets._Scripts.SaveLoad.Service;
 using Assets._Scripts.SceneLoading;
 using Assets.Scripts.UI;
 using Cysharp.Threading.Tasks;
@@ -18,13 +17,11 @@ namespace Assets._Scripts.EnteryPoints
         private readonly LevelLoopService _levelLoopService;
         private readonly ISceneNavigator _sceneNavigator;
         private GamePanelView _panel;
-        private GameSaveLoadService _gameSaveLoadService;
 
         public PlayerHUDEnteryPoint(Func<GamePanelView> gamePanelFactory,
             GamePanelController gamePanelController,
             LevelLoopService levelLoopService,
             ISceneNavigator sceneNavigator,
-            GameSaveLoadService gameSaveLoadService,
             WalletController walletController) 
         {
             _walletController = walletController;
@@ -32,15 +29,12 @@ namespace Assets._Scripts.EnteryPoints
             _gamePanelController = gamePanelController;
             _levelLoopService = levelLoopService;
             _sceneNavigator = sceneNavigator;
-            _gameSaveLoadService = gameSaveLoadService;
         }
 
         public void Initialize()
         {
-            var gameSaveData = _gameSaveLoadService.GameSaveData;
-
             _panel = _gamePanelFactory();
-            _walletController.AddView(_panel, gameSaveData);
+            _walletController.AddView(_panel);
 
             _gamePanelController.AddGamePaneView(_panel);
             _levelLoopService.LevelFinished += _gamePanelController.ShowVictory;

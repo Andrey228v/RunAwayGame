@@ -2,7 +2,6 @@
 using Cysharp.Threading.Tasks;
 using System;
 using System.Collections.Generic;
-using UnityEngine;
 using VContainer.Unity;
 
 namespace Assets._Scripts.ObjectsScripts.Bots
@@ -31,11 +30,11 @@ namespace Assets._Scripts.ObjectsScripts.Bots
 
         public async void Start()
         {
-            //for(int i = 0; i < 15; i++)
-            //{
-            //    CreateBot();
-            //    await UniTask.Delay(1000);
-            //}
+            for (int i = 0; i < 5; i++)
+            {
+                CreateBot();
+                await UniTask.Delay(1000);
+            }
         }
 
         public void FixedTick()

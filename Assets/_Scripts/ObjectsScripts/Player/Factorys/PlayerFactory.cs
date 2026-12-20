@@ -1,7 +1,6 @@
 ﻿using Assets._Scripts.GameControllers;
 using Assets._Scripts.GameControllers.Wallets;
 using Assets._Scripts.ObjectsScripts.Camera;
-using Assets._Scripts.SaveLoad.Service;
 using Assets._Scripts.UI;
 using ECM2;
 using System;
@@ -17,7 +16,6 @@ namespace Assets._Scripts.ObjectsScripts.Player.Factorys
         private readonly CameraView _camera;
         private readonly BillboardManager _billboards;
         private readonly WalletController _wallet;
-        private readonly GameSaveLoadService _storage;
         private readonly PlayerController _controller;
 
         public PlayerFactory(
@@ -27,7 +25,6 @@ namespace Assets._Scripts.ObjectsScripts.Player.Factorys
             CameraView camera,
             BillboardManager billboards,
             WalletController wallet,
-            GameSaveLoadService storage,
             PlayerController controller)
         {
             _createCharacter = createCharacter;
@@ -36,7 +33,6 @@ namespace Assets._Scripts.ObjectsScripts.Player.Factorys
             _camera = camera;
             _billboards = billboards;
             _wallet = wallet;
-            _storage = storage;
             _controller = controller;
         }
 
@@ -60,7 +56,7 @@ namespace Assets._Scripts.ObjectsScripts.Player.Factorys
                 _camera.SetTarget(character.transform);
                 info = _createInfo();
                 info.transform.SetParent(character.transform);
-                _wallet.AddView(info, _storage.GameSaveData);
+                _wallet.AddView(info);
                 billboard = _billboards.Register(info, _camera);
 
                 _controller.Bind(character, player, _stateMachines.Create(character));

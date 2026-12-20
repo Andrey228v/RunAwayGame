@@ -1,10 +1,8 @@
 ﻿using Assets._Scripts.GameControllers;
 using Assets._Scripts.GameControllers.Achievments;
-using Assets._Scripts.GameControllers.Levels;
 using Assets._Scripts.GameControllers.Settings;
 using Assets._Scripts.GameControllers.Wallets;
 using Assets._Scripts.GameMVP.Language;
-using Assets._Scripts.SaveLoad.Service;
 using Assets._Scripts.SceneLoading;
 using Assets._Scripts.UI._1MenuWindow;
 using Assets._Scripts.UI._1MenuWindow.Language;
@@ -15,11 +13,9 @@ using VContainer.Unity;
 
 namespace Assets._Scripts.EnteryPoints
 {
-    public class MenuEnteryPoint : IInitializable, IStartable, IDisposable
+    public class MenuEnteryPoint : IInitializable, IDisposable
     {
-        private GameSaveLoadService _gameSaveLoadService;
         private AchievmentsController _achievmentsController;
-        private LevelsController _levelsController;
         private WalletController _walletController;
         private IGameLogger _gameLogger;
         private LanguageController _languageController;
@@ -34,8 +30,6 @@ namespace Assets._Scripts.EnteryPoints
             AchievmentsController achievmentsController,
             IGameLogger gameLogger,
             WalletController walletController,
-            GameSaveLoadService gameSaveLoadService,
-            LevelsController levelsController,
             LanguageController languageController,
             MenuTabsView menuTabsView,
             ISceneNavigator sceneNavigator,
@@ -47,8 +41,6 @@ namespace Assets._Scripts.EnteryPoints
             _achievmentsController = achievmentsController;
             _walletController = walletController;
             _gameLogger = gameLogger;
-            _levelsController = levelsController;
-            _gameSaveLoadService = gameSaveLoadService;
             _languageController = languageController;
             _viewLanguageMenu = viewLanguageMenu;
             _menuTabsView = menuTabsView;
@@ -60,20 +52,13 @@ namespace Assets._Scripts.EnteryPoints
 
         public void Initialize()
         {
-            var gameSaveData = _gameSaveLoadService.GameSaveData;
-
-            _walletController.AddView(_menuTabsView, gameSaveData);
+            _walletController.AddView(_menuTabsView);
 
             _achievmentsController.AddMenuView(_menuTabsView.AchievmentsParent);
-            _levelsController.AddMenuView(_menuTabsView.LevelViews);
             _languageManger.AddLangageFlip(_menuTabsView);
             _languageController.AddView(_viewLanguageMenu);
             _settingsController.AddView(_menuTabsView);
-        }
 
-        public void Start()
-        {
-            _gameLoopController.LoadProfile();
 
             _menuTabsView.OnLevelSelected += LoadLevel;
 
@@ -84,7 +69,6 @@ namespace Assets._Scripts.EnteryPoints
         {
             _gameLogger.Log("MenuEnteryPoint OnDestroy", "Warning");
             _achievmentsController.RemoveMenuView();
-            _levelsController.RemoveMenuView();
 
             _menuTabsView.OnLevelSelected -= LoadLevel;
 

@@ -11,40 +11,28 @@ namespace Assets._Scripts.GameControllers.Levels
     public sealed class LevelsController : ILoadGame
     {
         private readonly LevelsDictinaryModel _models;
-        private readonly Dictionary<string, LevelConfig> _menuLevels = new(StringComparer.Ordinal);
+        private readonly IEnumerable<LevelConfig> _levels;
+        private Dictionary<string, LevelData> _progress;
 
-        public LevelsController(LevelsDictinaryModel models)
+        public LevelsController(LevelsDictinaryModel models, IEnumerable<LevelConfig> levels)
         {
             _models = models;
-        }
-
-        public void AddMenuView(IReadOnlyList<LevelUIView> views)
-        {
-            RemoveMenuView();
-            foreach (var view in views)
-            {
-                var config = view.Level;
-                string id = GetId(config);
-                if (!_menuLevels.TryAdd(id, config))
-                {
-                    throw new InvalidOperationException($"Duplicate menu LevelId '{id}'.");
-                }
-            }
-        }
-
-        public void RemoveMenuView()
-        {
-            _menuLevels.Clear();
-            _models.Clear();
+            _levels = levels;
         }
 
         public void Load(GameSaveData profile)
         {
-            foreach (var entry in _menuLevels)
+            _progress = profile.LevelsData ??= new Dictionary<string, LevelData>();
+            foreach (var level in _levels)
             {
-                // A menu preview must not create progress for an unplayed level.
-                var data = Find(profile, entry.Key) ?? CreateData(entry.Value);
-                if (_models.TryGetModel(entry.Key, out var model))
+                string id = GetId(level);
+                if (!_progress.TryGetValue(id, out var data) || data == null)
+                {
+                    data = CreateData(level);
+                }
+
+                data.Id = id;
+                if (_models.TryGetModel(id, out var model))
                 {
                     model.SetData(data);
                 }
@@ -55,12 +43,17 @@ namespace Assets._Scripts.GameControllers.Levels
             }
         }
 
-        public LevelData GetOrCreateLevelData(GameSaveData profile, LevelConfig config)
+        public LevelData GetOrCreateLevelData(LevelConfig config)
         {
             string id = GetId(config);
-            var data = Find(profile, id) ?? CreateData(config);
-            profile.LevelsData[id] = data;
-            return data;
+            if (!_models.TryGetModel(id, out var model))
+            {
+                throw new InvalidOperationException($"Level '{id}' has no initialized profile model.");
+            }
+
+            // Only persist a level once the player enters it.
+            _progress[id] = model.Data;
+            return model.Data;
         }
 
         private static string GetId(LevelConfig config)
@@ -71,18 +64,6 @@ namespace Assets._Scripts.GameControllers.Levels
             }
 
             return config.LevelId;
-        }
-
-        private static LevelData Find(GameSaveData profile, string id)
-        {
-            profile.LevelsData ??= new Dictionary<string, LevelData>();
-            if (!profile.LevelsData.TryGetValue(id, out var data) || data == null)
-            {
-                return null;
-            }
-
-            data.Id = id;
-            return data;
         }
 
         private static LevelData CreateData(LevelConfig config)

@@ -7,7 +7,6 @@ using Assets._Scripts.GameMVP.LevelLoop.Participants;
 using Assets._Scripts.ObjectsScripts.Coins;
 using Assets._Scripts.ObjectsScripts.Points.CheckPoint;
 using Assets._Scripts.ObjectsScripts.Points.Finish;
-using Assets._Scripts.SaveLoad.Service;
 using Assets.Scripts.Points;
 using Assets.Scripts.SaveLoad.Data;
 using System.Collections.Generic;
@@ -39,10 +38,7 @@ namespace Assets._Scripts.Installers
 
             builder.RegisterInstance(_levelConfig);
             builder.Register<LevelData>(resolver =>
-            {
-                var profile = resolver.Resolve<GameSaveLoadService>().GameSaveData;
-                return resolver.Resolve<LevelsController>().GetOrCreateLevelData(profile, _levelConfig);
-            }, Lifetime.Singleton);
+                resolver.Resolve<LevelsController>().GetOrCreateLevelData(_levelConfig), Lifetime.Singleton);
 
             builder.RegisterEntryPoint<BillboardManager>().AsSelf();
             builder.Register<LevelLoopService>(Lifetime.Singleton);

@@ -5,57 +5,36 @@ using UnityEngine;
 
 namespace Assets._Scripts.ObjectsScripts.Points.CheckPoint
 {
-    public class LastCheckPointController : ISave, ILoad, IDieRestart, IFinish, IReset
+    public sealed class LastCheckPointController : ISave, ILoad, IDieRestart, IFinish, IReset
     {
         private readonly LastCheckPointModel _model;
-        private LevelConfig _levelConfig;
+        private readonly Pose _start;
 
-        public LastCheckPointController(LastCheckPointModel model)
+        public LastCheckPointController(LastCheckPointModel model, Pose start)
         {
             _model = model;
+            _start = start;
         }
 
-        //Шаг №1 Если не проинициализировано, то создаём новый.
-        public void Initialization(LevelData levelData, LevelConfig levelConfig)
-        {
-            var data = levelData.LastCheckPointPosition;
-
-            if(data == null)
-            {
-                data = new LastCheckPointData();
-                data.position = levelConfig.StartPosition;
-                data.rotation = levelConfig.PlayerStartRotation;
-                levelData.LastCheckPointPosition = data;
-            }
-
-            _model.SetTransorm(data);
-            _levelConfig = levelConfig;
-        }
-
-        //Шаг №2 загружаем...
         public void Load(LevelData levelData)
         {
+            if (!levelData.HasActiveCheckpoint())
+            {
+                levelData.LastCheckPointPosition = CreateStart();
+            }
+
             _model.SetTransorm(levelData.LastCheckPointPosition);
         }
 
-
         public void SetData(Vector3 coords)
         {
-            var data = new LastCheckPointData(); // под вопсросом...
-            data.position = coords;
-            _model.SetTransorm(data);
+            _model.SetTransorm(new LastCheckPointData { position = coords, rotation = _start.rotation });
         }
 
         public void Finish(LevelData levelData)
         {
-            //под вопросом...
-            var data = new LastCheckPointData();
-            data.position = _levelConfig.StartPosition;
-            data.rotation = _levelConfig.PlayerStartRotation;
-
-            _model.SetTransorm(data);
-
-            Save(levelData); // так ли делать тут ...
+            _model.SetTransorm(CreateStart());
+            Save(levelData);
         }
 
         public void DieRestart(LevelData levelData)
@@ -65,17 +44,17 @@ namespace Assets._Scripts.ObjectsScripts.Points.CheckPoint
 
         public void ResetAllObjects(LevelConfig levelConfig)
         {
-            //под вопросом...
-            var data = new LastCheckPointData();
-            data.position = _levelConfig.StartPosition;
-            data.rotation = _levelConfig.PlayerStartRotation;
-
-            _model.SetTransorm(data);
+            _model.SetTransorm(CreateStart());
         }
 
         public void Save(LevelData levelData)
         {
             levelData.LastCheckPointPosition = _model.Position;
+        }
+
+        private LastCheckPointData CreateStart()
+        {
+            return new LastCheckPointData { position = _start.position, rotation = _start.rotation };
         }
     }
 }

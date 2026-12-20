@@ -120,10 +120,14 @@ namespace Assets.Scripts.UI
             OnChangeStatusSoundButtonClick?.Invoke();
         }
 
+        public void SetTime(char[] buffer, int length)
+        {
+            _timer.SetCharArray(buffer, 0, length);
+        }
+
         public void SetCoinsCountText(int actualCoin, int addCoin)
         {
             _coinsCounter.text = actualCoin.ToString();
         }
     }
 }
-

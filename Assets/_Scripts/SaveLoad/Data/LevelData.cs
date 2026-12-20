@@ -12,10 +12,29 @@ namespace Assets.Scripts.SaveLoad.Data
         public bool IsLevelStart; // Был ли уровень запущен до этого запуска ??
         public int ProgressMax;
         public int CurrentProgress;
+        public double AttemptSeconds;
         public LastCheckPointData LastCheckPointPosition;
         public PlayerData PlayerData; // под вопросом. Вроде как не используется...
         public Dictionary<string, CheckPointData> CheckPoints;
         public Dictionary<string, CoinData> Coins;
+
+        public bool HasActiveCheckpoint()
+        {
+            if (LastCheckPointPosition == null || CheckPoints == null)
+            {
+                return false;
+            }
+
+            foreach (var point in CheckPoints.Values)
+            {
+                if (point != null && point.IsActivated)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
 
         public LevelData(
             string id,

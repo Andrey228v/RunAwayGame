@@ -47,7 +47,6 @@ namespace Assets._Scripts.EnteryPoints
 
             _coinController.Initialization(_levelData, _levelConfig);
             _checkPointsController.Initialization(_levelData, _levelConfig);
-            _lastCheckPointController.Initialization(_levelData, _levelConfig);
 
             _finishModel.OnFinish += FinishLevel;
 

@@ -21,6 +21,7 @@ namespace Assets._Scripts.Installers
     {
         [SerializeField] private LevelConfig _levelConfig;
 
+        [SerializeField] private Transform _startGate;
         [SerializeField] private FinishPointView _finishPoint;
         [SerializeField] private Transform _checkPoints; 
         [SerializeField] private Transform _coins; 
@@ -42,6 +43,7 @@ namespace Assets._Scripts.Installers
                 resolver.Resolve<LevelsController>().GetOrCreateLevelData(_levelConfig), Lifetime.Singleton);
 
             builder.RegisterEntryPoint<BillboardManager>().AsSelf();
+            builder.Register<LevelAttemptTimer>(Lifetime.Singleton);
             builder.Register<LevelLoopService>(Lifetime.Singleton);
             builder.Register<LevelParticipantRegistry>(Lifetime.Singleton)
                 .As<ILevelParticipantRegistry, ILevelParticipantOperations>();
@@ -55,7 +57,12 @@ namespace Assets._Scripts.Installers
             builder.RegisterEntryPoint<LevelEnteryPoint>();
             builder.RegisterEntryPoint<LevelAchievementTracker>();
 
-            builder.Register<LastCheckPointController>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+            var start = _startGate != null
+                ? new Pose(_startGate.position, _startGate.rotation)
+                : new Pose(_levelConfig.StartPosition, _levelConfig.PlayerStartRotation);
+            builder.Register<LastCheckPointController>(resolver =>
+                new LastCheckPointController(resolver.Resolve<LastCheckPointModel>(), start),
+                Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<LastCheckPointModel>(Lifetime.Singleton);
 
             if (_botsRoad != null && _botsRoad.childCount > 1)

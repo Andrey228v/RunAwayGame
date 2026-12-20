@@ -19,3 +19,11 @@ MonoBehaviour:
   _buttonExitName: 
   _textGoldName: 
   _textGobeletsName: 
+  _personalBest: "En iyi s\xFCre"
+  _newPersonalBest: Yeni rekor
+  _textAllAudioSetting:
+  _textMusicSetting:
+  _textEffectSetting:
+  _textFlipAudio:
+  _textDeletSaveButton:
+  _textBackButton:

@@ -1,4 +1,5 @@
-﻿using Assets._Scripts.GameControllers;
+﻿using Assets._Scripts.GameControllers.Levels;
+using Assets._Scripts.GameControllers;
 using Assets._Scripts.GameControllers.Achievments;
 using Assets._Scripts.GameControllers.Settings;
 using Assets._Scripts.GameControllers.Wallets;
@@ -15,6 +16,7 @@ namespace Assets._Scripts.EnteryPoints
 {
     public class MenuEnteryPoint : IInitializable, IDisposable
     {
+        private readonly LevelsController _levels;
         private AchievmentsController _achievmentsController;
         private WalletController _walletController;
         private IGameLogger _gameLogger;
@@ -27,6 +29,7 @@ namespace Assets._Scripts.EnteryPoints
         private IGameLoopService _gameLoopController;
 
         public MenuEnteryPoint(
+            LevelsController levels,
             AchievmentsController achievmentsController,
             IGameLogger gameLogger,
             WalletController walletController,
@@ -38,6 +41,7 @@ namespace Assets._Scripts.EnteryPoints
             SettingsController settingsController,
             IGameLoopService gameLoopController)
         {
+            _levels = levels;
             _achievmentsController = achievmentsController;
             _walletController = walletController;
             _gameLogger = gameLogger;
@@ -58,7 +62,7 @@ namespace Assets._Scripts.EnteryPoints
             _languageManger.AddLangageFlip(_menuTabsView);
             _languageController.AddView(_viewLanguageMenu);
             _settingsController.AddView(_menuTabsView);
-
+            RefreshRecords();
 
             _menuTabsView.OnLevelSelected += LoadLevel;
 
@@ -88,6 +92,15 @@ namespace Assets._Scripts.EnteryPoints
         private void ResetSaveData()
         {
             _gameLoopController.ResetProfile();
+            RefreshRecords();
+        }
+
+        private void RefreshRecords()
+        {
+            foreach (var card in _menuTabsView.LevelViews)
+            {
+                card.SetBestTime(_levels.GetBestTimeCentiseconds(card.Level));
+            }
         }
     }
 }

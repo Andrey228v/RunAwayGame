@@ -13,6 +13,8 @@ namespace Assets._Scripts.UI._1MenuWindow.Language
         private List<LanguageConfig> _languages;
         private int _idLanguage;
 
+        public LanguageConfig Current => _languages[_idLanguage];
+
         public LanguageManger(List<LanguageConfig> languages) 
         {
             _idLanguage = 0;

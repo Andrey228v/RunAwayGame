@@ -1,4 +1,6 @@
-﻿using Assets._Scripts.GameMVP;
+﻿using Assets._Scripts.UI;
+using Assets._Scripts.UI._1MenuWindow.Language;
+using Assets._Scripts.GameMVP;
 using Assets.Scripts.UI;
 using System;
 using VContainer.Unity;
@@ -9,14 +11,19 @@ namespace Assets._Scripts.ObjectsScripts.UI.GamePanel
     {
         private readonly GamePanelModel _model;
         private readonly LevelAttemptTimer _timer;
-        private readonly char[] _clock = new char[16];
+        private readonly LevelLoopService _loop;
+        private readonly LanguageManger _language;
+        private readonly char[] _clock = new char[LevelTimeText.BufferSize];
         private int _lastCentiseconds = -1;
         private GamePanelView _view;
 
-        public GamePanelController(GamePanelModel model, LevelAttemptTimer timer)
+        public GamePanelController(GamePanelModel model, LevelAttemptTimer timer,
+            LevelLoopService loop, LanguageManger language)
         {
             _model = model;
             _timer = timer;
+            _loop = loop;
+            _language = language;
         }
 
         public void AddGamePaneView(GamePanelView view)
@@ -30,20 +37,24 @@ namespace Assets._Scripts.ObjectsScripts.UI.GamePanel
 
         public void Tick()
         {
-            int time = (int)(_timer.ElapsedSeconds * 100);
+            int time = _timer.ElapsedCentiseconds;
             if (_view == null || time == _lastCentiseconds)
             {
                 return;
             }
 
             _lastCentiseconds = time;
-            _view.GameInterfacePanelView.SetTime(_clock, FormatTime(time));
+            _view.GameInterfacePanelView.SetTime(_clock, LevelTimeText.Write(_clock, time));
         }
 
         public void ShowVictory()
         {
-            int time = (int)(_timer.ElapsedSeconds * 100);
-            _view.GameWinPanelView.SetTime(_clock, FormatTime(time));
+            int time = _timer.ElapsedCentiseconds;
+            _view.GameWinPanelView.SetTime(_clock, LevelTimeText.Write(_clock, time));
+            var language = _language.Current;
+            _view.GameWinPanelView.SetPersonalBest(
+                _loop.IsNewPersonalBest ? language.NewPersonalBest : language.PersonalBest,
+                _loop.BestTimeCentiseconds);
             _model.SetWindow(WindowType.WinPanel);
         }
 
@@ -51,21 +62,6 @@ namespace Assets._Scripts.ObjectsScripts.UI.GamePanel
         {
             Tick();
             _model.SetWindow(WindowType.InterfacePanel);
-        }
-
-        // Reuse the buffer for both TMP labels, including attempts longer than one hour.
-        private int FormatTime(int centiseconds)
-        {
-            int minutes = centiseconds / 6000;
-            minutes.TryFormat(_clock, out int length, "00");
-            _clock[length++] = ':';
-            int seconds = centiseconds / 100 % 60;
-            _clock[length++] = (char)('0' + seconds / 10);
-            _clock[length++] = (char)('0' + seconds % 10);
-            _clock[length++] = '.';
-            _clock[length++] = (char)('0' + centiseconds / 10 % 10);
-            _clock[length++] = (char)('0' + centiseconds % 10);
-            return length;
         }
 
         public void Dispose()

@@ -12,6 +12,10 @@ namespace Assets._Scripts.GameMVP
         private readonly LevelData _levelData;
         private readonly LevelAttemptTimer _timer;
         private bool _finishSavePending;
+        private bool _hasCompleteTime;
+
+        public int BestTimeCentiseconds => _levelData.BestTimeCentiseconds;
+        public bool IsNewPersonalBest { get; private set; }
 
         public LevelState State { get; private set; } = LevelState.Initializing;
         public event Action LevelFinished;
@@ -36,7 +40,10 @@ namespace Assets._Scripts.GameMVP
             }
 
             _operations.LoadAll(_levelData);
-            _timer.Start(_levelData.HasActiveCheckpoint() ? _levelData.AttemptSeconds : 0d);
+            bool resumed = _levelData.HasActiveCheckpoint();
+            // An old checkpoint without elapsed time cannot establish a full-course record.
+            _hasCompleteTime = !resumed || _levelData.AttemptSeconds > 0d;
+            _timer.Start(resumed ? _levelData.AttemptSeconds : 0d);
             State = LevelState.Playing;
         }
 
@@ -81,6 +88,7 @@ namespace Assets._Scripts.GameMVP
 
             State = LevelState.Finishing;
             _timer.Stop();
+            IsNewPersonalBest = _hasCompleteTime && _levelData.TrySetPersonalBest(_timer.ElapsedCentiseconds);
             _levelData.AttemptSeconds = 0d;
             _operations.FinishAll(_levelData);
             _gameLoopService.NotifyLevelFinished();
@@ -116,6 +124,8 @@ namespace Assets._Scripts.GameMVP
 
             // FinishAll already reset the level. Reload that snapshot without awarding another finish.
             _operations.LoadAll(_levelData);
+            IsNewPersonalBest = false;
+            _hasCompleteTime = true;
             _timer.Start();
             State = LevelState.Playing;
             return true;
@@ -140,7 +150,9 @@ namespace Assets._Scripts.GameMVP
         {
             if (State == LevelState.Playing)
             {
-                _levelData.AttemptSeconds = _levelData.HasActiveCheckpoint() ? _timer.ElapsedSeconds : 0d;
+                _levelData.AttemptSeconds = _hasCompleteTime && _levelData.HasActiveCheckpoint()
+                    ? _timer.ElapsedSeconds
+                    : 0d;
             }
 
             _operations.SaveAll(_levelData);

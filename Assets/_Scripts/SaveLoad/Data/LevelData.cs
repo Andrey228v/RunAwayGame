@@ -13,10 +13,23 @@ namespace Assets.Scripts.SaveLoad.Data
         public int ProgressMax;
         public int CurrentProgress;
         public double AttemptSeconds;
+        // Zero also represents saves created before personal bests were tracked.
+        public int BestTimeCentiseconds;
         public LastCheckPointData LastCheckPointPosition;
         public PlayerData PlayerData; // под вопросом. Вроде как не используется...
         public Dictionary<string, CheckPointData> CheckPoints;
         public Dictionary<string, CoinData> Coins;
+
+        public bool TrySetPersonalBest(int centiseconds)
+        {
+            if (centiseconds <= 0 || (BestTimeCentiseconds > 0 && centiseconds >= BestTimeCentiseconds))
+            {
+                return false;
+            }
+
+            BestTimeCentiseconds = centiseconds;
+            return true;
+        }
 
         public bool HasActiveCheckpoint()
         {

@@ -19,7 +19,7 @@ namespace Assets._Scripts.Installers
         {
             if (_cameraController == null)
             {
-                Debug.LogError($"{_cameraController.name}: _cameraController is not set!", this);
+                Debug.LogError($"{name}: _cameraController is not set!", this);
             }
         }
 #endif
@@ -31,6 +31,7 @@ namespace Assets._Scripts.Installers
             builder.Register<PlayerMoveDirectionCalculator>(Lifetime.Singleton);
             builder.Register<PlayerController>(Lifetime.Singleton).AsSelf().As<IFixedTickable>();
             builder.Register<PlayerStateMachineFactory>(Lifetime.Singleton);
+            builder.Register<PlayerFactory>(Lifetime.Singleton);
             builder.RegisterEntryPoint<PlayerEnteryPoint>();
         }
     }

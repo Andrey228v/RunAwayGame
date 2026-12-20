@@ -49,19 +49,11 @@ namespace Assets._Scripts.ObjectsScripts.Player
             }
         }
 
-        public void SetPlayerStateMachine(UnitStateMachine playerStateMachine)
-        {
-            _playerStateMachine = playerStateMachine;
-        }
-
-        public void SetCharacter(Character character)
+        internal void Bind(Character character, PlayerMB player, UnitStateMachine stateMachine)
         {
             _character = character;
-        }
-
-        public void SetPlayerMB(PlayerMB playerMB)
-        {
-            _playerMB = playerMB;
+            _playerMB = player;
+            _playerStateMachine = stateMachine;
         }
 
         public void Finish(LevelData levelData)

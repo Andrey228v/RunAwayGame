@@ -2,7 +2,7 @@
 using Assets._Scripts.ObjectsScripts.Camera;
 using Assets._Scripts.ObjectsScripts.Player;
 using Assets._Scripts.ObjectsScripts.Player.Factorys;
-using ECM2;
+using Assets.Input;
 using UnityEngine;
 using VContainer;
 using VContainer.Unity;
@@ -27,6 +27,8 @@ namespace Assets._Scripts.Installers
         protected override void Configure(IContainerBuilder builder)
         {
             builder.RegisterInstance(_cameraController);
+            builder.Register<InputReader>(Lifetime.Singleton);
+            builder.Register<PlayerMoveDirectionCalculator>(Lifetime.Singleton);
             builder.Register<PlayerController>(Lifetime.Singleton).AsSelf().As<IFixedTickable>();
             builder.Register<PlayerStateMachineFactory>(Lifetime.Singleton);
             builder.RegisterEntryPoint<PlayerEnteryPoint>();

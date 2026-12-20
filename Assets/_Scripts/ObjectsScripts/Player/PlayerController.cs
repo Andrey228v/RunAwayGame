@@ -3,12 +3,13 @@ using Assets._Scripts.SaveLoad.Data.Interfaces;
 using Assets.Scripts.SaveLoad;
 using Assets.Scripts.SaveLoad.Data;
 using ECM2;
+using System;
 using UnityEngine;
 using VContainer.Unity;
 
 namespace Assets._Scripts.ObjectsScripts.Player
 {
-    public class PlayerController : IFixedTickable, ISave, ILoad, IDieRestart, IFinish, IReset
+    public class PlayerController : IFixedTickable, ISave, ILoad, IDieRestart, IFinish, IReset, IDisposable
     {
         private UnitStateMachine _playerStateMachine;
         private Character _character;
@@ -27,9 +28,14 @@ namespace Assets._Scripts.ObjectsScripts.Player
 
         public void Dispose()
         {
-            _isDisposed = true;
+            if (_isDisposed)
+            {
+                return;
+            }
 
-            _playerStateMachine.Dispose();
+            _isDisposed = true;
+            _playerStateMachine?.Dispose();
+            _playerMB = null;
 
             _playerStateMachine = null;
             _character = null;
@@ -37,8 +43,7 @@ namespace Assets._Scripts.ObjectsScripts.Player
 
         public void FixedTick()
         {
-            if (_isDisposed) return;
-            _playerStateMachine.FixedTick();
+            _playerStateMachine?.FixedTick();
         }
 
         public void SetPlayerStateMachine(UnitStateMachine playerStateMachine)
@@ -77,17 +82,7 @@ namespace Assets._Scripts.ObjectsScripts.Player
         public void Load(LevelData levelData)
         {
 
-            if (levelData.PlayerData == null)
-            {
-                var playerData = new PlayerData
-                {
-                    PlayerPosition = levelData.PlayerData.PlayerPosition,
-                    PlayerRotation = levelData.PlayerData.PlayerRotation
-                };
-
-                levelData.PlayerData = playerData;
-            }
-
+            Initialization(levelData);
             _character.transform.SetLocalPositionAndRotation(levelData.LastCheckPointPosition.position, levelData.LastCheckPointPosition.rotation); // при финише надо ставить точку старта
         }
 

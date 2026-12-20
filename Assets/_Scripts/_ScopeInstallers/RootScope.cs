@@ -66,7 +66,6 @@ namespace Assets._Scripts.Installers
             builder.Register<GameLoopService>(Lifetime.Singleton).AsSelf().As<IGameLoopService>();
 
             builder.RegisterEntryPoint<AchievmentDictinaryModel>().AsSelf();
-            builder.RegisterEntryPoint<BillboardManager>().AsSelf();
 
             builder.Register<LanguageController>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LanguageModel>(Lifetime.Singleton);

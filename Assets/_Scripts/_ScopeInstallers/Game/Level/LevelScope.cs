@@ -1,4 +1,5 @@
 ﻿using Assets._Scripts.EnteryPoints;
+using Assets._Scripts.GameControllers;
 using Assets._Scripts.GameControllers.Levels;
 using Assets._Scripts.GameMVP;
 using Assets._Scripts.GameMVP.Achievments;
@@ -43,6 +44,7 @@ namespace Assets._Scripts.Installers
                 return resolver.Resolve<LevelsController>().GetOrCreateLevelData(profile, _levelConfig.LevelName);
             }, Lifetime.Singleton);
 
+            builder.RegisterEntryPoint<BillboardManager>().AsSelf();
             builder.Register<LevelLoopService>(Lifetime.Singleton);
             builder.Register<LevelParticipantRegistry>(Lifetime.Singleton)
                 .As<ILevelParticipantRegistry, ILevelParticipantOperations>();

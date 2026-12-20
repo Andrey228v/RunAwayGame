@@ -1,5 +1,4 @@
 ﻿using Assets._Scripts.ObjectsScripts.Camera;
-using Assets._Scripts.ObjectsScripts.Player;
 using Assets._Scripts.UI;
 using System;
 using System.Collections.Generic;
@@ -7,53 +6,68 @@ using VContainer.Unity;
 
 namespace Assets._Scripts.GameControllers
 {
-    public class BillboardManager : ILateTickable, IDisposable
+    public sealed class BillboardManager : ILateTickable, IDisposable
     {
-        private List<UnitInfoUIView> _unitsUI = new List<UnitInfoUIView>();
-        private PlayerMoveDirectionCalculator _playerMoveDirectionCalculator;
-        private CameraView _cameraController;
+        private readonly List<Registration> _registrations = new();
+        private bool _isDisposed;
 
-        public void Dispose()
+        public IDisposable Register(UnitInfoUIView view, CameraView camera)
         {
-            _unitsUI.Clear();
+            if (_isDisposed)
+            {
+                throw new ObjectDisposedException(nameof(BillboardManager));
+            }
+
+            var registration = new Registration(this, view, camera);
+            _registrations.Add(registration);
+            return registration;
         }
 
         public void LateTick()
         {
-            if (_unitsUI.Count > 0) 
+            foreach (var registration in _registrations)
             {
-                if(_playerMoveDirectionCalculator  != null)
-                {
-                    foreach (UnitInfoUIView ui in _unitsUI)
-                    {
-                        if (ui != null)
-                        {
-                            ui.transform.LookAt(_cameraController.CameraCinemachine.transform);
-                            ui.transform.Rotate(0, 180, 0);
-                        }
-                    }
-                }
+                registration.FaceCamera();
             }
         }
 
-        public void SetDirectionCalculator(PlayerMoveDirectionCalculator directionCalculator)
+        public void Dispose()
         {
-            _playerMoveDirectionCalculator = directionCalculator;
+            _isDisposed = true;
+            _registrations.Clear();
         }
 
-        public void SetCameraController(CameraView cameraController)
+        private sealed class Registration : IDisposable
         {
-            _cameraController = cameraController;
-        }
+            private BillboardManager _owner;
+            private UnitInfoUIView _view;
+            private CameraView _camera;
 
-        public void AddUnitUI(UnitInfoUIView ui)
-        {
-            _unitsUI.Add(ui);
-        }
+            public Registration(BillboardManager owner, UnitInfoUIView view, CameraView camera)
+            {
+                _owner = owner;
+                _view = view;
+                _camera = camera;
+            }
 
-        public void RemoveUI(UnitInfoUIView ui) 
-        {
-            _unitsUI.Remove(ui);
+            public void FaceCamera()
+            {
+                if (_view == null || _camera == null || _camera.CameraCinemachine == null)
+                {
+                    return;
+                }
+
+                _view.transform.LookAt(_camera.CameraCinemachine.transform);
+                _view.transform.Rotate(0, 180, 0);
+            }
+
+            public void Dispose()
+            {
+                _owner?._registrations.Remove(this);
+                _owner = null;
+                _view = null;
+                _camera = null;
+            }
         }
     }
 }

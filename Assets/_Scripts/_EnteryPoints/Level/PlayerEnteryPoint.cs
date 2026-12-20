@@ -5,33 +5,32 @@ using Assets._Scripts.GameMVP.LevelLoop.Participants;
 using Assets._Scripts.ObjectsScripts.Camera;
 using Assets._Scripts.ObjectsScripts.Player;
 using Assets._Scripts.ObjectsScripts.Player.Factorys;
-using Assets._Scripts.ObjectsScripts.StateMachines.Player;
 using Assets._Scripts.SaveLoad.Service;
 using Assets._Scripts.UI;
-using Assets.Input;
 using Assets.Scripts.SaveLoad.Data;
 using ECM2;
 using System;
-//using Unity.VisualScripting;
 using VContainer.Unity;
 
 namespace Assets._Scripts.EnteryPoints
 {
     public class PlayerEnteryPoint : IInitializable, IStartable, IDisposable
     {
-        private PlayerController _playerController;
-        private PlayerStateMachineFactory _playerStateMachineFactory;
-        private CameraView _cameraController;
-        private Func<Character> _characterFactory;
-        private BillboardManager _billboardManager;
-        private Func<UnitInfoUIView> _unitInfoUIFactory;
+        private readonly PlayerController _playerController;
+        private readonly PlayerStateMachineFactory _playerStateMachineFactory;
+        private readonly CameraView _cameraController;
+        private readonly Func<Character> _characterFactory;
+        private readonly BillboardManager _billboardManager;
+        private readonly Func<UnitInfoUIView> _unitInfoUIFactory;
         private readonly LevelData _levelData;
         private readonly ILevelParticipantRegistry _registry;
-        private WalletController _walletController;
-        private GameSaveLoadService _gameSaveLoadService;
+        private readonly WalletController _walletController;
+        private readonly GameSaveLoadService _gameSaveLoadService;
         private readonly LevelLoopService _levelLoopService;
         private IDisposable _playerRegistration;
+        private IDisposable _billboardRegistration;
         private UnitInfoUIView _unitInfoUI;
+        private PlayerMB _playerMB;
 
         public PlayerEnteryPoint(PlayerController playerController,
             PlayerStateMachineFactory playerStateMachineFactory,
@@ -62,16 +61,21 @@ namespace Assets._Scripts.EnteryPoints
 
             _unitInfoUI = _unitInfoUIFactory();
             _walletController.AddView(_unitInfoUI, gameSaveData);
-
         }
 
         public void Start()
         {
-            InitPlayer(_cameraController, _characterFactory, //Переделать...
-                        _playerStateMachineFactory, _playerController,
-                        _billboardManager);
+            Character character = _characterFactory();
+            _cameraController.SetTarget(character.transform);
+            _playerController.SetCharacter(character);
+            _playerController.SetPlayerStateMachine(_playerStateMachineFactory.Create(character));
 
-            _playerController.Initialization(_levelData);
+            _unitInfoUI.transform.SetParent(character.transform);
+            _billboardRegistration = _billboardManager.Register(_unitInfoUI, _cameraController);
+
+            _playerMB = character.GetComponent<PlayerMB>();
+            _playerMB.OnDie += OnPlayerDied;
+            _playerController.SetPlayerMB(_playerMB);
             _playerController.Load(_levelData);
 
             _playerRegistration = _registry.Register(_playerController);
@@ -81,43 +85,23 @@ namespace Assets._Scripts.EnteryPoints
         {
             _playerRegistration?.Dispose();
             _playerRegistration = null;
-            _walletController.RemoveView(_unitInfoUI);
+            _billboardRegistration?.Dispose();
+            _billboardRegistration = null;
 
-            _playerController.PlayerMB.OnDie -= RestarDie;
+            if (_unitInfoUI is not null)
+            {
+                _walletController.RemoveView(_unitInfoUI);
+                _unitInfoUI = null;
+            }
 
-            _billboardManager = null;
-            _unitInfoUIFactory = null;
+            if (_playerMB is not null)
+            {
+                _playerMB.OnDie -= OnPlayerDied;
+                _playerMB = null;
+            }
         }
 
-        private void InitPlayer(CameraView cameraController, 
-            Func<Character> characterFactory, PlayerStateMachineFactory playerStateMachineFactory,
-            PlayerController playerController, BillboardManager billboardManager)
-        {
-            Character character = characterFactory();
-            //character.AddComponent<PlayerMB>(); // Тут подумать так ли делать ...
-
-            cameraController.SetTarget(character.transform);
-            InputReader inputReader = new InputReader();
-            PlayerMoveDirectionCalculator playerMoveDirectionCalculator = new PlayerMoveDirectionCalculator(cameraController, inputReader);
-            UnitStateMachine playerStateMachine = playerStateMachineFactory.Create(character, cameraController, inputReader, playerMoveDirectionCalculator);
-            
-            playerController.SetCharacter(character);
-            playerController.SetPlayerStateMachine(playerStateMachine);
-
-            _unitInfoUI.transform.SetParent(character.transform);
-
-            billboardManager.AddUnitUI(_unitInfoUI);
-            billboardManager.SetDirectionCalculator(playerMoveDirectionCalculator);
-            billboardManager.SetCameraController(cameraController);
-
-            PlayerMB playerMB =  character.gameObject.GetComponent<PlayerMB>();
-            playerMB.OnDie += RestarDie;
-
-            playerController.SetPlayerMB(playerMB);
-        }
-
-        //Так ли и тут ли делается ...
-        private void RestarDie()
+        private void OnPlayerDied()
         {
             _levelLoopService.DieRestart();
         }

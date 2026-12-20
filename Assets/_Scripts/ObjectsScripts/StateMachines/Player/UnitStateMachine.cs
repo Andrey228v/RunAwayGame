@@ -1,12 +1,13 @@
 ﻿using Assets._Scripts.ObjectsScripts.Player;
 using Assets._Scripts.ObjectsScripts.StateMachines.Player.States;
 using Assets.Input;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
 namespace Assets._Scripts.ObjectsScripts.StateMachines.Player
 {
-    public class UnitStateMachine : IStateSwitcher
+    public class UnitStateMachine : IStateSwitcher, IDisposable
     {
         private List<IState> _states = new List<IState>();
         private IState _currentState;
@@ -36,8 +37,13 @@ namespace Assets._Scripts.ObjectsScripts.StateMachines.Player
 
         public void Dispose()
         {
+            if (_playerMovement == null)
+            {
+                return;
+            }
+
             _playerMovement.Dispose();
-            _inputReader.Dispose();
+            _inputReader = null;
             _playerGroundChecker.Dispose();
             _playerJumper.Dispose();
             _animatorController.Dispose();

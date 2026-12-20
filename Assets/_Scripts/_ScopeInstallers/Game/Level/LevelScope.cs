@@ -1,4 +1,5 @@
-﻿using Assets._Scripts.EnteryPoints;
+﻿using Assets._Scripts.Audio;
+using Assets._Scripts.EnteryPoints;
 using Assets._Scripts.GameControllers;
 using Assets._Scripts.GameControllers.Levels;
 using Assets._Scripts.GameMVP;
@@ -55,6 +56,7 @@ namespace Assets._Scripts.Installers
             builder.Register<FinishController>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<FinishModel>(Lifetime.Singleton);
             builder.RegisterEntryPoint<LevelEnteryPoint>();
+            builder.RegisterEntryPoint<LevelAudio>();
             builder.RegisterEntryPoint<LevelAchievementTracker>();
 
             var start = _startGate != null

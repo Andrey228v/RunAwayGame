@@ -18,6 +18,20 @@ namespace Assets._Scripts.ObjectsScripts.Player
 
         public PlayerMB PlayerMB => _playerMB;
 
+        public float GroundSpeed
+        {
+            get
+            {
+                if (_character == null || _character.isPaused || !_character.IsGrounded())
+                {
+                    return 0f;
+                }
+
+                var velocity = _character.velocity;
+                return new Vector2(velocity.x, velocity.z).magnitude;
+            }
+        }
+
         public void Initialization(LevelData levelData)
         {
             if(levelData.PlayerData == null)

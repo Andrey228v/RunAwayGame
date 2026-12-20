@@ -1,4 +1,5 @@
-﻿using Assets._Scripts.UI;
+﻿using Assets._Scripts.GameControllers.Settings;
+using Assets._Scripts.UI;
 using Assets._Scripts.UI._1MenuWindow.Language;
 using Assets._Scripts.GameMVP;
 using Assets.Scripts.UI;
@@ -9,6 +10,7 @@ namespace Assets._Scripts.ObjectsScripts.UI.GamePanel
 {
     public sealed class GamePanelController : ITickable, IDisposable
     {
+        private readonly SettingsModel _settings;
         private readonly GamePanelModel _model;
         private readonly LevelAttemptTimer _timer;
         private readonly LevelLoopService _loop;
@@ -18,8 +20,9 @@ namespace Assets._Scripts.ObjectsScripts.UI.GamePanel
         private GamePanelView _view;
 
         public GamePanelController(GamePanelModel model, LevelAttemptTimer timer,
-            LevelLoopService loop, LanguageManger language)
+            LevelLoopService loop, LanguageManger language, SettingsModel settings)
         {
+            _settings = settings;
             _model = model;
             _timer = timer;
             _loop = loop;
@@ -29,9 +32,12 @@ namespace Assets._Scripts.ObjectsScripts.UI.GamePanel
         public void AddGamePaneView(GamePanelView view)
         {
             _view = view;
+            _view.GameInterfacePanelView.SetSoundStatus(_settings.IsSoundOn);
             Tick();
             _model.OnWindowChange += _view.ShowPanel;
             _view.GameInterfacePanelView.OnTransitFromGameToMenu += _model.SetWindow;
+            _view.GameInterfacePanelView.OnChangeStatusSoundButtonClick += _settings.ToggleSound;
+            _settings.OnSoundStatusChanged += _view.GameInterfacePanelView.SetSoundStatus;
             _view.GameMenuPanelView.OnButtonBackToGameClick += _model.SetWindow;
         }
 
@@ -73,6 +79,8 @@ namespace Assets._Scripts.ObjectsScripts.UI.GamePanel
 
             _model.OnWindowChange -= _view.ShowPanel;
             _view.GameInterfacePanelView.OnTransitFromGameToMenu -= _model.SetWindow;
+            _view.GameInterfacePanelView.OnChangeStatusSoundButtonClick -= _settings.ToggleSound;
+            _settings.OnSoundStatusChanged -= _view.GameInterfacePanelView.SetSoundStatus;
             _view.GameMenuPanelView.OnButtonBackToGameClick -= _model.SetWindow;
             _view = null;
         }

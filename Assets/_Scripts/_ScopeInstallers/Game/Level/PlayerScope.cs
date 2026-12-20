@@ -1,4 +1,5 @@
-﻿using Assets._Scripts.EnteryPoints;
+﻿using Assets._Scripts.Audio;
+using Assets._Scripts.EnteryPoints;
 using Assets._Scripts.ObjectsScripts.Camera;
 using Assets._Scripts.ObjectsScripts.Player;
 using Assets._Scripts.ObjectsScripts.Player.Factorys;
@@ -33,6 +34,7 @@ namespace Assets._Scripts.Installers
             builder.Register<PlayerStateMachineFactory>(Lifetime.Singleton);
             builder.Register<PlayerFactory>(Lifetime.Singleton);
             builder.RegisterEntryPoint<PlayerEnteryPoint>();
+            builder.RegisterEntryPoint<PlayerFootsteps>();
         }
     }
 }

@@ -1,4 +1,5 @@
-﻿using Assets._Scripts.EnteryPoints;
+﻿using Assets._Scripts.Audio;
+using Assets._Scripts.EnteryPoints;
 using Assets._Scripts.GameControllers;
 using Assets._Scripts.GameControllers.Achievments;
 using Assets._Scripts.GameControllers.GameShop;
@@ -26,6 +27,7 @@ namespace Assets._Scripts.Installers
 {
     public class RootScope : LifetimeScope
     {
+        [SerializeField] private AudioSetup _audio;
         [SerializeField] private List<LanguageConfig> _languages;
         [SerializeField] private List<SceneGroupHandle> _sceneGroupHandle;
         [SerializeField] private LoadScreenView _loadScreenView;
@@ -50,6 +52,8 @@ namespace Assets._Scripts.Installers
 
         protected override void Configure(IContainerBuilder builder)
         {
+            builder.RegisterInstance(_audio);
+            builder.RegisterEntryPoint<AudioManager>(Lifetime.Singleton).AsSelf();
             builder.RegisterInstance(_languages);
             builder.Register<SceneRouteCatalog>(resolver =>
                 new SceneRouteCatalog(_sceneGroupHandle, gameObject.scene.buildIndex, resolver.Resolve<IGameLogger>()),

@@ -111,13 +111,18 @@ namespace Assets.Scripts.UI
         private void ClickSoundButton()
         {
             _gameLogger.Log("ClickSoundButton", "Event");
-            OnSaveButtonClick?.Invoke();
+            OnChangeStatusSoundButtonClick?.Invoke();
         }
 
         private void ClickSaveButton()
         {
             _gameLogger.Log("ClickSaveButton", "Event");
-            OnChangeStatusSoundButtonClick?.Invoke();
+            OnSaveButtonClick?.Invoke();
+        }
+
+        public void SetSoundStatus(bool enabled)
+        {
+            _soundButton.image.color = enabled ? Color.white : Color.gray;
         }
 
         public void SetTime(char[] buffer, int length)

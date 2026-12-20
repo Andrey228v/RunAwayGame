@@ -50,11 +50,13 @@ namespace Assets._Scripts.Installers
         protected override void Configure(IContainerBuilder builder)
         {
             builder.RegisterInstance(_languages);
-            builder.RegisterInstance(_sceneGroupHandle);
+            builder.Register<SceneRouteCatalog>(resolver =>
+                new SceneRouteCatalog(_sceneGroupHandle, gameObject.scene.buildIndex, resolver.Resolve<IGameLogger>()),
+                Lifetime.Singleton);
             builder.RegisterInstance(_loadScreenView);
             builder.RegisterEntryPoint<RootEntryPoint>().AsSelf();
             builder.Register<EasySaveSystem>(Lifetime.Singleton);
-            builder.Register<LoadManager>(Lifetime.Singleton);
+            builder.Register<LoadManager>(Lifetime.Singleton).As<ISceneNavigator>();
             builder.RegisterEntryPoint<GameSaveLoadService>(Lifetime.Singleton).AsSelf();
             builder.RegisterEntryPoint<LevelsController>().AsSelf();
             builder.Register<WalletController>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();

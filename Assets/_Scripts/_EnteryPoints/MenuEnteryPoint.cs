@@ -25,7 +25,7 @@ namespace Assets._Scripts.EnteryPoints
         private LanguageController _languageController;
         private LanguageViewMenu _viewLanguageMenu;
         private MenuTabsView _menuTabsView;
-        private readonly LoadManager _loadManager;
+        private readonly ISceneNavigator _sceneNavigator;
         private readonly LanguageManger _languageManger;
         private SettingsController _settingsController;
         private IGameLoopService _gameLoopController;
@@ -38,7 +38,7 @@ namespace Assets._Scripts.EnteryPoints
             LevelsController levelsController,
             LanguageController languageController,
             MenuTabsView menuTabsView,
-            LoadManager loadManager,
+            ISceneNavigator sceneNavigator,
             LanguageViewMenu viewLanguageMenu,
             LanguageManger languageManger,
             SettingsController settingsController,
@@ -52,7 +52,7 @@ namespace Assets._Scripts.EnteryPoints
             _languageController = languageController;
             _viewLanguageMenu = viewLanguageMenu;
             _menuTabsView = menuTabsView;
-            _loadManager = loadManager;
+            _sceneNavigator = sceneNavigator;
             _languageManger = languageManger;
             _settingsController = settingsController;
             _gameLoopController = gameLoopController;
@@ -103,7 +103,7 @@ namespace Assets._Scripts.EnteryPoints
 
         private void LoadLevel(LevelConfig level)
         {
-            _loadManager.LoadLevelAsync(level).Forget();
+            _sceneNavigator.LoadLevelAsync(level).Forget();
         }
 
         private void ResetSaveData()

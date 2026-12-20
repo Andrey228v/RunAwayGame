@@ -16,14 +16,14 @@ namespace Assets._Scripts.EnteryPoints
         private WalletController _walletController;
         private GamePanelController _gamePanelController;
         private readonly LevelLoopService _levelLoopService;
-        private readonly LoadManager _loadManager;
+        private readonly ISceneNavigator _sceneNavigator;
         private GamePanelView _panel;
         private GameSaveLoadService _gameSaveLoadService;
 
         public PlayerHUDEnteryPoint(Func<GamePanelView> gamePanelFactory,
             GamePanelController gamePanelController,
             LevelLoopService levelLoopService,
-            LoadManager loadManager,
+            ISceneNavigator sceneNavigator,
             GameSaveLoadService gameSaveLoadService,
             WalletController walletController) 
         {
@@ -31,7 +31,7 @@ namespace Assets._Scripts.EnteryPoints
             _gamePanelFactory = gamePanelFactory;
             _gamePanelController = gamePanelController;
             _levelLoopService = levelLoopService;
-            _loadManager = loadManager;
+            _sceneNavigator = sceneNavigator;
             _gameSaveLoadService = gameSaveLoadService;
         }
 
@@ -57,13 +57,13 @@ namespace Assets._Scripts.EnteryPoints
 
         private void TransitToMenuWindow()
         {
-            if (_loadManager.IsLoading)
+            if (_sceneNavigator.IsLoading)
             {
                 return;
             }
 
             _levelLoopService.SaveProgress();
-            _loadManager.LoadMenuAsync().Forget();
+            _sceneNavigator.LoadMenuAsync().Forget();
         }
     }
 }

@@ -22,9 +22,12 @@ namespace Assets.Scripts.UI
         public GameMenuPanelView GameMenuPanelView => _gameMenuPanel;
         public GameWinPanelView GameWinPanelView => _gameWinPanel;
 
-        private void Start()
+        private void Awake()
         {
             _currentPanel = _gameInterfacePanel;
+            _gameMenuPanel.Hide();
+            _gameWinPanel.Hide();
+            _gameInterfacePanel.Show();
         }
 
         private void OnDestroy()

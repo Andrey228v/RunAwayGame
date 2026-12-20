@@ -1,33 +1,30 @@
-﻿using Assets._Scripts.ObjectsScripts.Camera;
-using Assets._Scripts.ObjectsScripts.Player;
-using Assets._Scripts.ObjectsScripts.StateMachines.Player;
+﻿using Assets._Scripts.ObjectsScripts.StateMachines.Player;
 using Assets.Input;
 using ECM2;
 
 namespace Assets._Scripts.ObjectsScripts.Player.Factorys
 {
-    public class PlayerStateMachineFactory
+    public sealed class PlayerStateMachineFactory
     {
-        private PlayerMovement _playerMovement;
-        private PlayerRotator _playerRotator;
-        private PlayerGroundChecker _playerGroundChecker;
-        private PlayerJumper _playerJumper;
-        private AnimatorController _animatorController;
-        private FallController _fallController;
+        private readonly InputReader _inputReader;
+        private readonly PlayerMoveDirectionCalculator _directionCalculator;
 
-        public UnitStateMachine Create(Character character, CameraView cameraController, 
-            InputReader inputReader, PlayerMoveDirectionCalculator playerMoveDirectionCalculator)
+        public PlayerStateMachineFactory(InputReader inputReader, PlayerMoveDirectionCalculator directionCalculator)
         {
-            _playerMovement = new PlayerMovement(character, inputReader, playerMoveDirectionCalculator);
-            _playerRotator = new PlayerRotator(character, playerMoveDirectionCalculator);
-            _playerGroundChecker = new PlayerGroundChecker(character);
-            _playerJumper = new PlayerJumper(character);
-            _animatorController = new AnimatorController(character.animator);
-            _fallController = new FallController(character);
+            _inputReader = inputReader;
+            _directionCalculator = directionCalculator;
+        }
 
-            UnitStateMachine playerStateMachine = new UnitStateMachine(_playerMovement, _playerRotator, inputReader, _playerGroundChecker, _playerJumper, _animatorController, _fallController);
-
-            return playerStateMachine;
+        public UnitStateMachine Create(Character character)
+        {
+            return new UnitStateMachine(
+                new PlayerMovement(character, _inputReader, _directionCalculator),
+                new PlayerRotator(character, _directionCalculator),
+                _inputReader,
+                new PlayerGroundChecker(character),
+                new PlayerJumper(character),
+                new AnimatorController(character.animator),
+                new FallController(character));
         }
     }
 }

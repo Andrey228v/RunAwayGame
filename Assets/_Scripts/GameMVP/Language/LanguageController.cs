@@ -42,6 +42,8 @@ namespace Assets._Scripts.GameMVP.Language
             if (view == null || _views.Contains(view)) return;
 
             _views.Add(view);
+            view.UpdateLanguageDisplay(_model.CurrentLanguage);
+            view.UpdateVisibility(_model.IsMenuVisible);
 
             _model.OnLanguageChanged += view.UpdateLanguageDisplay;
             _model.OnMenuVisibilityChanged += view.UpdateVisibility;

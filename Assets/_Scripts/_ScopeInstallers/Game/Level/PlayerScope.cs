@@ -2,7 +2,7 @@
 using Assets._Scripts.ObjectsScripts.Camera;
 using Assets._Scripts.ObjectsScripts.Player;
 using Assets._Scripts.ObjectsScripts.Player.Factorys;
-using ECM2;
+using Assets.Input;
 using UnityEngine;
 using VContainer;
 using VContainer.Unity;
@@ -19,7 +19,7 @@ namespace Assets._Scripts.Installers
         {
             if (_cameraController == null)
             {
-                Debug.LogError($"{_cameraController.name}: _cameraController is not set!", this);
+                Debug.LogError($"{name}: _cameraController is not set!", this);
             }
         }
 #endif
@@ -27,8 +27,11 @@ namespace Assets._Scripts.Installers
         protected override void Configure(IContainerBuilder builder)
         {
             builder.RegisterInstance(_cameraController);
+            builder.Register<InputReader>(Lifetime.Singleton);
+            builder.Register<PlayerMoveDirectionCalculator>(Lifetime.Singleton);
             builder.Register<PlayerController>(Lifetime.Singleton).AsSelf().As<IFixedTickable>();
             builder.Register<PlayerStateMachineFactory>(Lifetime.Singleton);
+            builder.Register<PlayerFactory>(Lifetime.Singleton);
             builder.RegisterEntryPoint<PlayerEnteryPoint>();
         }
     }

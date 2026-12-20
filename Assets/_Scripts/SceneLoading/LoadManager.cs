@@ -9,14 +9,14 @@ using UnityEngine.SceneManagement;
 
 namespace Assets._Scripts.SceneLoading
 {
-    public sealed class LoadManager : IDisposable
+    public sealed class LoadManager : ISceneNavigator, IDisposable
     {
         private readonly List<Scene> _loadedScenes = new List<Scene>();
         private readonly LoadScreenView _screen;
         private readonly LanguageModel _language;
         private readonly IGameLogger _logger;
-        private readonly SceneGroupHandle _menu;
-        private int[] _currentPlan;
+        private readonly SceneRouteCatalog _routes;
+        private IReadOnlyList<int> _currentPlan;
         private bool _disposed;
         private int _completedSteps;
         private int _totalSteps;
@@ -24,29 +24,34 @@ namespace Assets._Scripts.SceneLoading
         public bool IsLoading { get; private set; }
 
         public LoadManager(LoadScreenView loadScreenView, LanguageModel language,
-            IGameLogger logger, List<SceneGroupHandle> groups)
+            IGameLogger logger, SceneRouteCatalog routes)
         {
             _screen = loadScreenView;
             _language = language;
             _logger = logger;
-            _menu = groups[0];
+            _routes = routes;
         }
 
-        public async UniTask<bool> LoadSceneAsync(SceneGroupHandle group)
+        public UniTask<bool> LoadMenuAsync()
+        {
+            return LoadSceneAsync(_routes.Menu);
+        }
+
+        public UniTask<bool> LoadLevelAsync(LevelConfig level)
+        {
+            if (!_routes.TryGetLevel(level, out IReadOnlyList<int> plan))
+            {
+                _logger.LogError($"No scene group registered for level '{level}'.");
+                return UniTask.FromResult(false);
+            }
+
+            return LoadSceneAsync(plan);
+        }
+
+        private async UniTask<bool> LoadSceneAsync(IReadOnlyList<int> plan)
         {
             if (_disposed || IsLoading)
             {
-                return false;
-            }
-
-            int[] plan;
-            try
-            {
-                plan = BuildPlan(group);
-            }
-            catch (Exception exception)
-            {
-                _logger.LogError($"Invalid scene group: {exception.Message}");
                 return false;
             }
 
@@ -69,7 +74,7 @@ namespace Assets._Scripts.SceneLoading
             catch (Exception exception)
             {
                 _logger.LogError($"Scene transition failed: {exception}");
-                if (!_disposed && group != _menu)
+                if (!_disposed && plan != _routes.Menu)
                 {
                     await RecoverMenuAsync();
                 }
@@ -101,41 +106,11 @@ namespace Assets._Scripts.SceneLoading
             }
         }
 
-        private int[] BuildPlan(SceneGroupHandle group)
-        {
-            if (group?.scenesNames == null || group.scenesNames.Count == 0)
-            {
-                throw new ArgumentException("Scene group is empty.", nameof(group));
-            }
-
-            var scenes = group.scenesNames;
-            if (scenes.Count(item => item.type == SceneType.Active || item.type == SceneType.Menu) != 1
-                || (scenes.Any(item => item.type == SceneType.HUD) && !scenes.Any(item => item.type == SceneType.Player)))
-            {
-                throw new ArgumentException($"Missing or ambiguous scope dependencies in {group.groupName}.");
-            }
-
-            // Parent scope first, then the player and finally the HUD.
-            int[] indices = scenes
-                .OrderBy(item => item.type == SceneType.HUD ? 2 : item.type == SceneType.Player ? 1 : 0)
-                .Select(item => item.scene.BuildIndex)
-                .ToArray();
-
-            int bootIndex = _screen.gameObject.scene.buildIndex;
-            if (indices.Any(index => index < 0 || index == bootIndex || !Application.CanStreamedLevelBeLoaded(index))
-                || indices.Distinct().Count() != indices.Length)
-            {
-                throw new ArgumentException($"Invalid or duplicate scenes in {group.groupName}.");
-            }
-
-            return indices;
-        }
-
-        private async UniTask SwitchGroupAsync(int[] plan)
+        private async UniTask SwitchGroupAsync(IReadOnlyList<int> plan)
         {
             _currentPlan = null;
             _completedSteps = 0;
-            _totalSteps = _loadedScenes.Count + plan.Length;
+            _totalSteps = _loadedScenes.Count + plan.Count;
             await UnloadAsync();
 
             foreach (int index in plan)
@@ -209,7 +184,7 @@ namespace Assets._Scripts.SceneLoading
         {
             try
             {
-                await SwitchGroupAsync(BuildPlan(_menu));
+                await SwitchGroupAsync(_routes.Menu);
             }
             catch (Exception exception)
             {

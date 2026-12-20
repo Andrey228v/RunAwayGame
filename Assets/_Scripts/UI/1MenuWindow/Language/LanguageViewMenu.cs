@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.Events;
 
 namespace Assets._Scripts.UI._1MenuWindow.Language
 {
@@ -20,6 +21,8 @@ namespace Assets._Scripts.UI._1MenuWindow.Language
         [SerializeField] private Transform _buttonsParent;
         [SerializeField] private List<Button> _languageButtons;
 
+        private readonly List<UnityAction> _languageHandlers = new();
+
         public event Action OnToggleClicked;
         public event Action<LanguageType> OnLanguageSelected;
 
@@ -34,21 +37,25 @@ namespace Assets._Scripts.UI._1MenuWindow.Language
             {
                 var button = _languageButtons[i];
                 var language = (LanguageType)i;
-                button.onClick.AddListener(() => OnLanguageSelected?.Invoke(language));
+                UnityAction select = () => OnLanguageSelected?.Invoke(language);
+                _languageHandlers.Add(select);
+                button.onClick.AddListener(select);
             }
 
-            _buttonsParent.gameObject.SetActive(false); // при старте меню выбора скрыто
-            _mainLanguageButton.onClick.AddListener(() => OnToggleClicked?.Invoke());
+            _mainLanguageButton.onClick.AddListener(Toggle);
         }
+
+        private void Toggle() => OnToggleClicked?.Invoke();
 
         private void OnDestroy()
         {
-            _mainLanguageButton.onClick.RemoveAllListeners();
-
-            foreach (var button in _languageButtons)
+            _mainLanguageButton.onClick.RemoveListener(Toggle);
+            for (int i = 0; i < _languageHandlers.Count; i++)
             {
-                button.onClick.RemoveAllListeners();
+                _languageButtons[i].onClick.RemoveListener(_languageHandlers[i]);
             }
+
+            _languageHandlers.Clear();
         }
 
         public void UpdateLanguageDisplay(LanguageType language)

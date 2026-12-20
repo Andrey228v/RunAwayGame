@@ -18,7 +18,10 @@ namespace Assets._Scripts.ObjectsScripts.Points.Finish
         {
             _isActivate = isActivate;
             OnObjectStatusChange?.Invoke(_isActivate);
-            OnFinish?.Invoke();
+            if (isActivate)
+            {
+                OnFinish?.Invoke();
+            }
         }
 
         public void Reset()

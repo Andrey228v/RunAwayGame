@@ -1,4 +1,5 @@
 ﻿using Assets._Scripts.GameMVP.Language;
+using Assets._Scripts.GameMVP.Levels;
 using Assets._Scripts.UI._1MenuWindow.Language;
 using Assets.ScriptableObjects.Language;
 using System;
@@ -53,9 +54,6 @@ namespace Assets._Scripts.UI._1MenuWindow
         [SerializeField] private TextMeshProUGUI _textAudioFlipToggle;
 
         [Header("Buttons")]
-        [SerializeField] private Button _startGameButtonL0;
-        [SerializeField] private Button _startGameButtonL1;
-        [SerializeField] private Button _startGameButtonL2;
         [SerializeField] private Button _settingsButton;
         [SerializeField] private Button _soundControllButton;
         [SerializeField] private Button _shopButton;
@@ -79,17 +77,17 @@ namespace Assets._Scripts.UI._1MenuWindow
         [Header("Toggle")]
         [SerializeField] private Toggle _audioFlipToggle;
 
+        private LevelUIView[] _levelViews;
         private GameObject _currentPanel;
         private GameObject _previousPanel;
 
         public Transform AchievmentsParent => _achievmentsParent;
-        public Transform LevelsParent => _levelsParent;
+        public IReadOnlyList<LevelUIView> LevelViews =>
+            _levelViews ??= _levelsParent.GetComponentsInChildren<LevelUIView>(true);
 
         public event Action OnDestroyView;
         public event Action OnLanguageButtonClick;
-        public event Action<int> OnLevelStart0;
-        public event Action<int> OnLevelStart1;
-        public event Action<int> OnLevelStart2;
+        public event Action<LevelConfig> OnLevelSelected;
         public event Action OnButtonDeletSaveClick;
         public event Action<double> OnAudioValueChanged;
         public event Action<double> OnMusicValueChanged;
@@ -104,6 +102,13 @@ namespace Assets._Scripts.UI._1MenuWindow
             _sliderAllAudio.onValueChanged.AddListener(UpdateAudioValue);
             _sliderMusic.onValueChanged.AddListener(UpdateMusicValue);
             _sliderEffect.onValueChanged.AddListener(UpdateEffectValue);
+        }
+
+        private void OnDisable()
+        {
+            _sliderAllAudio.onValueChanged.RemoveListener(UpdateAudioValue);
+            _sliderMusic.onValueChanged.RemoveListener(UpdateMusicValue);
+            _sliderEffect.onValueChanged.RemoveListener(UpdateEffectValue);
         }
 
         private void Start()
@@ -154,21 +159,9 @@ namespace Assets._Scripts.UI._1MenuWindow
             _currentPanel.SetActive(true);
         }
 
-        //Под вопросом...
-        private void StartGame(int levelId)
+        private void SelectLevel(LevelConfig level)
         {
-            if (levelId == 0)
-            {
-                OnLevelStart0?.Invoke(1);
-            }
-            else if (levelId == 1) 
-            {
-                OnLevelStart1?.Invoke(2);
-            }
-            else if(levelId == 2)
-            {
-                OnLevelStart2?.Invoke(3);
-            }
+            OnLevelSelected?.Invoke(level);
         }
 
         private void ClickBackButton()
@@ -178,15 +171,26 @@ namespace Assets._Scripts.UI._1MenuWindow
             _previousPanel.SetActive(true);
         }
 
+        private void ShowSettings() => ShowPage(PageName.Settings);
+        private void ShowShop() => ShowPage(PageName.Shop);
+        private void ShowAchievements() => ShowPage(PageName.Achievements);
+
         private void SetupButtons()
         {
-            _startGameButtonL0.onClick.AddListener(() => StartGame(0)); // переделать...
-            _startGameButtonL1.onClick.AddListener(() => StartGame(1)); // переделать...
-            _startGameButtonL2.onClick.AddListener(() => StartGame(2)); // переделать...
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var view in LevelViews)
+            {
+                if (view.Level == null || string.IsNullOrWhiteSpace(view.Level.LevelId) || !ids.Add(view.Level.LevelId))
+                {
+                    throw new InvalidOperationException($"Missing or duplicate menu LevelId on '{view.name}'.");
+                }
 
-            _settingsButton.onClick.AddListener(()=> ShowPage(PageName.Settings));
-            _shopButton.onClick.AddListener(() => ShowPage(PageName.Shop));
-            _achievementsButton.onClick.AddListener(() => ShowPage(PageName.Achievements));
+                view.Selected += SelectLevel;
+            }
+
+            _settingsButton.onClick.AddListener(ShowSettings);
+            _shopButton.onClick.AddListener(ShowShop);
+            _achievementsButton.onClick.AddListener(ShowAchievements);
 
             _backButtonSetting.onClick.AddListener(ClickBackButton);
             _backButtonShop.onClick.AddListener(ClickBackButton);
@@ -200,9 +204,9 @@ namespace Assets._Scripts.UI._1MenuWindow
 
         private void UnSetupButtons()
         {
-            _settingsButton.onClick.RemoveListener(() => ShowPage(PageName.Settings));
-            _shopButton.onClick.RemoveListener(() => ShowPage(PageName.Shop));
-            _achievementsButton.onClick.RemoveListener(() => ShowPage(PageName.Achievements));
+            _settingsButton.onClick.RemoveListener(ShowSettings);
+            _shopButton.onClick.RemoveListener(ShowShop);
+            _achievementsButton.onClick.RemoveListener(ShowAchievements);
 
             _backButtonSetting.onClick.RemoveListener(ClickBackButton);
             _backButtonShop.onClick.RemoveListener(ClickBackButton);
@@ -211,13 +215,10 @@ namespace Assets._Scripts.UI._1MenuWindow
             _deletSaveButton.onClick.RemoveListener(DeletSave);
             _exitButton.onClick.RemoveListener(ClickExit);
 
-            _startGameButtonL0.onClick.RemoveAllListeners();
-            _startGameButtonL1.onClick.RemoveAllListeners();
-            _startGameButtonL2.onClick.RemoveAllListeners();
-
-            _sliderAllAudio.onValueChanged.RemoveListener(UpdateAudioValue);
-            _sliderMusic.onValueChanged.RemoveListener(UpdateMusicValue);
-            _sliderEffect.onValueChanged.RemoveListener(UpdateEffectValue);
+            foreach (var view in LevelViews)
+            {
+                view.Selected -= SelectLevel;
+            }
         }
 
         private void ClickExit()
@@ -307,17 +308,17 @@ namespace Assets._Scripts.UI._1MenuWindow
 
         public void SetAudioValue(double value)
         {
-            _sliderAllAudio.value = (float)value;
+            _sliderAllAudio.SetValueWithoutNotify((float)value);
         }
 
         public void SetMusicValue(double value)
         {
-            _sliderMusic.value = (float)value;
+            _sliderMusic.SetValueWithoutNotify((float)value);
         }
 
         public void SetEffectValue(double value)
         {
-            _sliderEffect.value = (float)value;
+            _sliderEffect.SetValueWithoutNotify((float)value);
         }
 
     }

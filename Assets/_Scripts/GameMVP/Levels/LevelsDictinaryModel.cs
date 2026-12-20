@@ -17,6 +17,11 @@ namespace Assets._Scripts.GameMVP.Levels
 
         public void Dispose()
         {
+            Clear();
+        }
+
+        public void Clear()
+        {
             _objectModels.Clear();
         }
 

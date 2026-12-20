@@ -4,9 +4,10 @@ using UnityEngine.InputSystem;
 
 namespace Assets.Input
 {
-    public class InputReader
+    public sealed class InputReader : IDisposable
     {
-        private InputSystem_Actions _inputSystem;
+        private readonly InputSystem_Actions _inputSystem;
+        private bool _isDisposed;
 
         public event Action<Vector2> OnDirectionMoveChandged;
         public event Action<bool> OnMoved;
@@ -31,6 +32,12 @@ namespace Assets.Input
 
         public void Dispose()
         {
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            _isDisposed = true;
             _inputSystem.Player.Move.started -= OnMove;
             _inputSystem.Player.Move.performed -= OnMove;
             _inputSystem.Player.Move.canceled -= OnMove;
@@ -38,7 +45,13 @@ namespace Assets.Input
             _inputSystem.Player.Jump.performed -= OnJump;
             _inputSystem.Player.Jump.canceled -= OnJump;
 
+            _inputSystem.Player.Disable();
             _inputSystem.Dispose();
+            _isJumpPressThisFrame = false;
+            OnDirectionMoveChandged = null;
+            OnMoved = null;
+            OnStartMove = null;
+            OnStoped = null;
         }
 
         public void OnMove(InputAction.CallbackContext context)

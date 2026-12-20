@@ -1,12 +1,10 @@
 ﻿using Assets._Scripts.GameMVP;
 using Assets._Scripts.GameControllers.Wallets;
 using Assets._Scripts.ObjectsScripts.UI.GamePanel;
-using Assets._Scripts.SaveLoad.Service;
 using Assets._Scripts.SceneLoading;
 using Assets.Scripts.UI;
 using Cysharp.Threading.Tasks;
 using System;
-using System.Collections.Generic;
 using VContainer.Unity;
 
 namespace Assets._Scripts.EnteryPoints
@@ -17,57 +15,71 @@ namespace Assets._Scripts.EnteryPoints
         private WalletController _walletController;
         private GamePanelController _gamePanelController;
         private readonly LevelLoopService _levelLoopService;
-        private LoadManager _loadManager;
-        private List<SceneGroupHandle> _sceneGroupHandle;
+        private readonly ISceneNavigator _sceneNavigator;
         private GamePanelView _panel;
-        private GameSaveLoadService _gameSaveLoadService;
 
         public PlayerHUDEnteryPoint(Func<GamePanelView> gamePanelFactory,
             GamePanelController gamePanelController,
             LevelLoopService levelLoopService,
-            LoadManager loadManager,
-            GameSaveLoadService gameSaveLoadService,
-            List<SceneGroupHandle> sceneGroupHandle,
+            ISceneNavigator sceneNavigator,
             WalletController walletController) 
         {
             _walletController = walletController;
             _gamePanelFactory = gamePanelFactory;
             _gamePanelController = gamePanelController;
             _levelLoopService = levelLoopService;
-            _loadManager = loadManager;
-            _sceneGroupHandle = sceneGroupHandle;
-            _gameSaveLoadService = gameSaveLoadService;
+            _sceneNavigator = sceneNavigator;
         }
 
         public void Initialize()
         {
-            var gameSaveData = _gameSaveLoadService.GameSaveData;
-
             _panel = _gamePanelFactory();
-            _walletController.AddView(_panel, gameSaveData);
+            _walletController.AddView(_panel);
 
             _gamePanelController.AddGamePaneView(_panel);
+            _levelLoopService.LevelFinished += _gamePanelController.ShowVictory;
+            _panel.GameWinPanelView.OnButtonBackToGameClick += StartNextAttempt;
             _panel.GameWinPanelView.OnButtonBackToMenuClick += TransitToMenuWindow;
             _panel.GameMenuPanelView.OnButtonBackToMenuClick += TransitToMenuWindow;
+
+            if (_levelLoopService.State == LevelState.Finished)
+            {
+                _gamePanelController.ShowVictory();
+            }
         }
 
         public void Dispose()
         {
+            _levelLoopService.LevelFinished -= _gamePanelController.ShowVictory;
+            if (_panel is null)
+            {
+                return;
+            }
+
             _walletController.RemoveView(_panel);
+            _panel.GameWinPanelView.OnButtonBackToGameClick -= StartNextAttempt;
 
             _panel.GameWinPanelView.OnButtonBackToMenuClick -= TransitToMenuWindow;
             _panel.GameMenuPanelView.OnButtonBackToMenuClick -= TransitToMenuWindow;
         }
 
+        private void StartNextAttempt(WindowType _)
+        {
+            if (!_sceneNavigator.IsLoading && _levelLoopService.TryStartNextAttempt())
+            {
+                _gamePanelController.ShowGame();
+            }
+        }
+
         private void TransitToMenuWindow()
         {
-            if (_loadManager.IsLoading)
+            if (_sceneNavigator.IsLoading)
             {
                 return;
             }
 
             _levelLoopService.SaveProgress();
-            _loadManager.LoadSceneAsync(_sceneGroupHandle[0]).Forget();
+            _sceneNavigator.LoadMenuAsync().Forget();
         }
     }
 }

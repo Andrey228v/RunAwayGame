@@ -1,144 +1,78 @@
 ﻿using Assets._Scripts.GameMVP.Levels;
 using Assets._Scripts.SaveLoad.Data;
 using Assets._Scripts.SaveLoad.Data.Interfaces.Game;
-using Assets._Scripts.Utilites.Loger;
 using Assets.Scripts.SaveLoad;
 using Assets.Scripts.SaveLoad.Data;
 using System;
 using System.Collections.Generic;
-using UnityEngine;
 
 namespace Assets._Scripts.GameControllers.Levels
 {
-    public class LevelsController : ISaveGame, ILoadGame, IDieRestartGame, IFinishGame, IResetGame
+    public sealed class LevelsController : ILoadGame
     {
-        private IGameLogger _gameLogger;
-        private Transform _objectParent;
-        private readonly LevelsDictinaryModel _dictinaryModel;
-        private readonly Dictionary<string, LevelUIView> _dictinaryView;
+        private readonly LevelsDictinaryModel _models;
+        private readonly IEnumerable<LevelConfig> _levels;
+        private Dictionary<string, LevelData> _progress;
 
-        public LevelsController(IGameLogger gameLogger)
+        public LevelsController(LevelsDictinaryModel models, IEnumerable<LevelConfig> levels)
         {
-            _gameLogger = gameLogger;
-            _dictinaryModel = new LevelsDictinaryModel();
-            _dictinaryView = new Dictionary<string, LevelUIView>();
+            _models = models;
+            _levels = levels;
         }
 
-        //Шаг №1. Добавляются вьюшки и добавляется информация в модель.
-        public void AddMenuView(Transform parent)
+        public void Load(GameSaveData profile)
         {
-            _objectParent = parent;
-
-            for (int i = 0; i < _objectParent.childCount; i++)
+            _progress = profile.LevelsData ??= new Dictionary<string, LevelData>();
+            foreach (var level in _levels)
             {
-                if (_objectParent.GetChild(i).TryGetComponent<LevelUIView>(out var view))
+                string id = GetId(level);
+                if (!_progress.TryGetValue(id, out var data) || data == null)
                 {
-                    var id = view.Id;
+                    data = CreateData(level);
+                }
 
-                    _dictinaryView.Add(id, view);
-
-                    string testId = i.ToString();
-
-                    //Так ли, пускай пока так будет... Нет не так. тут надо делать через фабрику, чтобы не дублировалось это в нескольких местах.
-                    var data = new LevelData(
-                        testId,
-                        false,
-                        new LastCheckPointData(),
-                        new PlayerData(),
-                        new Dictionary<string, CheckPointData>(),
-                        new Dictionary<string, CoinData>()
-                        );
-
-                    AddModel(data);
+                data.Id = id;
+                if (_models.TryGetModel(id, out var model))
+                {
+                    model.SetData(data);
+                }
+                else
+                {
+                    _models.AddObject(data);
                 }
             }
         }
 
-        public void Initialization(GameSaveData gameSaveData)
+        public LevelData GetOrCreateLevelData(LevelConfig config)
         {
-
-        }
-
-        public void AddModel(LevelData data)
-        {
-            var model = _dictinaryModel.AddObject(data);
-            //model.OnObjectStatusChange += OnModelStatusChanged;
-
-            //OnModelAdd?.Invoke(model);
-        }
-
-        public LevelData GetOrCreateLevelData(GameSaveData profile, string levelName)
-        {
-            if (!profile.LevelsData.TryGetValue(levelName, out var levelData))
+            string id = GetId(config);
+            if (!_models.TryGetModel(id, out var model))
             {
-                levelData = new LevelData("test", false, null, null, null, null);
-                profile.LevelsData.Add(levelName, levelData);
+                throw new InvalidOperationException($"Level '{id}' has no initialized profile model.");
             }
 
-            return levelData;
+            // Only persist a level once the player enters it.
+            _progress[id] = model.Data;
+            return model.Data;
         }
 
-        //Шаг №3
-        //Загрукза в модель данных.
-        public void Load(GameSaveData gameSaveData)
+        private static string GetId(LevelConfig config)
         {
-            var levelData = gameSaveData.LevelsData;
-
-            foreach (var key in _dictinaryView.Keys)
+            if (config == null || string.IsNullOrWhiteSpace(config.LevelId))
             {
-                if (_dictinaryModel.TryGetModel(key, out var model))
-                {
-                    if (levelData.TryGetValue(key, out LevelData data))
-                    {
-                        model.SetData(levelData[key]);
-                    }
-                }
-            }
-        }
-
-
-        public void DisposeMenuView()
-        {
-            foreach (var key in _dictinaryView.Keys)
-            {
-                var view = _dictinaryView[key];
-                _dictinaryModel.TryGetModel(key, out var model);
-                //view.OnTakeRewardButtonClick -= model.TakeReward;
+                throw new InvalidOperationException("A level requires a non-empty LevelId.");
             }
 
-            _dictinaryView.Clear();
-            _dictinaryModel.Dispose();
-
+            return config.LevelId;
         }
 
-        public void Save(GameSaveData gameSaveData)
+        private static LevelData CreateData(LevelConfig config)
         {
-            foreach (var key in gameSaveData.LevelsData.Keys)
+            return new LevelData(config.LevelId, false, new LastCheckPointData
             {
-                if (_dictinaryModel.TryGetModel(key, out var model))
-                {
-                    //gameSaveData.LevelsData[key] = model.Data;
-                }
-            }
+                position = config.StartPosition,
+                rotation = config.PlayerStartRotation
+            }, new PlayerData(), new Dictionary<string, CheckPointData>(), new Dictionary<string, CoinData>());
         }
-
-
-
-        public void DieRestart(GameSaveData gameSaveData)
-        {
-
-        }
-
-        public void Finish(GameSaveData gameSaveData) 
-        {
-
-        }
-
-        public void Reset(GameSaveData gameSaveData)
-        {
-
-        }
-
-
     }
 }

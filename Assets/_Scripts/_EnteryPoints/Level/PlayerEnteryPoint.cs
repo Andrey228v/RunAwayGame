@@ -1,125 +1,51 @@
-﻿using Assets._Scripts.GameControllers;
-using Assets._Scripts.GameControllers.Wallets;
-using Assets._Scripts.GameMVP;
+﻿using Assets._Scripts.GameMVP;
 using Assets._Scripts.GameMVP.LevelLoop.Participants;
-using Assets._Scripts.ObjectsScripts.Camera;
 using Assets._Scripts.ObjectsScripts.Player;
 using Assets._Scripts.ObjectsScripts.Player.Factorys;
-using Assets._Scripts.ObjectsScripts.StateMachines.Player;
-using Assets._Scripts.SaveLoad.Service;
-using Assets._Scripts.UI;
-using Assets.Input;
 using Assets.Scripts.SaveLoad.Data;
-using ECM2;
 using System;
-//using Unity.VisualScripting;
 using VContainer.Unity;
 
 namespace Assets._Scripts.EnteryPoints
 {
-    public class PlayerEnteryPoint : IInitializable, IStartable, IDisposable
+    public sealed class PlayerEnteryPoint : IStartable, IDisposable
     {
-        private PlayerController _playerController;
-        private PlayerStateMachineFactory _playerStateMachineFactory;
-        private CameraView _cameraController;
-        private Func<Character> _characterFactory;
-        private BillboardManager _billboardManager;
-        private Func<UnitInfoUIView> _unitInfoUIFactory;
+        private readonly PlayerFactory _factory;
         private readonly LevelData _levelData;
         private readonly ILevelParticipantRegistry _registry;
-        private WalletController _walletController;
-        private GameSaveLoadService _gameSaveLoadService;
-        private readonly LevelLoopService _levelLoopService;
-        private IDisposable _playerRegistration;
-        private UnitInfoUIView _unitInfoUI;
+        private readonly LevelLoopService _levelLoop;
+        private PlayerInstance _player;
+        private IDisposable _registration;
 
-        public PlayerEnteryPoint(PlayerController playerController,
-            PlayerStateMachineFactory playerStateMachineFactory,
-            Func<Character> characterFactory, CameraView cameraController,
-            BillboardManager billboardManager, Func<UnitInfoUIView> unitInfoUIFactory,
-            WalletController walletController,
-            GameSaveLoadService gameSaveLoadService,
-            LevelLoopService levelLoopService,
-            LevelData levelData,
-            ILevelParticipantRegistry registry)
+        public PlayerEnteryPoint(PlayerFactory factory, LevelData levelData,
+            ILevelParticipantRegistry registry, LevelLoopService levelLoop)
         {
-            _playerController = playerController;
-            _playerStateMachineFactory = playerStateMachineFactory;
-            _cameraController = cameraController;
-            _characterFactory = characterFactory;
-            _billboardManager = billboardManager;
-            _unitInfoUIFactory = unitInfoUIFactory;
-            _walletController = walletController;
+            _factory = factory;
             _levelData = levelData;
             _registry = registry;
-            _gameSaveLoadService = gameSaveLoadService;
-            _levelLoopService = levelLoopService;
-        }
-
-        public void Initialize()
-        {
-            var gameSaveData = _gameSaveLoadService.GameSaveData;
-
-            _unitInfoUI = _unitInfoUIFactory();
-            _walletController.AddView(_unitInfoUI, gameSaveData);
-
+            _levelLoop = levelLoop;
         }
 
         public void Start()
         {
-            InitPlayer(_cameraController, _characterFactory, //Переделать...
-                        _playerStateMachineFactory, _playerController,
-                        _billboardManager);
-
-            _playerController.Initialization(_levelData);
-            _playerController.Load(_levelData);
-
-            _playerRegistration = _registry.Register(_playerController);
+            _player = _factory.Create();
+            _player.Controller.Load(_levelData);
+            _registration = _registry.Register(_player.Controller);
+            _player.View.OnDie += _levelLoop.DieRestart;
         }
 
         public void Dispose()
         {
-            _playerRegistration?.Dispose();
-            _playerRegistration = null;
-            _walletController.RemoveView(_unitInfoUI);
+            if (_player == null)
+            {
+                return;
+            }
 
-            _playerController.PlayerMB.OnDie -= RestarDie;
-
-            _billboardManager = null;
-            _unitInfoUIFactory = null;
-        }
-
-        private void InitPlayer(CameraView cameraController, 
-            Func<Character> characterFactory, PlayerStateMachineFactory playerStateMachineFactory,
-            PlayerController playerController, BillboardManager billboardManager)
-        {
-            Character character = characterFactory();
-            //character.AddComponent<PlayerMB>(); // Тут подумать так ли делать ...
-
-            cameraController.SetTarget(character.transform);
-            InputReader inputReader = new InputReader();
-            PlayerMoveDirectionCalculator playerMoveDirectionCalculator = new PlayerMoveDirectionCalculator(cameraController, inputReader);
-            UnitStateMachine playerStateMachine = playerStateMachineFactory.Create(character, cameraController, inputReader, playerMoveDirectionCalculator);
-            
-            playerController.SetCharacter(character);
-            playerController.SetPlayerStateMachine(playerStateMachine);
-
-            _unitInfoUI.transform.SetParent(character.transform);
-
-            billboardManager.AddUnitUI(_unitInfoUI);
-            billboardManager.SetDirectionCalculator(playerMoveDirectionCalculator);
-            billboardManager.SetCameraController(cameraController);
-
-            PlayerMB playerMB =  character.gameObject.GetComponent<PlayerMB>();
-            playerMB.OnDie += RestarDie;
-
-            playerController.SetPlayerMB(playerMB);
-        }
-
-        //Так ли и тут ли делается ...
-        private void RestarDie()
-        {
-            _levelLoopService.DieRestart();
+            _player.View.OnDie -= _levelLoop.DieRestart;
+            _registration?.Dispose();
+            _registration = null;
+            _player.Dispose();
+            _player = null;
         }
     }
 }

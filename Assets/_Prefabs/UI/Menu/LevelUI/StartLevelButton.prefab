@@ -515,7 +515,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 70338ca10fd016e4c9def2f13dd9fd31, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Assets._Scripts.GameMVP.Levels.LevelUIView
-  _id: Lvl0
+  _level: {fileID: 0}
 --- !u!1 &4243524673270689879
 GameObject:
   m_ObjectHideFlags: 0

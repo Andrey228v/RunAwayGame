@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 120d1b4f172210240a871269c8299a63, type: 3}
   m_Name: Level0
   m_EditorClassIdentifier: Assembly-CSharp::LevelConfig
-  _levelId: 0
+  _levelId: Lvl0
   _levelName: Lvl0
   _sceneName: LEVEL_0
   _startAchievementId: ACh_0

@@ -3,12 +3,13 @@ using Assets._Scripts.SaveLoad.Data.Interfaces;
 using Assets.Scripts.SaveLoad;
 using Assets.Scripts.SaveLoad.Data;
 using ECM2;
+using System;
 using UnityEngine;
 using VContainer.Unity;
 
 namespace Assets._Scripts.ObjectsScripts.Player
 {
-    public class PlayerController : IFixedTickable, ISave, ILoad, IDieRestart, IFinish, IReset
+    public class PlayerController : IFixedTickable, ISave, ILoad, IDieRestart, IFinish, IReset, IDisposable
     {
         private UnitStateMachine _playerStateMachine;
         private Character _character;
@@ -27,9 +28,14 @@ namespace Assets._Scripts.ObjectsScripts.Player
 
         public void Dispose()
         {
-            _isDisposed = true;
+            if (_isDisposed)
+            {
+                return;
+            }
 
-            _playerStateMachine.Dispose();
+            _isDisposed = true;
+            _playerStateMachine?.Dispose();
+            _playerMB = null;
 
             _playerStateMachine = null;
             _character = null;
@@ -37,28 +43,23 @@ namespace Assets._Scripts.ObjectsScripts.Player
 
         public void FixedTick()
         {
-            if (_isDisposed) return;
-            _playerStateMachine.FixedTick();
+            if (_character != null && !_character.isPaused)
+            {
+                _playerStateMachine?.FixedTick();
+            }
         }
 
-        public void SetPlayerStateMachine(UnitStateMachine playerStateMachine)
-        {
-            _playerStateMachine = playerStateMachine;
-        }
-
-        public void SetCharacter(Character character)
+        internal void Bind(Character character, PlayerMB player, UnitStateMachine stateMachine)
         {
             _character = character;
-        }
-
-        public void SetPlayerMB(PlayerMB playerMB)
-        {
-            _playerMB = playerMB;
+            _playerMB = player;
+            _playerStateMachine = stateMachine;
         }
 
         public void Finish(LevelData levelData)
         {
             Reset();
+            _character.Pause(true);
             _character.transform.SetLocalPositionAndRotation(levelData.LastCheckPointPosition.position, levelData.LastCheckPointPosition.rotation);
         }
 
@@ -76,19 +77,13 @@ namespace Assets._Scripts.ObjectsScripts.Player
 
         public void Load(LevelData levelData)
         {
-
-            if (levelData.PlayerData == null)
+            Initialization(levelData);
+            _character.transform.SetLocalPositionAndRotation(levelData.LastCheckPointPosition.position, levelData.LastCheckPointPosition.rotation);
+            if (_character.isPaused)
             {
-                var playerData = new PlayerData
-                {
-                    PlayerPosition = levelData.PlayerData.PlayerPosition,
-                    PlayerRotation = levelData.PlayerData.PlayerRotation
-                };
-
-                levelData.PlayerData = playerData;
+                _playerStateMachine.Restart();
+                _character.Pause(false);
             }
-
-            _character.transform.SetLocalPositionAndRotation(levelData.LastCheckPointPosition.position, levelData.LastCheckPointPosition.rotation); // при финише надо ставить точку старта
         }
 
         private void Reset()

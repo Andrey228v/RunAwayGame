@@ -1,16 +1,19 @@
 ﻿using Assets._Scripts.GameControllers;
 using Assets._Scripts.GameMVP.LevelLoop.Participants;
 using Assets.Scripts.SaveLoad.Data;
-using UnityEngine;
+using System;
 
 namespace Assets._Scripts.GameMVP
 {
-    public sealed class LevelLoopService
+    public sealed class LevelLoopService : IDisposable
     {
         private readonly IGameLoopService _gameLoopService;
         private readonly ILevelParticipantOperations _operations;
         private readonly LevelData _levelData;
-        private int _lastFinishFrame = -1;
+        private bool _finishSavePending;
+
+        public LevelState State { get; private set; } = LevelState.Initializing;
+        public event Action LevelFinished;
 
         public LevelLoopService(
             IGameLoopService gameLoopService,
@@ -24,43 +27,112 @@ namespace Assets._Scripts.GameMVP
 
         public void LoadLevel()
         {
+            if (State != LevelState.Initializing)
+            {
+                return;
+            }
+
             _operations.LoadAll(_levelData);
+            State = LevelState.Playing;
         }
 
         public void SaveProgress()
         {
-            _operations.SaveAll(_levelData);
-            _gameLoopService.SaveNow();
+            if (State == LevelState.Playing || (State == LevelState.Finished && _finishSavePending))
+            {
+                SaveSnapshot();
+            }
         }
 
         public void DieRestart()
         {
-            _operations.DieRestartAll(_levelData);
-            _gameLoopService.NotifyPlayerDied();
-            _operations.SaveAll(_levelData);
-            _gameLoopService.CollectProfileData();
+            if (State != LevelState.Playing)
+            {
+                return;
+            }
+
+            State = LevelState.Respawning;
+            try
+            {
+                _operations.DieRestartAll(_levelData);
+                _gameLoopService.NotifyPlayerDied();
+                _operations.SaveAll(_levelData);
+                _gameLoopService.CollectProfileData();
+            }
+            finally
+            {
+                if (State == LevelState.Respawning)
+                {
+                    State = LevelState.Playing;
+                }
+            }
         }
 
         public bool TryFinish()
         {
-            // До перехода к отдельным попыткам финиш сразу возвращает игрока на старт.
-            int frame = Time.frameCount;
-            if (_lastFinishFrame == frame)
+            if (State != LevelState.Playing)
             {
                 return false;
             }
 
-            _lastFinishFrame = frame;
+            State = LevelState.Finishing;
             _operations.FinishAll(_levelData);
             _gameLoopService.NotifyLevelFinished();
-            SaveProgress();
+            // A failed write must not replay finish handlers or leave the player paused without a HUD.
+            _finishSavePending = true;
+            try
+            {
+                SaveSnapshot();
+            }
+            finally
+            {
+                if (State == LevelState.Finishing)
+                {
+                    State = LevelState.Finished;
+                    LevelFinished?.Invoke();
+                }
+            }
+
+            return true;
+        }
+
+        public bool TryStartNextAttempt()
+        {
+            if (State != LevelState.Finished)
+            {
+                return false;
+            }
+
+            if (_finishSavePending)
+            {
+                SaveSnapshot();
+            }
+
+            // FinishAll already reset the level. Reload that snapshot without awarding another finish.
+            _operations.LoadAll(_levelData);
+            State = LevelState.Playing;
             return true;
         }
 
         public void ResetLevel(LevelConfig levelConfig)
         {
-            _operations.ResetAll(levelConfig);
-            _lastFinishFrame = -1;
+            if (State == LevelState.Playing)
+            {
+                _operations.ResetAll(levelConfig);
+            }
+        }
+
+        public void Dispose()
+        {
+            State = LevelState.Disposing;
+            LevelFinished = null;
+        }
+
+        private void SaveSnapshot()
+        {
+            _operations.SaveAll(_levelData);
+            _gameLoopService.SaveNow();
+            _finishSavePending = false;
         }
     }
 }

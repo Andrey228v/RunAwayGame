@@ -1,67 +1,47 @@
-﻿using Assets._Scripts.SaveLoad.Data.Interfaces;
-using Assets.Scripts.SaveLoad.Data;
-using Assets.Scripts.UI;
+﻿using Assets.Scripts.UI;
 using System;
-
 
 namespace Assets._Scripts.ObjectsScripts.UI.GamePanel
 {
-    public class GamePanelController : IDisposable, ISave, ILoad, IDieRestart, IFinish
+    public sealed class GamePanelController : IDisposable
     {
-        private GamePanelView _gamePanelView;
-        private GamePanelModel _gamePanelModel;
+        private readonly GamePanelModel _model;
+        private GamePanelView _view;
 
-        public GamePanelController(GamePanelModel gamePanelModel)
+        public GamePanelController(GamePanelModel model)
         {
-            _gamePanelModel = gamePanelModel;
+            _model = model;
+        }
 
-            _gamePanelModel.OnWindowChange += WindowViewTrensit;
+        public void AddGamePaneView(GamePanelView view)
+        {
+            _view = view;
+            _model.OnWindowChange += _view.ShowPanel;
+            _view.GameInterfacePanelView.OnTransitFromGameToMenu += _model.SetWindow;
+            _view.GameMenuPanelView.OnButtonBackToGameClick += _model.SetWindow;
+        }
+
+        public void ShowVictory()
+        {
+            _model.SetWindow(WindowType.WinPanel);
+        }
+
+        public void ShowGame()
+        {
+            _model.SetWindow(WindowType.InterfacePanel);
         }
 
         public void Dispose()
         {
-            _gamePanelView.GameInterfacePanelView.OnTransitFromGameToMenu -= WindowTransit;
-            _gamePanelView.GameWinPanelView.OnButtonBackToGameClick -= WindowTransit;
-            _gamePanelView.GameMenuPanelView.OnButtonBackToGameClick -= WindowTransit;
-        }
+            if (_view is null)
+            {
+                return;
+            }
 
-        public void AddGamePaneView(GamePanelView gamePanelView)
-        {
-            _gamePanelView = gamePanelView;
-
-            _gamePanelView.GameInterfacePanelView.OnTransitFromGameToMenu += WindowTransit;
-            _gamePanelView.GameWinPanelView.OnButtonBackToGameClick += WindowTransit;
-            _gamePanelView.GameMenuPanelView.OnButtonBackToGameClick += WindowTransit;
-        }
-
-        public void WindowTransit(WindowType type)
-        {
-            _gamePanelModel.SetWindow(type);
-        }
-
-        public void WindowViewTrensit(WindowType type)
-        {
-            _gamePanelView.ShowPanel(type);
-        }
-
-        public void Save(LevelData levelData)
-        {
-
-        }
-
-        public void Load(LevelData levelData)
-        {
-
-        }
-
-        public void DieRestart(LevelData levelData)
-        {
-
-        }
-
-        public void Finish(LevelData levelData)
-        {
-            _gamePanelModel.SetWindow(WindowType.WinPanel);
+            _model.OnWindowChange -= _view.ShowPanel;
+            _view.GameInterfacePanelView.OnTransitFromGameToMenu -= _model.SetWindow;
+            _view.GameMenuPanelView.OnButtonBackToGameClick -= _model.SetWindow;
+            _view = null;
         }
     }
 }

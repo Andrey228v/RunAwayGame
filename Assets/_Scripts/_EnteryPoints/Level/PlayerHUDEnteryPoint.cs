@@ -43,16 +43,38 @@ namespace Assets._Scripts.EnteryPoints
             _walletController.AddView(_panel, gameSaveData);
 
             _gamePanelController.AddGamePaneView(_panel);
+            _levelLoopService.LevelFinished += _gamePanelController.ShowVictory;
+            _panel.GameWinPanelView.OnButtonBackToGameClick += StartNextAttempt;
             _panel.GameWinPanelView.OnButtonBackToMenuClick += TransitToMenuWindow;
             _panel.GameMenuPanelView.OnButtonBackToMenuClick += TransitToMenuWindow;
+
+            if (_levelLoopService.State == LevelState.Finished)
+            {
+                _gamePanelController.ShowVictory();
+            }
         }
 
         public void Dispose()
         {
+            _levelLoopService.LevelFinished -= _gamePanelController.ShowVictory;
+            if (_panel is null)
+            {
+                return;
+            }
+
             _walletController.RemoveView(_panel);
+            _panel.GameWinPanelView.OnButtonBackToGameClick -= StartNextAttempt;
 
             _panel.GameWinPanelView.OnButtonBackToMenuClick -= TransitToMenuWindow;
             _panel.GameMenuPanelView.OnButtonBackToMenuClick -= TransitToMenuWindow;
+        }
+
+        private void StartNextAttempt(WindowType _)
+        {
+            if (!_sceneNavigator.IsLoading && _levelLoopService.TryStartNextAttempt())
+            {
+                _gamePanelController.ShowGame();
+            }
         }
 
         private void TransitToMenuWindow()

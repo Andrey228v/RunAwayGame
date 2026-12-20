@@ -43,7 +43,10 @@ namespace Assets._Scripts.ObjectsScripts.Player
 
         public void FixedTick()
         {
-            _playerStateMachine?.FixedTick();
+            if (_character != null && !_character.isPaused)
+            {
+                _playerStateMachine?.FixedTick();
+            }
         }
 
         public void SetPlayerStateMachine(UnitStateMachine playerStateMachine)
@@ -64,6 +67,7 @@ namespace Assets._Scripts.ObjectsScripts.Player
         public void Finish(LevelData levelData)
         {
             Reset();
+            _character.Pause(true);
             _character.transform.SetLocalPositionAndRotation(levelData.LastCheckPointPosition.position, levelData.LastCheckPointPosition.rotation);
         }
 
@@ -81,9 +85,13 @@ namespace Assets._Scripts.ObjectsScripts.Player
 
         public void Load(LevelData levelData)
         {
-
             Initialization(levelData);
-            _character.transform.SetLocalPositionAndRotation(levelData.LastCheckPointPosition.position, levelData.LastCheckPointPosition.rotation); // при финише надо ставить точку старта
+            _character.transform.SetLocalPositionAndRotation(levelData.LastCheckPointPosition.position, levelData.LastCheckPointPosition.rotation);
+            if (_character.isPaused)
+            {
+                _playerStateMachine.Restart();
+                _character.Pause(false);
+            }
         }
 
         private void Reset()

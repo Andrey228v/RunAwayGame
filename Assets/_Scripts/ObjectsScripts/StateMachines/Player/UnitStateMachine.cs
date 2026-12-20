@@ -98,6 +98,7 @@ namespace Assets._Scripts.ObjectsScripts.StateMachines.Player
 
         public void Restart()
         {
+            _inputReader.ResetJump();
             _animatorController.Restart();
         }
     }

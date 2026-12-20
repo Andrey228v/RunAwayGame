@@ -102,6 +102,13 @@ namespace Assets._Scripts.UI._1MenuWindow
             _sliderEffect.onValueChanged.AddListener(UpdateEffectValue);
         }
 
+        private void OnDisable()
+        {
+            _sliderAllAudio.onValueChanged.RemoveListener(UpdateAudioValue);
+            _sliderMusic.onValueChanged.RemoveListener(UpdateMusicValue);
+            _sliderEffect.onValueChanged.RemoveListener(UpdateEffectValue);
+        }
+
         private void Start()
         {
             SetupButtons();
@@ -187,6 +194,10 @@ namespace Assets._Scripts.UI._1MenuWindow
             _previousPanel.SetActive(true);
         }
 
+        private void ShowSettings() => ShowPage(PageName.Settings);
+        private void ShowShop() => ShowPage(PageName.Shop);
+        private void ShowAchievements() => ShowPage(PageName.Achievements);
+
         private void SetupButtons()
         {
             foreach (LevelButton button in _levelButtons)
@@ -194,9 +205,9 @@ namespace Assets._Scripts.UI._1MenuWindow
                 button.Bind(SelectLevel);
             }
 
-            _settingsButton.onClick.AddListener(()=> ShowPage(PageName.Settings));
-            _shopButton.onClick.AddListener(() => ShowPage(PageName.Shop));
-            _achievementsButton.onClick.AddListener(() => ShowPage(PageName.Achievements));
+            _settingsButton.onClick.AddListener(ShowSettings);
+            _shopButton.onClick.AddListener(ShowShop);
+            _achievementsButton.onClick.AddListener(ShowAchievements);
 
             _backButtonSetting.onClick.AddListener(ClickBackButton);
             _backButtonShop.onClick.AddListener(ClickBackButton);
@@ -210,9 +221,9 @@ namespace Assets._Scripts.UI._1MenuWindow
 
         private void UnSetupButtons()
         {
-            _settingsButton.onClick.RemoveListener(() => ShowPage(PageName.Settings));
-            _shopButton.onClick.RemoveListener(() => ShowPage(PageName.Shop));
-            _achievementsButton.onClick.RemoveListener(() => ShowPage(PageName.Achievements));
+            _settingsButton.onClick.RemoveListener(ShowSettings);
+            _shopButton.onClick.RemoveListener(ShowShop);
+            _achievementsButton.onClick.RemoveListener(ShowAchievements);
 
             _backButtonSetting.onClick.RemoveListener(ClickBackButton);
             _backButtonShop.onClick.RemoveListener(ClickBackButton);
@@ -225,10 +236,6 @@ namespace Assets._Scripts.UI._1MenuWindow
             {
                 button.Unbind();
             }
-
-            _sliderAllAudio.onValueChanged.RemoveListener(UpdateAudioValue);
-            _sliderMusic.onValueChanged.RemoveListener(UpdateMusicValue);
-            _sliderEffect.onValueChanged.RemoveListener(UpdateEffectValue);
         }
 
         private void ClickExit()

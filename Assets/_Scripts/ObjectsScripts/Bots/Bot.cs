@@ -12,6 +12,7 @@ namespace Assets._Scripts.ObjectsScripts.Bots
         private readonly BotAISM _botAISM;
         private readonly RoadPointAIController _roadPointAIController;
         private readonly BotMB _botMB;
+        private bool _disposed;
 
         public Bot(NavMeshCharacter agent, 
             BotAISM botAISM, 
@@ -38,15 +39,17 @@ namespace Assets._Scripts.ObjectsScripts.Bots
 
         public void Dispose()
         {
-            if (_agent != null)
+            if (_disposed)
             {
-                _agent.DestinationReached -= OnDestinationReached;
-                _botMB.OnDie -= SetPointPosition;
-                _roadPointAIController.OnBotFinish -= RestartBot;
-
-                _botAISM.Dispose();
-                _roadPointAIController.Dispose();
+                return;
             }
+
+            _disposed = true;
+            _agent.DestinationReached -= OnDestinationReached;
+            _botMB.OnDie -= SetPointPosition;
+            _roadPointAIController.OnBotFinish -= RestartBot;
+            _botAISM.Dispose();
+            _roadPointAIController.Dispose();
         }
 
         public void FixedUpdateSM()

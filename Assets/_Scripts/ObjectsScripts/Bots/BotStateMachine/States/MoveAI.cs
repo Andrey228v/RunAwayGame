@@ -3,11 +3,10 @@ using Assets._Scripts.ObjectsScripts.Player;
 using Assets._Scripts.ObjectsScripts.Points;
 using Assets._Scripts.ObjectsScripts.StateMachines;
 using ECM2;
-using System;
 
 namespace Assets._Scripts.ObjectsScripts.Bots.BotStateMachine.States
 {
-    public class MoveAI : IState, IDisposable
+    public class MoveAI : IState
     {
         private NavMeshCharacter _agent;
         private AnimatorController _animatorController;
@@ -22,12 +21,6 @@ namespace Assets._Scripts.ObjectsScripts.Bots.BotStateMachine.States
             _animatorController = animatorController;
             _botAISM = botAISM;
             _roadPointAIController = roadPointAIController;
-        }
-
-        public void Dispose()
-        {
-            _roadPointAIController.Dispose();
-            _roadPointAIController = null;
         }
 
         public void Enter()

@@ -1,7 +1,6 @@
 ﻿using Assets._Scripts.SaveLoad.Data;
 using Assets._Scripts.SaveLoad.Data.Interfaces;
 using Assets._Scripts.Utilites.Loger;
-using Assets.Scripts.Points;
 using Assets.Scripts.SaveLoad.Data;
 using System;
 using System.Collections.Generic;
@@ -10,47 +9,36 @@ using UnityEngine;
 
 namespace Assets._Scripts.ObjectsScripts.Coins
 {
-    public class CoinController:  ISave, ILoad, IDieRestart, IFinish, IReset
+    public class CoinController : ISave, ILoad, IDieRestart, IFinish, IReset, IDisposable
     {
         private readonly IGameLogger _gameLogger;
-        //private readonly Transform _objectParent;
         private readonly CoinDictinaryModel _dictinaryModel;
         private readonly Dictionary<string, CoinView> _dictinaryView;
 
-        public event Action<CoinModel> OnModelAdd;
+        public event Action<int> CoinCollected;
 
-        public CoinController(GamePoints points, 
-            IGameLogger gameLogger, 
-            //CoinDictinaryModel dictinaryModel, 
-            Dictionary<string, CoinView> dictinaryView)
+        public CoinController(
+            CoinDictinaryModel dictinaryModel,
+            Dictionary<string, CoinView> dictinaryView,
+            IGameLogger gameLogger)
         {
-            if (points == null)
-                throw new ArgumentNullException(nameof(points), "GamePoints cannot be null");
-
-            _gameLogger = gameLogger;
-            //_objectParent = points.Coins;
+            _dictinaryModel = dictinaryModel;
             _dictinaryView = dictinaryView;
-            _dictinaryModel = new CoinDictinaryModel();
-
-            //_dictinaryModel.OnObjectAdd += ObjectInit;
+            _gameLogger = gameLogger;
         }
 
         public void Dispose()
         {
-            //_dictinaryModel.OnObjectAdd -= ObjectInit;
-
-            foreach(var view in _dictinaryView.Values)
+            foreach (var view in _dictinaryView.Values)
             {
                 view.OnActivateObject -= ObjectActivateView;
             }
 
-            foreach(var model in _dictinaryModel.ObjectModelds.Values)
+            foreach (var model in _dictinaryModel.ObjectModelds.Values)
             {
                 model.OnObjectStatusChange -= OnModelStatusChanged;
+                model.OnTakeValue -= OnCoinCollected;
             }
-
-            _dictinaryView.Clear();
-            _dictinaryModel.Dispose();
         }
 
         public void Initialization(LevelData levelData, LevelConfig levelConfig)
@@ -102,8 +90,12 @@ namespace Assets._Scripts.ObjectsScripts.Coins
         {
             var model = _dictinaryModel.AddObject(data);
             model.OnObjectStatusChange += OnModelStatusChanged;
+            model.OnTakeValue += OnCoinCollected;
+        }
 
-            OnModelAdd?.Invoke(model);
+        private void OnCoinCollected(int amount)
+        {
+            CoinCollected?.Invoke(amount);
         }
 
         //event from view to model

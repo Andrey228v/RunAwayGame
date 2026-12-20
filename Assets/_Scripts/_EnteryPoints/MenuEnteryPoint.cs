@@ -88,8 +88,8 @@ namespace Assets._Scripts.EnteryPoints
         public void Dispose()
         {
             _gameLogger.Log("MenuEnteryPoint OnDestroy", "Warning");
-            _achievmentsController.DisposeMenuView();
-            _levelsController.DisposeMenuView();
+            _achievmentsController.RemoveMenuView();
+            _levelsController.RemoveMenuView();
 
             _menuTabsView.OnLevelSelected -= LoadLevel;
 

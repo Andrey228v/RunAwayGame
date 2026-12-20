@@ -7,17 +7,12 @@ namespace Assets._Scripts.ObjectsScripts.Points.CheckPoint
 {
     public class LastCheckPointController : ISave, ILoad, IDieRestart, IFinish, IReset
     {
-        private LastCheckPointModel _model;
+        private readonly LastCheckPointModel _model;
         private LevelConfig _levelConfig;
 
-        public LastCheckPointController(LastCheckPointModel model, LevelConfig levelConfig)
+        public LastCheckPointController(LastCheckPointModel model)
         {
             _model = model;
-        }
-
-        public void Dispose()
-        {
-
         }
 
         //Шаг №1 Если не проинициализировано, то создаём новый.

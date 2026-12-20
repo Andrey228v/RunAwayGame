@@ -1,7 +1,6 @@
 ﻿using Assets._Scripts.GameMVP.Levels;
 using Assets._Scripts.SaveLoad.Data;
 using Assets._Scripts.SaveLoad.Data.Interfaces.Game;
-using Assets._Scripts.Utilites.Loger;
 using Assets.Scripts.SaveLoad;
 using Assets.Scripts.SaveLoad.Data;
 using System;
@@ -12,26 +11,21 @@ namespace Assets._Scripts.GameControllers.Levels
 {
     public class LevelsController : ISaveGame, ILoadGame, IDieRestartGame, IFinishGame, IResetGame
     {
-        private IGameLogger _gameLogger;
-        private Transform _objectParent;
         private readonly LevelsDictinaryModel _dictinaryModel;
         private readonly Dictionary<string, LevelUIView> _dictinaryView;
 
-        public LevelsController(IGameLogger gameLogger)
+        public LevelsController(LevelsDictinaryModel dictinaryModel)
         {
-            _gameLogger = gameLogger;
-            _dictinaryModel = new LevelsDictinaryModel();
+            _dictinaryModel = dictinaryModel;
             _dictinaryView = new Dictionary<string, LevelUIView>();
         }
 
         //Шаг №1. Добавляются вьюшки и добавляется информация в модель.
         public void AddMenuView(Transform parent)
         {
-            _objectParent = parent;
-
-            for (int i = 0; i < _objectParent.childCount; i++)
+            for (int i = 0; i < parent.childCount; i++)
             {
-                if (_objectParent.GetChild(i).TryGetComponent<LevelUIView>(out var view))
+                if (parent.GetChild(i).TryGetComponent<LevelUIView>(out var view))
                 {
                     var id = view.Id;
 
@@ -61,10 +55,7 @@ namespace Assets._Scripts.GameControllers.Levels
 
         public void AddModel(LevelData data)
         {
-            var model = _dictinaryModel.AddObject(data);
-            //model.OnObjectStatusChange += OnModelStatusChanged;
-
-            //OnModelAdd?.Invoke(model);
+            _dictinaryModel.AddObject(data);
         }
 
         public LevelData GetOrCreateLevelData(GameSaveData profile, string levelName)
@@ -97,18 +88,10 @@ namespace Assets._Scripts.GameControllers.Levels
         }
 
 
-        public void DisposeMenuView()
+        public void RemoveMenuView()
         {
-            foreach (var key in _dictinaryView.Keys)
-            {
-                var view = _dictinaryView[key];
-                _dictinaryModel.TryGetModel(key, out var model);
-                //view.OnTakeRewardButtonClick -= model.TakeReward;
-            }
-
             _dictinaryView.Clear();
-            _dictinaryModel.Dispose();
-
+            _dictinaryModel.Clear();
         }
 
         public void Save(GameSaveData gameSaveData)

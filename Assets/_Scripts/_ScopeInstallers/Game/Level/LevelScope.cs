@@ -49,15 +49,17 @@ namespace Assets._Scripts.Installers
             builder.Register<LevelParticipantRegistry>(Lifetime.Singleton)
                 .As<ILevelParticipantRegistry, ILevelParticipantOperations>();
 
-            builder.RegisterEntryPoint<CoinController>().AsSelf();
-            builder.RegisterEntryPoint<CheckPointsController>().AsSelf();
-            builder.RegisterEntryPoint<FinishController>().AsSelf();
-            builder.RegisterEntryPoint<FinishModel>().AsSelf();
+            builder.Register<CoinDictinaryModel>(Lifetime.Singleton);
+            builder.Register<CheckPointDictinaryModel>(Lifetime.Singleton);
+            builder.Register<CoinController>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+            builder.Register<CheckPointsController>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+            builder.Register<FinishController>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+            builder.Register<FinishModel>(Lifetime.Singleton);
             builder.RegisterEntryPoint<LevelEnteryPoint>();
             builder.RegisterEntryPoint<LevelAchievementTracker>();
 
-            builder.RegisterEntryPoint<LastCheckPointController>().AsSelf();
-            builder.RegisterEntryPoint<LastCheckPointModel>().AsSelf();
+            builder.Register<LastCheckPointController>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+            builder.Register<LastCheckPointModel>(Lifetime.Singleton);
         }
 
         private Dictionary<string, CoinView> DictionaryCoinViewCreate(Transform objectParent)

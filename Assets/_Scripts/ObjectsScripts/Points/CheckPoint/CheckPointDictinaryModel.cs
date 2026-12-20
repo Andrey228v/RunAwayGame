@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 namespace Assets._Scripts.ObjectsScripts.Points.CheckPoint
 {
-    public class CheckPointDictinaryModel
+    public class CheckPointDictinaryModel : IDisposable
     {
         private readonly Dictionary<string, CheckPointModel> _objectModels;
 

@@ -99,18 +99,22 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
         }
 
 
+        private void ShowPerson() => ShowTab(TabsName.Person);
+        private void ShowWings() => ShowTab(TabsName.Wings);
+        private void ShowTraces() => ShowTab(TabsName.Traces);
+
         private void SetupButtons()
         {
-            _personTabButton.onClick.AddListener(() => ShowTab(TabsName.Person));
-            _wingsTabButton.onClick.AddListener(() => ShowTab(TabsName.Wings));
-            _traceTabButton.onClick.AddListener(() => ShowTab(TabsName.Traces));
+            _personTabButton.onClick.AddListener(ShowPerson);
+            _wingsTabButton.onClick.AddListener(ShowWings);
+            _traceTabButton.onClick.AddListener(ShowTraces);
         }
 
         private void UnSetupButtons()
         {
-            _personTabButton.onClick.RemoveAllListeners();
-            _wingsTabButton.onClick.RemoveAllListeners();
-            _traceTabButton.onClick.RemoveAllListeners();
+            _personTabButton.onClick.RemoveListener(ShowPerson);
+            _wingsTabButton.onClick.RemoveListener(ShowWings);
+            _traceTabButton.onClick.RemoveListener(ShowTraces);
         }
     }
 }

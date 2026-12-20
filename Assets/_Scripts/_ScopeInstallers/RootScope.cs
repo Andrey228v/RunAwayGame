@@ -8,6 +8,7 @@ using Assets._Scripts.GameControllers.Settings;
 using Assets._Scripts.GameControllers.Wallets;
 using Assets._Scripts.GameMVP.Achievments;
 using Assets._Scripts.GameMVP.Language;
+using Assets._Scripts.GameMVP.Levels;
 using Assets._Scripts.SaveLoad.Service;
 using Assets._Scripts.SceneLoading;
 using Assets._Scripts.UI;
@@ -57,15 +58,16 @@ namespace Assets._Scripts.Installers
             builder.RegisterEntryPoint<RootEntryPoint>().AsSelf();
             builder.Register<EasySaveSystem>(Lifetime.Singleton);
             builder.Register<LoadManager>(Lifetime.Singleton).As<ISceneNavigator>();
-            builder.RegisterEntryPoint<GameSaveLoadService>(Lifetime.Singleton).AsSelf();
-            builder.RegisterEntryPoint<LevelsController>().AsSelf();
+            builder.Register<GameSaveLoadService>(Lifetime.Singleton);
+            builder.Register<LevelsDictinaryModel>(Lifetime.Singleton);
+            builder.Register<LevelsController>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<WalletController>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
-            builder.RegisterEntryPoint<AchievmentsController>().AsSelf();
-            builder.RegisterEntryPoint<ShopController>().AsSelf();
+            builder.Register<AchievmentsController>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+            builder.Register<ShopController>(Lifetime.Singleton);
             builder.Register<IGameLogger>(container => new UnityLogger("Game"), Lifetime.Singleton);
             builder.Register<GameLoopService>(Lifetime.Singleton).AsSelf().As<IGameLoopService>();
 
-            builder.RegisterEntryPoint<AchievmentDictinaryModel>().AsSelf();
+            builder.Register<AchievmentDictinaryModel>(Lifetime.Singleton);
 
             builder.Register<LanguageController>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LanguageModel>(Lifetime.Singleton);
@@ -73,8 +75,8 @@ namespace Assets._Scripts.Installers
             builder.Register<SettingsController>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<SettingsModel>(Lifetime.Singleton);
 
-            builder.RegisterEntryPoint<MenuController>().AsSelf();
-            builder.RegisterEntryPoint<MenuModel>().AsSelf();
+            builder.Register<MenuController>(Lifetime.Singleton);
+            builder.Register<MenuModel>(Lifetime.Singleton);
 
             builder.Register<LanguageManger>(Lifetime.Singleton).AsSelf();
 

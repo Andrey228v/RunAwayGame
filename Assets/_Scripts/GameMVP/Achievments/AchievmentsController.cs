@@ -3,7 +3,6 @@ using Assets._Scripts.GameMVP.Achievments;
 using Assets._Scripts.SaveLoad.Data;
 using Assets._Scripts.SaveLoad.Data.Interfaces.Game;
 using Assets._Scripts.UI._1MenuWindow.Achievements;
-using Assets._Scripts.Utilites.Loger;
 using Assets.Scripts.SaveLoad.Data;
 using System;
 using System.Collections.Generic;
@@ -14,33 +13,23 @@ namespace Assets._Scripts.GameControllers.Achievments
 {
     public class AchievmentsController : IInitGame, ISaveGame, ILoadGame, IResetGame, IDisposable
     {
-        private IGameLogger _gameLogger;
-        private Transform _objectParent;
         private readonly AchievmentDictinaryModel _dictinaryModel;
         private readonly Dictionary<string, AchievementView> _dictionaryView;
         private readonly List<AchievmentsReward> _listRewards;
 
-        public AchievmentsController(IGameLogger gameLogger, AchievmentDictinaryModel dictinaryModel, WalletController walletController) 
+        public AchievmentsController(AchievmentDictinaryModel dictinaryModel, WalletController walletController)
         {
             _listRewards = new();
 
-            _gameLogger = gameLogger;
             _dictionaryView = new Dictionary<string, AchievementView>();
             _dictinaryModel = dictinaryModel;
 
-            _dictinaryModel.OnObjectAdd += ObjectInit;
-
-
             CreateDictionaryRewards(walletController);
-
-
-
         }
 
-        //Надо проверить работает ли...
         public void Dispose()
         {
-            _dictinaryModel.Dispose();
+            RemoveMenuView();
         }
 
         public void Initialization(GameSaveData gameSaveData)
@@ -66,39 +55,35 @@ namespace Assets._Scripts.GameControllers.Achievments
             }
         }
 
-        private void ObjectInit(AchievmentModel model)
+        public void RemoveMenuView()
         {
-            model.OnAchievementDataChanged += OnModelStatusChanged;
-        }
-
-        public void DisposeMenuView()
-        {
-            foreach(var key in _dictionaryView.Keys)
+            foreach (var pair in _dictionaryView)
             {
-                var view = _dictionaryView[key];
-
-                if(_dictinaryModel.TryGetModel(key, out var model))
+                if (_dictinaryModel.TryGetModel(pair.Key, out var model))
                 {
-                    view.OnTakeRewardButtonClick -= model.TakeReward;
+                    pair.Value.OnTakeRewardButtonClick -= model.TakeReward;
+                    model.OnAchievementDataChanged -= OnModelStatusChanged;
                 }
             }
+
             _dictionaryView.Clear();
         }
 
         public void AddMenuView(Transform parent)
         {
-            _objectParent = parent;
-
-            for (int i = 0; i < _objectParent.childCount; i++)
+            RemoveMenuView();
+            for (int i = 0; i < parent.childCount; i++)
             {
-                if (_objectParent.GetChild(i).TryGetComponent<AchievementView>(out var view))
+                if (!parent.GetChild(i).TryGetComponent<AchievementView>(out var view)
+                    || !_dictinaryModel.TryGetModel(view.Id, out var model))
                 {
-                    var id = view.Id;
-
-                    _dictionaryView.Add(id, view);
-                    _dictinaryModel.TryGetModel(id, out var model); // под вопросом. Тут тоже трай не понятно зачем.
-                    view.OnTakeRewardButtonClick += model.TakeReward;
+                    continue;
                 }
+
+                _dictionaryView.Add(view.Id, view);
+                view.OnTakeRewardButtonClick += model.TakeReward;
+                model.OnAchievementDataChanged += OnModelStatusChanged;
+                view.SetDataView(model.Data);
             }
         }
 

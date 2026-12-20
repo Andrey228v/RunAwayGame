@@ -13,8 +13,6 @@ namespace Assets._Scripts.GameMVP.Achievments
 
         private IGameLogger _gameLogger;
 
-        public event Action<AchievmentModel> OnObjectAdd;
-
         public AchievmentDictinaryModel(IGameLogger gameLogger)
         {
             _objectModels = new Dictionary<string, AchievmentModel>();
@@ -36,8 +34,6 @@ namespace Assets._Scripts.GameMVP.Achievments
 
                 if (_objectModels.TryAdd(id, model) == false)
                     throw new ArgumentNullException("ERROR KEY");
-
-                OnObjectAdd?.Invoke(model);
 
                 isAdd = true;
             }

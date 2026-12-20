@@ -5,6 +5,7 @@ using Assets._Scripts.ObjectsScripts.Points.CheckPoint;
 using Assets._Scripts.ObjectsScripts.Points.Finish;
 using Assets.Scripts.SaveLoad.Data;
 using System;
+using UnityEngine;
 using VContainer.Unity;
 
 namespace Assets._Scripts.EnteryPoints
@@ -41,8 +42,8 @@ namespace Assets._Scripts.EnteryPoints
 
         public void Initialize()
         {
-            _coinController.OnModelAdd += OnCoinAdded;
-            _checkPointsController.OnModelAdd += OnCheckPointAdded;
+            _coinController.CoinCollected += OnCoinCollected;
+            _checkPointsController.CheckPointReached += OnCheckPointReached;
 
             _coinController.Initialization(_levelData, _levelConfig);
             _checkPointsController.Initialization(_levelData, _levelConfig);
@@ -56,24 +57,20 @@ namespace Assets._Scripts.EnteryPoints
         public void Dispose()
         {
             _finishModel.OnFinish -= FinishLevel;
-            _coinController.OnModelAdd -= OnCoinAdded;
-            _checkPointsController.OnModelAdd -= OnCheckPointAdded;
-
-            _checkPointsController.Dispose();
-            _coinController.Dispose();
-            _lastCheckPointController.Dispose();
+            _coinController.CoinCollected -= OnCoinCollected;
+            _checkPointsController.CheckPointReached -= OnCheckPointReached;
         }
 
-        private void OnCoinAdded(CoinModel model)
+        private void OnCoinCollected(int amount)
         {
-            model.OnTakeValue += _walletController.AddConis;
-            model.OnTake += _levelLoopService.SaveProgress;
+            _walletController.AddConis(amount);
+            _levelLoopService.SaveProgress();
         }
 
-        private void OnCheckPointAdded(CheckPointModel model)
+        private void OnCheckPointReached(Vector3 position)
         {
-            model.OnTakePosition += _lastCheckPointController.SetData;
-            model.OnTake += _levelLoopService.SaveProgress;
+            _lastCheckPointController.SetData(position);
+            _levelLoopService.SaveProgress();
         }
 
         private void FinishLevel()

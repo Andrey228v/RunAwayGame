@@ -8,40 +8,36 @@ using UnityEngine;
 
 namespace Assets._Scripts.ObjectsScripts.Points.CheckPoint
 {
-    public class CheckPointsController : IInit, ISave, ILoad, IDieRestart, IFinish, IReset
+    public class CheckPointsController : IInit, ISave, ILoad, IDieRestart, IFinish, IReset, IDisposable
     {
         private readonly IGameLogger _gameLogger;
         private readonly CheckPointDictinaryModel _dictinaryModel;
         private readonly Dictionary<string, CheckPointView> _dictinaryView;
 
-        public event Action<CheckPointModel> OnModelAdd;
+        public event Action<Vector3> CheckPointReached;
 
-        public CheckPointsController(Dictionary<string, 
-            CheckPointView> dictinaryView,
+        public CheckPointsController(
+            CheckPointDictinaryModel dictinaryModel,
+            Dictionary<string, CheckPointView> dictinaryView,
             IGameLogger gameLogger)
         {
-            if (dictinaryView == null)
-                throw new ArgumentNullException(nameof(dictinaryView), "GamePoints cannot be null");
-
+            _dictinaryModel = dictinaryModel;
             _dictinaryView = dictinaryView;
             _gameLogger = gameLogger;
-            _dictinaryModel = new CheckPointDictinaryModel();
         }
 
         public void Dispose()
         {
-            foreach(var view in _dictinaryView.Values)
+            foreach (var view in _dictinaryView.Values)
             {
                 view.OnActivateObject -= ObjectActivateView;
             }
 
-            foreach(var model in _dictinaryModel.ObjectModelds.Values)
+            foreach (var model in _dictinaryModel.ObjectModelds.Values)
             {
                 model.OnObjectStatusChange -= OnModelStatusChanged;
+                model.OnTakePosition -= OnCheckPointReached;
             }
-
-            _dictinaryView.Clear();
-            _dictinaryModel.Dispose();
         }
 
         public void Initialization(LevelData levelData, LevelConfig levelConfig)
@@ -93,8 +89,12 @@ namespace Assets._Scripts.ObjectsScripts.Points.CheckPoint
         {
             var model = _dictinaryModel.AddObject(data);
             model.OnObjectStatusChange += OnModelStatusChanged;
+            model.OnTakePosition += OnCheckPointReached;
+        }
 
-            OnModelAdd?.Invoke(model);
+        private void OnCheckPointReached(Vector3 position)
+        {
+            CheckPointReached?.Invoke(position);
         }
 
         public void ObjectActivateView(string id, bool status, Vector3 coords)

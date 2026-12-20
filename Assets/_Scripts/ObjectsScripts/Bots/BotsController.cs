@@ -69,7 +69,10 @@ namespace Assets._Scripts.ObjectsScripts.Bots
 
         public void RemoveBot(Bot bot) 
         {
-            _bots.Remove(bot);
+            if (_bots.Remove(bot))
+            {
+                bot.Dispose();
+            }
         }
     }
 }

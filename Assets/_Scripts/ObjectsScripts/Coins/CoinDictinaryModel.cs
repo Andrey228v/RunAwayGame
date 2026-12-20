@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 namespace Assets._Scripts.ObjectsScripts.Coins
 {
-    public class CoinDictinaryModel
+    public class CoinDictinaryModel : IDisposable
     {
         private readonly Dictionary<string, CoinModel> _objectModels;
 

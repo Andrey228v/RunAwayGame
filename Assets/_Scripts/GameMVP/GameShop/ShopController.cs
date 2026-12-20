@@ -6,10 +6,6 @@ namespace Assets._Scripts.GameControllers.GameShop
     {
         //public Dictionary<Type, ISaveLoadService> Services { get; }
 
-        public void Dispose()
-        {
-            
-        }
 
         public void Initialize()
         {

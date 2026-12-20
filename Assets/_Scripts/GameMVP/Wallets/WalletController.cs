@@ -8,7 +8,7 @@ using System.Collections.Generic;
 
 namespace Assets._Scripts.GameControllers.Wallets
 {
-    public class WalletController : IInitGame, ISaveGame, ILoadGame, IFinishGame, IResetGame
+    public class WalletController : IInitGame, ISaveGame, ILoadGame, IFinishGame, IResetGame, IDisposable
     {
         private WalletModel _model;
         private readonly List<IWalletView> _views = new(); // сделать тут словарь... вроде как удобнее... или нет??
@@ -41,8 +41,15 @@ namespace Assets._Scripts.GameControllers.Wallets
 
         public void Dispose()
         {
+            if (_model == null)
+            {
+                return;
+            }
+
             _model.OnCoinsChanged -= OnCoinsChanged;
             _model.OnGobeletsChanged -= GobeletsUpdateView;
+            _views.Clear();
+            _model = null;
         }
 
         public void Save(GameSaveData gameSaveData)

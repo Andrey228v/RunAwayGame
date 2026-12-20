@@ -14,7 +14,7 @@ namespace Assets._Scripts.SceneLoading
 
         public SceneRouteCatalog(IEnumerable<SceneGroupHandle> groups, int bootIndex, IGameLogger logger)
         {
-            var registered = new HashSet<LevelConfig>();
+            var registered = new HashSet<string>(StringComparer.Ordinal);
             foreach (SceneGroupHandle group in groups)
             {
                 if (group?.scenesNames == null || group.scenesNames.Any(scene => scene == null))
@@ -34,9 +34,10 @@ namespace Assets._Scripts.SceneLoading
                     continue;
                 }
 
-                if (group.level == null || !registered.Add(group.level))
+                if (group.level == null || string.IsNullOrWhiteSpace(group.level.LevelId)
+                    || !registered.Add(group.level.LevelId))
                 {
-                    throw new ArgumentException($"Missing or duplicate level configuration in {group.groupName}.");
+                    throw new ArgumentException($"Missing or duplicate LevelId in {group.groupName}.");
                 }
 
                 try

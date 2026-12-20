@@ -2520,13 +2520,6 @@ MonoBehaviour:
   _textSliderMusic: {fileID: 4127226377807246307}
   _textSliderEffect: {fileID: 5086399071096772810}
   _textAudioFlipToggle: {fileID: 2388895014893919042}
-  _levelButtons:
-  - _button: {fileID: 5679003920585716839}
-    _level: {fileID: 11400000, guid: 1c1f2358ae338fd498033474b819d6f3, type: 2}
-  - _button: {fileID: 8882932047560993801}
-    _level: {fileID: 11400000, guid: c353f04d9a5dec14c97f13f12949e822, type: 2}
-  - _button: {fileID: 1160415371174709101}
-    _level: {fileID: 11400000, guid: 1d0c3ca4670592c438a94e5e327d1ae9, type: 2}
   _settingsButton: {fileID: 1752110658201200155}
   _soundControllButton: {fileID: 6806640034819027520}
   _shopButton: {fileID: 5532883767024417124}
@@ -7804,9 +7797,9 @@ PrefabInstance:
       value: StartLevelButton (0)
       objectReference: {fileID: 0}
     - target: {fileID: 5493070965615800925, guid: e6878a5bf4c37d441b29f4ebab410c14, type: 3}
-      propertyPath: _id
-      value: Lvl0
-      objectReference: {fileID: 0}
+      propertyPath: _level
+      value:
+      objectReference: {fileID: 11400000, guid: 1c1f2358ae338fd498033474b819d6f3, type: 2}
     - target: {fileID: 6767375245266161876, guid: e6878a5bf4c37d441b29f4ebab410c14, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0
@@ -7929,9 +7922,9 @@ PrefabInstance:
       value: StartLevelButton (1)
       objectReference: {fileID: 0}
     - target: {fileID: 5493070965615800925, guid: e6878a5bf4c37d441b29f4ebab410c14, type: 3}
-      propertyPath: _id
-      value: Lvl1
-      objectReference: {fileID: 0}
+      propertyPath: _level
+      value:
+      objectReference: {fileID: 11400000, guid: c353f04d9a5dec14c97f13f12949e822, type: 2}
     - target: {fileID: 6767375245266161876, guid: e6878a5bf4c37d441b29f4ebab410c14, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0
@@ -8963,9 +8956,9 @@ PrefabInstance:
       value: StartLevelButton (2)
       objectReference: {fileID: 0}
     - target: {fileID: 5493070965615800925, guid: e6878a5bf4c37d441b29f4ebab410c14, type: 3}
-      propertyPath: _id
-      value: Lvl2
-      objectReference: {fileID: 0}
+      propertyPath: _level
+      value:
+      objectReference: {fileID: 11400000, guid: 1d0c3ca4670592c438a94e5e327d1ae9, type: 2}
     - target: {fileID: 6767375245266161876, guid: e6878a5bf4c37d441b29f4ebab410c14, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0

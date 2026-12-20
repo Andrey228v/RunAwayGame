@@ -1,4 +1,5 @@
 ﻿using Assets._Scripts.GameMVP.Language;
+using Assets._Scripts.GameMVP.Levels;
 using Assets._Scripts.UI._1MenuWindow.Language;
 using Assets.ScriptableObjects.Language;
 using System;
@@ -53,7 +54,6 @@ namespace Assets._Scripts.UI._1MenuWindow
         [SerializeField] private TextMeshProUGUI _textAudioFlipToggle;
 
         [Header("Buttons")]
-        [SerializeField] private List<LevelButton> _levelButtons;
         [SerializeField] private Button _settingsButton;
         [SerializeField] private Button _soundControllButton;
         [SerializeField] private Button _shopButton;
@@ -77,11 +77,13 @@ namespace Assets._Scripts.UI._1MenuWindow
         [Header("Toggle")]
         [SerializeField] private Toggle _audioFlipToggle;
 
+        private LevelUIView[] _levelViews;
         private GameObject _currentPanel;
         private GameObject _previousPanel;
 
         public Transform AchievmentsParent => _achievmentsParent;
-        public Transform LevelsParent => _levelsParent;
+        public IReadOnlyList<LevelUIView> LevelViews =>
+            _levelViews ??= _levelsParent.GetComponentsInChildren<LevelUIView>(true);
 
         public event Action OnDestroyView;
         public event Action OnLanguageButtonClick;
@@ -157,31 +159,6 @@ namespace Assets._Scripts.UI._1MenuWindow
             _currentPanel.SetActive(true);
         }
 
-        [Serializable]
-        private sealed class LevelButton
-        {
-            [SerializeField] private Button _button;
-            [SerializeField] private LevelConfig _level;
-            private Action<LevelConfig> _select;
-
-            public void Bind(Action<LevelConfig> select)
-            {
-                _select = select;
-                _button.onClick.AddListener(Select);
-            }
-
-            public void Unbind()
-            {
-                _button.onClick.RemoveListener(Select);
-                _select = null;
-            }
-
-            private void Select()
-            {
-                _select?.Invoke(_level);
-            }
-        }
-
         private void SelectLevel(LevelConfig level)
         {
             OnLevelSelected?.Invoke(level);
@@ -200,9 +177,9 @@ namespace Assets._Scripts.UI._1MenuWindow
 
         private void SetupButtons()
         {
-            foreach (LevelButton button in _levelButtons)
+            foreach (var view in LevelViews)
             {
-                button.Bind(SelectLevel);
+                view.Selected += SelectLevel;
             }
 
             _settingsButton.onClick.AddListener(ShowSettings);
@@ -232,9 +209,9 @@ namespace Assets._Scripts.UI._1MenuWindow
             _deletSaveButton.onClick.RemoveListener(DeletSave);
             _exitButton.onClick.RemoveListener(ClickExit);
 
-            foreach (LevelButton button in _levelButtons)
+            foreach (var view in LevelViews)
             {
-                button.Unbind();
+                view.Selected -= SelectLevel;
             }
         }
 

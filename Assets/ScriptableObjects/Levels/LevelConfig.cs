@@ -4,6 +4,8 @@ using UnityEngine;
 public class LevelConfig : ScriptableObject
 {
     [Header("Level Identification")]
+    [Tooltip("Permanent save key. Changing this requires a save migration.")]
+    [SerializeField] private string _levelId;
     [SerializeField] private string _levelName;
     [SerializeField] private string _sceneName;
 
@@ -16,6 +18,7 @@ public class LevelConfig : ScriptableObject
     [SerializeField] private Vector3 _finishPoint;
     [SerializeField] private Vector3 _playerStartRotation;
 
+    public string LevelId => _levelId;
     public string LevelName => _levelName;
     public string SceneName => _sceneName;
     public string StartAchievementId => _startAchievementId;

@@ -65,7 +65,7 @@ namespace Assets._Scripts.EnteryPoints
             _walletController.AddView(_menuTabsView, gameSaveData);
 
             _achievmentsController.AddMenuView(_menuTabsView.AchievmentsParent);
-            _levelsController.AddMenuView(_menuTabsView.LevelsParent);
+            _levelsController.AddMenuView(_menuTabsView.LevelViews);
             _languageManger.AddLangageFlip(_menuTabsView);
             _languageController.AddView(_viewLanguageMenu);
             _settingsController.AddView(_menuTabsView);
@@ -73,12 +73,7 @@ namespace Assets._Scripts.EnteryPoints
 
         public void Start()
         {
-            var gameSaveData = _gameSaveLoadService.GameSaveData;
-
-            _levelsController.Initialization(gameSaveData);
-
             _gameLoopController.LoadProfile();
-
 
             _menuTabsView.OnLevelSelected += LoadLevel;
 

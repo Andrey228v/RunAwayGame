@@ -3,7 +3,6 @@ using Assets._Scripts.Utilites.Loger;
 using Assets.Scripts.SaveLoad.Data;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 
 namespace Assets._Scripts.ObjectsScripts.Points.CheckPoint
@@ -52,34 +51,17 @@ namespace Assets._Scripts.ObjectsScripts.Points.CheckPoint
                 levelData.CheckPoints = new Dictionary<string, CheckPointData>();
             }
 
-            var dictSaveData = levelData.CheckPoints;
-
-            foreach (var kye in _dictinaryView.Keys)
+            foreach (var pair in _dictinaryView)
             {
-                var id = kye;
-                var view = _dictinaryView[id];
-
-                CheckPointData data = null;
-
-                if (dictSaveData.ContainsKey(id))
+                string id = pair.Key;
+                if (!levelData.CheckPoints.TryGetValue(id, out var data) || data == null)
                 {
-                    data = dictSaveData[id];
-                }
-                else
-                {
-                    data = new CheckPointData
-                    {
-                        Id = id,
-                        IsActivated = false
-                    };
-
-                    if (dictSaveData.TryAdd(id, data) == false)
-                    {
-                        throw new ArgumentNullException(nameof(levelData), "key Error");
-                    }
+                    data = new CheckPointData();
+                    levelData.CheckPoints[id] = data;
                 }
 
-                view.OnActivateObject += ObjectActivateView;
+                data.Id = id;
+                pair.Value.OnActivateObject += ObjectActivateView;
 
                 AddModel(data);
             }
@@ -143,19 +125,10 @@ namespace Assets._Scripts.ObjectsScripts.Points.CheckPoint
         {
             if (levelData == null) return;
 
-            var keys = levelData.CheckPoints.Keys.ToList();
-
-            foreach (var key in keys) // под вопросом Keys...
+            // Keep records belonging to objects absent from this version of the scene.
+            foreach (var pair in _dictinaryModel.ObjectModelds)
             {
-                if (_dictinaryModel.TryGetModel(key, out var model))
-                {
-                    levelData.CheckPoints[key] = model.Data;
-                }
-                else
-                {
-                    throw new ArgumentNullException("ERROR KEY");
-                }
-
+                levelData.CheckPoints[pair.Key] = pair.Value.Data;
             }
 
             _gameLogger.Log($"Saved {levelData.CheckPoints.Count} check points", "Service");

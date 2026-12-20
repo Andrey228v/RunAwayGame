@@ -5,123 +5,93 @@ using Assets.Scripts.SaveLoad;
 using Assets.Scripts.SaveLoad.Data;
 using System;
 using System.Collections.Generic;
-using UnityEngine;
 
 namespace Assets._Scripts.GameControllers.Levels
 {
-    public class LevelsController : ISaveGame, ILoadGame, IDieRestartGame, IFinishGame, IResetGame
+    public sealed class LevelsController : ILoadGame
     {
-        private readonly LevelsDictinaryModel _dictinaryModel;
-        private readonly Dictionary<string, LevelUIView> _dictinaryView;
+        private readonly LevelsDictinaryModel _models;
+        private readonly Dictionary<string, LevelConfig> _menuLevels = new(StringComparer.Ordinal);
 
-        public LevelsController(LevelsDictinaryModel dictinaryModel)
+        public LevelsController(LevelsDictinaryModel models)
         {
-            _dictinaryModel = dictinaryModel;
-            _dictinaryView = new Dictionary<string, LevelUIView>();
+            _models = models;
         }
 
-        //Шаг №1. Добавляются вьюшки и добавляется информация в модель.
-        public void AddMenuView(Transform parent)
+        public void AddMenuView(IReadOnlyList<LevelUIView> views)
         {
-            for (int i = 0; i < parent.childCount; i++)
+            RemoveMenuView();
+            foreach (var view in views)
             {
-                if (parent.GetChild(i).TryGetComponent<LevelUIView>(out var view))
+                var config = view.Level;
+                string id = GetId(config);
+                if (!_menuLevels.TryAdd(id, config))
                 {
-                    var id = view.Id;
-
-                    _dictinaryView.Add(id, view);
-
-                    string testId = i.ToString();
-
-                    //Так ли, пускай пока так будет... Нет не так. тут надо делать через фабрику, чтобы не дублировалось это в нескольких местах.
-                    var data = new LevelData(
-                        testId,
-                        false,
-                        new LastCheckPointData(),
-                        new PlayerData(),
-                        new Dictionary<string, CheckPointData>(),
-                        new Dictionary<string, CoinData>()
-                        );
-
-                    AddModel(data);
+                    throw new InvalidOperationException($"Duplicate menu LevelId '{id}'.");
                 }
             }
         }
-
-        public void Initialization(GameSaveData gameSaveData)
-        {
-
-        }
-
-        public void AddModel(LevelData data)
-        {
-            _dictinaryModel.AddObject(data);
-        }
-
-        public LevelData GetOrCreateLevelData(GameSaveData profile, string levelName)
-        {
-            if (!profile.LevelsData.TryGetValue(levelName, out var levelData))
-            {
-                levelData = new LevelData("test", false, null, null, null, null);
-                profile.LevelsData.Add(levelName, levelData);
-            }
-
-            return levelData;
-        }
-
-        //Шаг №3
-        //Загрукза в модель данных.
-        public void Load(GameSaveData gameSaveData)
-        {
-            var levelData = gameSaveData.LevelsData;
-
-            foreach (var key in _dictinaryView.Keys)
-            {
-                if (_dictinaryModel.TryGetModel(key, out var model))
-                {
-                    if (levelData.TryGetValue(key, out LevelData data))
-                    {
-                        model.SetData(levelData[key]);
-                    }
-                }
-            }
-        }
-
 
         public void RemoveMenuView()
         {
-            _dictinaryView.Clear();
-            _dictinaryModel.Clear();
+            _menuLevels.Clear();
+            _models.Clear();
         }
 
-        public void Save(GameSaveData gameSaveData)
+        public void Load(GameSaveData profile)
         {
-            foreach (var key in gameSaveData.LevelsData.Keys)
+            foreach (var entry in _menuLevels)
             {
-                if (_dictinaryModel.TryGetModel(key, out var model))
+                // A menu preview must not create progress for an unplayed level.
+                var data = Find(profile, entry.Key) ?? CreateData(entry.Value);
+                if (_models.TryGetModel(entry.Key, out var model))
                 {
-                    //gameSaveData.LevelsData[key] = model.Data;
+                    model.SetData(data);
+                }
+                else
+                {
+                    _models.AddObject(data);
                 }
             }
         }
 
-
-
-        public void DieRestart(GameSaveData gameSaveData)
+        public LevelData GetOrCreateLevelData(GameSaveData profile, LevelConfig config)
         {
-
+            string id = GetId(config);
+            var data = Find(profile, id) ?? CreateData(config);
+            profile.LevelsData[id] = data;
+            return data;
         }
 
-        public void Finish(GameSaveData gameSaveData) 
+        private static string GetId(LevelConfig config)
         {
+            if (config == null || string.IsNullOrWhiteSpace(config.LevelId))
+            {
+                throw new InvalidOperationException("A level requires a non-empty LevelId.");
+            }
 
+            return config.LevelId;
         }
 
-        public void Reset(GameSaveData gameSaveData)
+        private static LevelData Find(GameSaveData profile, string id)
         {
+            profile.LevelsData ??= new Dictionary<string, LevelData>();
+            if (!profile.LevelsData.TryGetValue(id, out var data) || data == null)
+            {
+                return null;
+            }
 
+            data.Id = id;
+            return data;
         }
 
-
+        private static LevelData CreateData(LevelConfig config)
+        {
+            return new LevelData(config.LevelId, false, new LastCheckPointData
+            {
+                position = config.StartPosition,
+                rotation = config.PlayerStartRotation
+            }, new PlayerData(), new Dictionary<string, CheckPointData>(), new Dictionary<string, CoinData>());
+        }
     }
 }

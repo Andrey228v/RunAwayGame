@@ -67,6 +67,7 @@ namespace Assets._Scripts.SaveLoad.Service
             if (_saveSystem.HasKey(SaveUtilites.GAME_SAVE_KEY))
             {
                 _gameSaveData = _saveSystem.Load<GameSaveData>(SaveUtilites.GAME_SAVE_KEY);
+                LevelSaveMigration.Apply(_gameSaveData);
             }
             else
             {

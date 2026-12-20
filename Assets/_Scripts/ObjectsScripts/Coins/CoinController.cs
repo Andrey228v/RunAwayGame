@@ -4,7 +4,6 @@ using Assets._Scripts.Utilites.Loger;
 using Assets.Scripts.SaveLoad.Data;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 
 namespace Assets._Scripts.ObjectsScripts.Coins
@@ -53,34 +52,17 @@ namespace Assets._Scripts.ObjectsScripts.Coins
                 levelData.Coins = new Dictionary<string, CoinData>();
             }
 
-            var listSaveData = levelData.Coins; //добавляем инициализацию в коин ?
-
-            foreach(var kye in _dictinaryView.Keys)
+            foreach (var pair in _dictinaryView)
             {
-                var id = kye;
-                var view = _dictinaryView[id];
-
-                CoinData data = null;
-
-                if (listSaveData.ContainsKey(id))
+                string id = pair.Key;
+                if (!levelData.Coins.TryGetValue(id, out var data) || data == null)
                 {
-                    data = listSaveData[id];
-                }
-                else
-                {
-                    data = new CoinData
-                    {
-                        Id = id,
-                        IsActivated = false
-                    };
-
-                    if (listSaveData.TryAdd(id, data) == false)
-                    {
-                        throw new ArgumentNullException(nameof(levelData), "key Error");
-                    }
+                    data = new CoinData();
+                    levelData.Coins[id] = data;
                 }
 
-                view.OnActivateObject += ObjectActivateView;
+                data.Id = id;
+                pair.Value.OnActivateObject += ObjectActivateView;
 
                 AddModel(data);
             }
@@ -148,19 +130,10 @@ namespace Assets._Scripts.ObjectsScripts.Coins
         {
             if (levelData == null) return;
 
-            var keys = levelData.Coins.Keys.ToList();
-
-            foreach (var key in keys)
+            // Keep records belonging to objects absent from this version of the scene.
+            foreach (var pair in _dictinaryModel.ObjectModelds)
             {
-                if (_dictinaryModel.TryGetModel(key, out var model))
-                {
-                    levelData.Coins[key] = model.Data;
-                }
-                else
-                {
-                    throw new ArgumentNullException("ERROR KEY");
-                }
-
+                levelData.Coins[pair.Key] = pair.Value.Data;
             }
 
             _gameLogger.Log($"Saved {levelData.Coins.Count} coins", "Service");

@@ -41,7 +41,7 @@ namespace Assets._Scripts.Installers
             builder.Register<LevelData>(resolver =>
             {
                 var profile = resolver.Resolve<GameSaveLoadService>().GameSaveData;
-                return resolver.Resolve<LevelsController>().GetOrCreateLevelData(profile, _levelConfig.LevelName);
+                return resolver.Resolve<LevelsController>().GetOrCreateLevelData(profile, _levelConfig);
             }, Lifetime.Singleton);
 
             builder.RegisterEntryPoint<BillboardManager>().AsSelf();

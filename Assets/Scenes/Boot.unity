@@ -288,8 +288,9 @@ MonoBehaviour:
     - scene:
         asset: {fileID: 102900000, guid: cc38d1f82b0280643ad77969afefb0d3, type: 3}
         guid: cc38d1f82b0280643ad77969afefb0d3
-      type: 0
+      type: 2
   - groupName: Level_0
+    level: {fileID: 11400000, guid: 1c1f2358ae338fd498033474b819d6f3, type: 2}
     scenesNames:
     - scene:
         asset: {fileID: 102900000, guid: d970336fa43b7bf46a25d52fecee717e, type: 3}
@@ -304,6 +305,7 @@ MonoBehaviour:
         guid: 611cb5b9d3d8b8d40ba6c0017d77930c
       type: 3
   - groupName: Level_1
+    level: {fileID: 11400000, guid: c353f04d9a5dec14c97f13f12949e822, type: 2}
     scenesNames:
     - scene:
         asset: {fileID: 102900000, guid: 99c9720ab356a0642a771bea13969a05, type: 3}
@@ -318,6 +320,7 @@ MonoBehaviour:
         guid: 611cb5b9d3d8b8d40ba6c0017d77930c
       type: 3
   - groupName: Level_2
+    level: {fileID: 11400000, guid: 1d0c3ca4670592c438a94e5e327d1ae9, type: 2}
     scenesNames:
     - scene:
         asset: {fileID: 102900000, guid: bb7e8d1174cfbe84d82ba372040c8e8d, type: 3}

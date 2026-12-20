@@ -727,18 +727,6 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 7125559611388467430, guid: 3e70cd7d3dca68c4db0c87f27dc645b1, type: 3}
-      propertyPath: _startGameButtonL0
-      value: 
-      objectReference: {fileID: 1564352121}
-    - target: {fileID: 7125559611388467430, guid: 3e70cd7d3dca68c4db0c87f27dc645b1, type: 3}
-      propertyPath: _startGameButtonL1
-      value: 
-      objectReference: {fileID: 1564352120}
-    - target: {fileID: 7125559611388467430, guid: 3e70cd7d3dca68c4db0c87f27dc645b1, type: 3}
-      propertyPath: _startGameButtonL2
-      value: 
-      objectReference: {fileID: 1564352119}
     - target: {fileID: 7175792590231086451, guid: 3e70cd7d3dca68c4db0c87f27dc645b1, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0

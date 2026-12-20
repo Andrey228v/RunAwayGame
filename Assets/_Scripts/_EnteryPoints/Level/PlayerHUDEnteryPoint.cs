@@ -6,7 +6,6 @@ using Assets._Scripts.SceneLoading;
 using Assets.Scripts.UI;
 using Cysharp.Threading.Tasks;
 using System;
-using System.Collections.Generic;
 using VContainer.Unity;
 
 namespace Assets._Scripts.EnteryPoints
@@ -17,8 +16,7 @@ namespace Assets._Scripts.EnteryPoints
         private WalletController _walletController;
         private GamePanelController _gamePanelController;
         private readonly LevelLoopService _levelLoopService;
-        private LoadManager _loadManager;
-        private List<SceneGroupHandle> _sceneGroupHandle;
+        private readonly LoadManager _loadManager;
         private GamePanelView _panel;
         private GameSaveLoadService _gameSaveLoadService;
 
@@ -27,7 +25,6 @@ namespace Assets._Scripts.EnteryPoints
             LevelLoopService levelLoopService,
             LoadManager loadManager,
             GameSaveLoadService gameSaveLoadService,
-            List<SceneGroupHandle> sceneGroupHandle,
             WalletController walletController) 
         {
             _walletController = walletController;
@@ -35,7 +32,6 @@ namespace Assets._Scripts.EnteryPoints
             _gamePanelController = gamePanelController;
             _levelLoopService = levelLoopService;
             _loadManager = loadManager;
-            _sceneGroupHandle = sceneGroupHandle;
             _gameSaveLoadService = gameSaveLoadService;
         }
 
@@ -67,7 +63,7 @@ namespace Assets._Scripts.EnteryPoints
             }
 
             _levelLoopService.SaveProgress();
-            _loadManager.LoadSceneAsync(_sceneGroupHandle[0]).Forget();
+            _loadManager.LoadMenuAsync().Forget();
         }
     }
 }

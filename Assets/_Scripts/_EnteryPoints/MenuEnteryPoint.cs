@@ -11,14 +11,12 @@ using Assets._Scripts.UI._1MenuWindow.Language;
 using Assets._Scripts.Utilites.Loger;
 using Cysharp.Threading.Tasks;
 using System;
-using System.Collections.Generic;
 using VContainer.Unity;
 
 namespace Assets._Scripts.EnteryPoints
 {
     public class MenuEnteryPoint : IInitializable, IStartable, IDisposable
     {
-        private List<SceneGroupHandle> _scensGroups;
         private GameSaveLoadService _gameSaveLoadService;
         private AchievmentsController _achievmentsController;
         private LevelsController _levelsController;
@@ -27,7 +25,7 @@ namespace Assets._Scripts.EnteryPoints
         private LanguageController _languageController;
         private LanguageViewMenu _viewLanguageMenu;
         private MenuTabsView _menuTabsView;
-        private LoadManager _loadManager;
+        private readonly LoadManager _loadManager;
         private readonly LanguageManger _languageManger;
         private SettingsController _settingsController;
         private IGameLoopService _gameLoopController;
@@ -44,11 +42,8 @@ namespace Assets._Scripts.EnteryPoints
             LanguageViewMenu viewLanguageMenu,
             LanguageManger languageManger,
             SettingsController settingsController,
-            IGameLoopService gameLoopController,
-            List<SceneGroupHandle> scensGroups
-            ) 
+            IGameLoopService gameLoopController)
         {
-            _scensGroups = scensGroups;
             _achievmentsController = achievmentsController;
             _walletController = walletController;
             _gameLogger = gameLogger;
@@ -85,9 +80,7 @@ namespace Assets._Scripts.EnteryPoints
             _gameLoopController.LoadProfile();
 
 
-            _menuTabsView.OnLevelStart0 += LoadLevel;
-            _menuTabsView.OnLevelStart1 += LoadLevel;
-            _menuTabsView.OnLevelStart2 += LoadLevel;
+            _menuTabsView.OnLevelSelected += LoadLevel;
 
             _menuTabsView.OnButtonDeletSaveClick += ResetSaveData;
         }
@@ -98,9 +91,7 @@ namespace Assets._Scripts.EnteryPoints
             _achievmentsController.DisposeMenuView();
             _levelsController.DisposeMenuView();
 
-            _menuTabsView.OnLevelStart0 -= LoadLevel;
-            _menuTabsView.OnLevelStart1 -= LoadLevel;
-            _menuTabsView.OnLevelStart2 -= LoadLevel;
+            _menuTabsView.OnLevelSelected -= LoadLevel;
 
             _menuTabsView.OnButtonDeletSaveClick -= ResetSaveData;
 
@@ -110,10 +101,9 @@ namespace Assets._Scripts.EnteryPoints
             _settingsController.RemoveView(_menuTabsView);
         }
 
-        //Временное решение ?? 
-        private void LoadLevel(int id)
+        private void LoadLevel(LevelConfig level)
         {
-            _loadManager.LoadSceneAsync(_scensGroups[id]).Forget();
+            _loadManager.LoadLevelAsync(level).Forget();
         }
 
         private void ResetSaveData()

@@ -7,7 +7,6 @@ using Assets._Scripts.UI._1MenuWindow.Language;
 using DG.Tweening;
 using Cysharp.Threading.Tasks;
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 using VContainer.Unity;
 
@@ -16,7 +15,6 @@ namespace Assets._Scripts.EnteryPoints
     public sealed class RootEntryPoint : IInitializable, IDisposable
     {
         private readonly LoadManager _loadManager;
-        private readonly List<SceneGroupHandle> _sceneGroups;
         private readonly IGameLoopService _gameLoopService;
         private readonly GameSaveLoadService _gameSaveLoadService;
         private readonly LanguageModel _languageModel;
@@ -25,7 +23,6 @@ namespace Assets._Scripts.EnteryPoints
 
         public RootEntryPoint(
             LoadManager loadManager,
-            List<SceneGroupHandle> sceneGroups,
             IGameLoopService gameLoopService,
             GameSaveLoadService gameSaveLoadService,
             LanguageModel languageModel,
@@ -33,7 +30,6 @@ namespace Assets._Scripts.EnteryPoints
             SettingsModel settingsModel)
         {
             _loadManager = loadManager;
-            _sceneGroups = sceneGroups;
             _gameLoopService = gameLoopService;
             _gameSaveLoadService = gameSaveLoadService;
             _languageModel = languageModel;
@@ -54,7 +50,7 @@ namespace Assets._Scripts.EnteryPoints
             _settingsModel.OnChangedForSave += _gameLoopService.SaveNow;
             _languageModel.OnLangageIdChanged += _languageManager.SetLanguageId;
 
-            _loadManager.LoadSceneAsync(_sceneGroups[0]).Forget();
+            _loadManager.LoadMenuAsync().Forget();
         }
 
         public void Dispose()

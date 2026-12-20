@@ -53,9 +53,7 @@ namespace Assets._Scripts.UI._1MenuWindow
         [SerializeField] private TextMeshProUGUI _textAudioFlipToggle;
 
         [Header("Buttons")]
-        [SerializeField] private Button _startGameButtonL0;
-        [SerializeField] private Button _startGameButtonL1;
-        [SerializeField] private Button _startGameButtonL2;
+        [SerializeField] private List<LevelButton> _levelButtons;
         [SerializeField] private Button _settingsButton;
         [SerializeField] private Button _soundControllButton;
         [SerializeField] private Button _shopButton;
@@ -87,9 +85,7 @@ namespace Assets._Scripts.UI._1MenuWindow
 
         public event Action OnDestroyView;
         public event Action OnLanguageButtonClick;
-        public event Action<int> OnLevelStart0;
-        public event Action<int> OnLevelStart1;
-        public event Action<int> OnLevelStart2;
+        public event Action<LevelConfig> OnLevelSelected;
         public event Action OnButtonDeletSaveClick;
         public event Action<double> OnAudioValueChanged;
         public event Action<double> OnMusicValueChanged;
@@ -154,21 +150,34 @@ namespace Assets._Scripts.UI._1MenuWindow
             _currentPanel.SetActive(true);
         }
 
-        //Под вопросом...
-        private void StartGame(int levelId)
+        [Serializable]
+        private sealed class LevelButton
         {
-            if (levelId == 0)
+            [SerializeField] private Button _button;
+            [SerializeField] private LevelConfig _level;
+            private Action<LevelConfig> _select;
+
+            public void Bind(Action<LevelConfig> select)
             {
-                OnLevelStart0?.Invoke(1);
+                _select = select;
+                _button.onClick.AddListener(Select);
             }
-            else if (levelId == 1) 
+
+            public void Unbind()
             {
-                OnLevelStart1?.Invoke(2);
+                _button.onClick.RemoveListener(Select);
+                _select = null;
             }
-            else if(levelId == 2)
+
+            private void Select()
             {
-                OnLevelStart2?.Invoke(3);
+                _select?.Invoke(_level);
             }
+        }
+
+        private void SelectLevel(LevelConfig level)
+        {
+            OnLevelSelected?.Invoke(level);
         }
 
         private void ClickBackButton()
@@ -180,9 +189,10 @@ namespace Assets._Scripts.UI._1MenuWindow
 
         private void SetupButtons()
         {
-            _startGameButtonL0.onClick.AddListener(() => StartGame(0)); // переделать...
-            _startGameButtonL1.onClick.AddListener(() => StartGame(1)); // переделать...
-            _startGameButtonL2.onClick.AddListener(() => StartGame(2)); // переделать...
+            foreach (LevelButton button in _levelButtons)
+            {
+                button.Bind(SelectLevel);
+            }
 
             _settingsButton.onClick.AddListener(()=> ShowPage(PageName.Settings));
             _shopButton.onClick.AddListener(() => ShowPage(PageName.Shop));
@@ -211,9 +221,10 @@ namespace Assets._Scripts.UI._1MenuWindow
             _deletSaveButton.onClick.RemoveListener(DeletSave);
             _exitButton.onClick.RemoveListener(ClickExit);
 
-            _startGameButtonL0.onClick.RemoveAllListeners();
-            _startGameButtonL1.onClick.RemoveAllListeners();
-            _startGameButtonL2.onClick.RemoveAllListeners();
+            foreach (LevelButton button in _levelButtons)
+            {
+                button.Unbind();
+            }
 
             _sliderAllAudio.onValueChanged.RemoveListener(UpdateAudioValue);
             _sliderMusic.onValueChanged.RemoveListener(UpdateMusicValue);

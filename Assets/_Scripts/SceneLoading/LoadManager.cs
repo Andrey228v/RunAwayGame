@@ -16,6 +16,7 @@ namespace Assets._Scripts.SceneLoading
         private readonly LanguageModel _language;
         private readonly IGameLogger _logger;
         private readonly SceneGroupHandle _menu;
+        private readonly Dictionary<LevelConfig, SceneGroupHandle> _levels = new Dictionary<LevelConfig, SceneGroupHandle>();
         private int[] _currentPlan;
         private bool _disposed;
         private int _completedSteps;
@@ -29,10 +30,46 @@ namespace Assets._Scripts.SceneLoading
             _screen = loadScreenView;
             _language = language;
             _logger = logger;
-            _menu = groups[0];
+            foreach (SceneGroupHandle group in groups)
+            {
+                if (group.scenesNames.Any(scene => scene.type == SceneType.Menu))
+                {
+                    if (_menu != null || group.level != null)
+                    {
+                        throw new ArgumentException("Expected one menu group without a level configuration.");
+                    }
+
+                    _menu = group;
+                }
+                else if (group.level == null || !_levels.TryAdd(group.level, group))
+                {
+                    throw new ArgumentException($"Missing or duplicate level configuration in {group.groupName}.");
+                }
+            }
+
+            if (_menu == null)
+            {
+                throw new ArgumentException("No group contains a menu scene.");
+            }
         }
 
-        public async UniTask<bool> LoadSceneAsync(SceneGroupHandle group)
+        public UniTask<bool> LoadMenuAsync()
+        {
+            return LoadSceneAsync(_menu);
+        }
+
+        public UniTask<bool> LoadLevelAsync(LevelConfig level)
+        {
+            if (level == null || !_levels.TryGetValue(level, out SceneGroupHandle group))
+            {
+                _logger.LogError($"No scene group registered for level '{level}'.");
+                return UniTask.FromResult(false);
+            }
+
+            return LoadSceneAsync(group);
+        }
+
+        private async UniTask<bool> LoadSceneAsync(SceneGroupHandle group)
         {
             if (_disposed || IsLoading)
             {

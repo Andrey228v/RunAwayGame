@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace Assets._Scripts.SceneLoading
 {
@@ -8,18 +7,7 @@ namespace Assets._Scripts.SceneLoading
     public class SceneGroupHandle
     {
         public string groupName;
+        public LevelConfig level;
         public List<SceneWrapper> scenesNames;
-
-        //public string FindSceneNameByType(SceneType sceneType)
-        //{
-        //    // под вопросом
-        //    return scenesNames.FirstOrDefault(scene => scene.type == sceneType).Name;
-        //}
-
-        ////Надо изменить...
-        //public SceneWrapper FindScene(string sceneName)
-        //{
-        //    return scenesNames.FirstOrDefault(scene => scene.Name == sceneName);
-        //}
     }
 }

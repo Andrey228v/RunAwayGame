@@ -4,6 +4,7 @@ using Assets._Scripts.GameControllers.Levels;
 using Assets._Scripts.GameMVP;
 using Assets._Scripts.GameMVP.Achievments;
 using Assets._Scripts.GameMVP.LevelLoop.Participants;
+using Assets._Scripts.Installers.Level;
 using Assets._Scripts.ObjectsScripts.Coins;
 using Assets._Scripts.ObjectsScripts.Points.CheckPoint;
 using Assets._Scripts.ObjectsScripts.Points.Finish;
@@ -56,6 +57,11 @@ namespace Assets._Scripts.Installers
 
             builder.Register<LastCheckPointController>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<LastCheckPointModel>(Lifetime.Singleton);
+
+            if (_botsRoad != null && _botsRoad.childCount > 1)
+            {
+                builder.RegisterBuildCallback(_ => CreateChild<BotAIScope>(childScopeName: "Bots"));
+            }
         }
 
         private Dictionary<string, CoinView> DictionaryCoinViewCreate(Transform objectParent)

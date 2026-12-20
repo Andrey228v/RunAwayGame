@@ -93,10 +93,7 @@ namespace Assets._Scripts.Installers
                 return chp;
             }, Lifetime.Transient);
 
-            builder.RegisterFactory<NavMeshCharacter>(container => () =>
-            {
-                return container.Instantiate(_navMeshCharacterPrefab);
-            }, Lifetime.Transient);
+            builder.RegisterInstance(_navMeshCharacterPrefab);
         }
     }
 }

@@ -18,11 +18,7 @@ namespace Assets.ScriptableObjects.Language
         [SerializeField] private string _textGobeletsName;
 
         [Header("Level records")]
-        [SerializeField] private string _personalBest;
-        [SerializeField] private string _newPersonalBest;
 
-        public string PersonalBest => _personalBest;
-        public string NewPersonalBest => _newPersonalBest;
 
         [Header("Settings")]
         [SerializeField] private string _textAllAudioSetting;

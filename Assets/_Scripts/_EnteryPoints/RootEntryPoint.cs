@@ -46,7 +46,7 @@ namespace Assets._Scripts.EnteryPoints
             _languageModel.OnChangedForSave += _gameLoopService.SaveNow;
             _settingsModel.OnChangedForSave += _gameLoopService.SaveNow;
 
-            _sceneNavigator.LoadMenuAsync().Forget();
+            _sceneNavigator.LoadHubAsync().Forget();
         }
 
         public void Dispose()

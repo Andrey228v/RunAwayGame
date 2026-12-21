@@ -54,8 +54,9 @@ namespace Assets._Scripts.GameControllers.Achievments
 
         public void TakeReward() // Событие для нажатия кнопки взять награду. Доступно после открытия.
         {
-            _achievmentsReward.GetRewards();
+            if (!_data.IsUnlock || !_data.IsRevardEnable) return;
             _data.IsRevardEnable = false;
+            _achievmentsReward.GetRewards();
             OnAchievementDataChanged?.Invoke(_data.Id, _data);
         }
 

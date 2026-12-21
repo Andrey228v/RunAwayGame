@@ -10,30 +10,32 @@ namespace Assets._Scripts.Audio
     public sealed class LevelAudio : IInitializable, IDisposable
     {
         private readonly AudioManager _audio;
-        private readonly CoinController _coins;
-        private readonly CheckPointsController _checkpoints;
+        //private readonly CoinController _coins;
+        //private readonly CheckPointsController _checkpoints;
         private readonly LevelLoopService _loop;
 
-        public LevelAudio(AudioManager audio, CoinController coins,
-            CheckPointsController checkpoints, LevelLoopService loop)
+        public LevelAudio(AudioManager audio, 
+            //CoinController coins,
+            //CheckPointsController checkpoints, 
+            LevelLoopService loop)
         {
             _audio = audio;
-            _coins = coins;
-            _checkpoints = checkpoints;
+            //_coins = coins;
+            //_checkpoints = checkpoints;
             _loop = loop;
         }
 
         public void Initialize()
         {
-            _coins.CoinCollected += OnCoinCollected;
-            _checkpoints.CheckPointReached += OnCheckpointReached;
+            //_coins.CoinCollected += OnCoinCollected;
+            //_checkpoints.CheckPointReached += OnCheckpointReached;
             _loop.LevelFinished += _audio.PlayFinish;
         }
 
         public void Dispose()
         {
-            _coins.CoinCollected -= OnCoinCollected;
-            _checkpoints.CheckPointReached -= OnCheckpointReached;
+            //_coins.CoinCollected -= OnCoinCollected;
+            //_checkpoints.CheckPointReached -= OnCheckpointReached;
             _loop.LevelFinished -= _audio.PlayFinish;
             _audio.StopEffects();
         }

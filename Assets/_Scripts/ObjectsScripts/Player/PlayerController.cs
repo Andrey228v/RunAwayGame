@@ -70,6 +70,12 @@ namespace Assets._Scripts.ObjectsScripts.Player
             _playerStateMachine = stateMachine;
         }
 
+        public void SpawnAt(Transform spawn)
+        {
+            Reset();
+            _character.transform.SetPositionAndRotation(spawn.position, spawn.rotation);
+        }
+
         public void Finish(LevelData levelData)
         {
             Reset();

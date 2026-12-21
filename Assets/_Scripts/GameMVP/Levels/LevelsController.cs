@@ -43,13 +43,6 @@ namespace Assets._Scripts.GameControllers.Levels
             }
         }
 
-        public int GetBestTimeCentiseconds(LevelConfig config)
-        {
-            return _models.TryGetModel(GetId(config), out var model)
-                ? model.Data.BestTimeCentiseconds
-                : 0;
-        }
-
         public LevelData GetOrCreateLevelData(LevelConfig config)
         {
             string id = GetId(config);

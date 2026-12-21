@@ -19,8 +19,6 @@ MonoBehaviour:
   _buttonExitName: Exit
   _textGoldName: 'Gold:'
   _textGobeletsName: 'Gobelets:'
-  _personalBest: Best time
-  _newPersonalBest: New best
   _textAllAudioSetting: 'Audio:'
   _textMusicSetting: 'Music:'
   _textEffectSetting: 'Effects:'

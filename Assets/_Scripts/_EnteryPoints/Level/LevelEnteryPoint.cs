@@ -10,71 +10,71 @@ using VContainer.Unity;
 
 namespace Assets._Scripts.EnteryPoints
 {
-    public sealed class LevelEnteryPoint : IInitializable, IDisposable
+    public sealed class LevelEnteryPoint : IInitializable //, IDisposable
     {
-        private readonly CheckPointsController _checkPointsController;
-        private readonly CoinController _coinController;
+        //private readonly CheckPointsController _checkPointsController;
+        //private readonly CoinController _coinController;
         private readonly LevelData _levelData;
         private readonly WalletController _walletController;
         private readonly LevelConfig _levelConfig;
-        private readonly FinishModel _finishModel;
-        private readonly LastCheckPointController _lastCheckPointController;
+        //private readonly FinishModel _finishModel;
+        //private readonly LastCheckPointController _lastCheckPointController;
         private readonly LevelLoopService _levelLoopService;
 
         public LevelEnteryPoint(LevelData levelData,
-            CheckPointsController checkPointsController,
-            CoinController coinController,
+            //CheckPointsController checkPointsController,
+            //CoinController coinController,
             WalletController walletController,
             LevelConfig levelConfig,
-            FinishModel finishModel,
-            LastCheckPointController lastCheckPointController,
+            //FinishModel finishModel,
+            //LastCheckPointController lastCheckPointController,
             LevelLoopService levelLoopService)
         {
-            _checkPointsController = checkPointsController;
-            _coinController = coinController;
+            //_checkPointsController = checkPointsController;
+            //_coinController = coinController;
             _levelData = levelData;
             _levelConfig = levelConfig;
             _walletController = walletController;
-            _finishModel = finishModel;
-            _lastCheckPointController = lastCheckPointController;
+            //_finishModel = finishModel;
+            //_lastCheckPointController = lastCheckPointController;
             _levelLoopService = levelLoopService;
         }
 
         public void Initialize()
         {
-            _coinController.CoinCollected += OnCoinCollected;
-            _checkPointsController.CheckPointReached += OnCheckPointReached;
+            //_coinController.CoinCollected += OnCoinCollected;
+            //_checkPointsController.CheckPointReached += OnCheckPointReached;
 
-            _coinController.Initialization(_levelData, _levelConfig);
-            _checkPointsController.Initialization(_levelData, _levelConfig);
+            //_coinController.Initialization(_levelData, _levelConfig);
+            //_checkPointsController.Initialization(_levelData, _levelConfig);
 
-            _finishModel.OnFinish += FinishLevel;
+            //_finishModel.OnFinish += FinishLevel;
 
             _levelLoopService.LoadLevel();
         }
 
-        public void Dispose()
-        {
-            _finishModel.OnFinish -= FinishLevel;
-            _coinController.CoinCollected -= OnCoinCollected;
-            _checkPointsController.CheckPointReached -= OnCheckPointReached;
-        }
+        //public void Dispose()
+        //{
+        //    _finishModel.OnFinish -= FinishLevel;
+        //    _coinController.CoinCollected -= OnCoinCollected;
+        //    _checkPointsController.CheckPointReached -= OnCheckPointReached;
+        //}
 
-        private void OnCoinCollected(int amount)
-        {
-            _walletController.AddConis(amount);
-            _levelLoopService.SaveProgress();
-        }
+        //private void OnCoinCollected(int amount)
+        //{
+        //    _walletController.AddConis(amount);
+        //    _levelLoopService.SaveProgress();
+        //}
 
-        private void OnCheckPointReached(Vector3 position)
-        {
-            _lastCheckPointController.SetData(position);
-            _levelLoopService.SaveProgress();
-        }
+        //private void OnCheckPointReached(Vector3 position)
+        //{
+        //    _lastCheckPointController.SetData(position);
+        //    _levelLoopService.SaveProgress();
+        //}
 
-        private void FinishLevel()
-        {
-            _levelLoopService.TryFinish();
-        }
+        //private void FinishLevel()
+        //{
+        //    _levelLoopService.TryFinish();
+        //}
     }
 }

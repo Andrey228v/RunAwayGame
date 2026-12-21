@@ -8,8 +8,8 @@ namespace Assets.Scripts.SaveLoad.Data
     public class GameSaveData
     {
         public SettingsData SettingsData;
-        public Dictionary<string, LevelData> LevelsData = new Dictionary<string, LevelData>(); // LevelController
-        public Dictionary<string, AchievmentData> AchievmentsData; // AchievmentsController
+        [NonSerialized] public Dictionary<string, LevelData> LevelsData = new Dictionary<string, LevelData>(); // LevelController
+        [NonSerialized] public Dictionary<string, AchievmentData> AchievmentsData; // AchievmentsController
         public ShopData ShopData; // ShopController
         public WalletData WalletData;
         public DateTime LastSaveTime;

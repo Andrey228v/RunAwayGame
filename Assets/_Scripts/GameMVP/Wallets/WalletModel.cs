@@ -10,7 +10,7 @@ namespace Assets._Scripts.GameControllers.Wallets
     {
         private WalletData _data;
         private readonly int _maxCoins = 999999;
-        private readonly int _minCoins = 0;
+        //private readonly int _minCoins = 0;
         private IGameLogger _gameLogger;
 
         public WalletData Data => _data;

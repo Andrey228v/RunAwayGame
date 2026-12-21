@@ -19,7 +19,6 @@ namespace Assets.Scripts.UI
 
         [Header("Game data")]
         [SerializeField] private TextMeshProUGUI _coinsCounter;
-        [SerializeField] private TextMeshProUGUI _timer;
 
         private IGameLogger _gameLogger;
 
@@ -53,11 +52,6 @@ namespace Assets.Scripts.UI
             if (_coinsCounter == null)
             {
                 Debug.LogError($"{gameObject.name}: _coinsCounter is not set!", this);
-            }
-
-            if (_timer == null)
-            {
-                Debug.LogError($"{gameObject.name}: _timer is not set!", this);
             }
         }
 #endif
@@ -123,11 +117,6 @@ namespace Assets.Scripts.UI
         public void SetSoundStatus(bool enabled)
         {
             _soundButton.image.color = enabled ? Color.white : Color.gray;
-        }
-
-        public void SetTime(char[] buffer, int length)
-        {
-            _timer.SetCharArray(buffer, 0, length);
         }
 
         public void SetCoinsCountText(int actualCoin, int addCoin)

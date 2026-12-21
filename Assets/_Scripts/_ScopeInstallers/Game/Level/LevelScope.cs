@@ -46,7 +46,6 @@ namespace Assets._Scripts.Installers
 
             builder.RegisterEntryPoint<BillboardManager>().AsSelf();
             builder.Register<MobileInput>(Lifetime.Singleton);
-            builder.Register<LevelAttemptTimer>(Lifetime.Singleton);
             builder.Register<LevelLoopService>(Lifetime.Singleton);
             builder.Register<LevelParticipantRegistry>(Lifetime.Singleton)
                 .As<ILevelParticipantRegistry, ILevelParticipantOperations>();

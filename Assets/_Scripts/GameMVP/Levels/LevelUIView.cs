@@ -18,11 +18,6 @@ namespace Assets._Scripts.GameMVP.Levels
         public LevelConfig Level => _level;
         public event Action<LevelConfig> Selected;
 
-        public void SetRecordLabel(string label)
-        {
-            _recordLabel.text = label;
-        }
-
         public void SetBestTime(int centiseconds)
         {
             _title.text = _level.LevelName;

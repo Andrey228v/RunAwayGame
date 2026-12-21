@@ -29,8 +29,8 @@ namespace Assets._Scripts.Installers
     {
         [SerializeField] private AudioSetup _audio;
         [SerializeField] private List<LanguageConfig> _languages;
-        [SerializeField] private List<SceneGroupHandle> _sceneGroupHandle;
-        [SerializeField] private LoadScreenView _loadScreenView;
+        [SerializeField] private SceneGroupHandle _sceneGroupHandle;
+        //[SerializeField] private LoadScreenView _loadScreenView;
         [SerializeField] private UnitInfoUIView _unitInfoUIPrefab;
         [SerializeField] private Character _characterPrefab; // префаб Unit, тут надо префаб делать пустой без Player и Bot. Потом переделать.
         [SerializeField] private NavMeshCharacter _navMeshCharacterPrefab;
@@ -55,18 +55,18 @@ namespace Assets._Scripts.Installers
             builder.RegisterInstance(_audio);
             builder.RegisterEntryPoint<AudioManager>(Lifetime.Singleton).AsSelf();
             builder.RegisterInstance(_languages);
-            builder.Register<SceneRouteCatalog>(resolver =>
-                new SceneRouteCatalog(_sceneGroupHandle, gameObject.scene.buildIndex, resolver.Resolve<IGameLogger>()),
-                Lifetime.Singleton);
-            builder.RegisterInstance(_loadScreenView);
+            builder.RegisterInstance(_sceneGroupHandle);
+            //builder.RegisterInstance(_loadScreenView);
             builder.RegisterEntryPoint<RootEntryPoint>().AsSelf();
             builder.Register<EasySaveSystem>(Lifetime.Singleton);
-            builder.Register<LoadManager>(Lifetime.Singleton).As<ISceneNavigator>();
+            builder.Register<LoadManager>(Lifetime.Singleton);
             builder.Register<GameSaveLoadService>(Lifetime.Singleton);
             builder.Register<LevelsDictinaryModel>(Lifetime.Singleton);
+
             builder.Register<LevelsController>(resolver => new LevelsController(
-                resolver.Resolve<LevelsDictinaryModel>(), resolver.Resolve<SceneRouteCatalog>().Levels),
+                resolver.Resolve<LevelsDictinaryModel>(), new[] { _sceneGroupHandle.level }),
                 Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+
             builder.Register<WalletController>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<AchievmentsController>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<ShopController>(Lifetime.Singleton);

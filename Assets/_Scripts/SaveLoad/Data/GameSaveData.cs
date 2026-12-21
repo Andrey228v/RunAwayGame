@@ -8,8 +8,8 @@ namespace Assets.Scripts.SaveLoad.Data
     public class GameSaveData
     {
         public SettingsData SettingsData;
-        [NonSerialized] public Dictionary<string, LevelData> LevelsData = new Dictionary<string, LevelData>(); // LevelController
-        [NonSerialized] public Dictionary<string, AchievmentData> AchievmentsData; // AchievmentsController
+        [UnityEngine.SerializeField] public Dictionary<string, LevelData> LevelsData = new Dictionary<string, LevelData>(); // LevelController
+        [UnityEngine.SerializeField] public Dictionary<string, AchievmentData> AchievmentsData; // AchievmentsController
         public ShopData ShopData; // ShopController
         public WalletData WalletData;
         public DateTime LastSaveTime;
@@ -36,22 +36,6 @@ namespace Assets.Scripts.SaveLoad.Data
                 IsRevardEnable = false
             };
 
-            AchievmentData achData1 = new AchievmentData()
-            {
-                Id = "ACh_1",
-                IsUnlock = false,
-                TargetValue = 1,
-                IsRevardEnable = false
-            };
-
-            AchievmentData achData2 = new AchievmentData()
-            {
-                Id = "ACh_2",
-                IsUnlock = false,
-                TargetValue = 1,
-                IsRevardEnable = false
-            };
-
             AchievmentData achData3 = new AchievmentData()
             {
                 Id = "ACh_3",
@@ -60,21 +44,6 @@ namespace Assets.Scripts.SaveLoad.Data
                 IsRevardEnable = false
             };
 
-            AchievmentData achData4 = new AchievmentData()
-            {
-                Id = "ACh_4",
-                IsUnlock = false,
-                TargetValue = 1,
-                IsRevardEnable = false
-            };
-
-            AchievmentData achData5 = new AchievmentData()
-            {
-                Id = "ACh_5",
-                IsUnlock = false,
-                TargetValue = 1,
-                IsRevardEnable = false
-            };
 
             AchievmentData achData6 = new AchievmentData()
             {
@@ -84,22 +53,10 @@ namespace Assets.Scripts.SaveLoad.Data
                 IsRevardEnable = false
             };
 
-            AchievmentData achData7 = new AchievmentData()
-            {
-                Id = "ACh_7",
-                IsUnlock = false,
-                TargetValue = 1,
-                IsRevardEnable = false
-            };
 
             AchievmentsData.Add("ACh_0", achData0);
-            AchievmentsData.Add("ACh_1", achData1);
-            AchievmentsData.Add("ACh_2", achData2);
             AchievmentsData.Add("ACh_3", achData3);
-            AchievmentsData.Add("ACh_4", achData4);
-            AchievmentsData.Add("ACh_5", achData5);
             AchievmentsData.Add("ACh_6", achData6);
-            AchievmentsData.Add("ACh_7", achData7);
         }
     }
 }

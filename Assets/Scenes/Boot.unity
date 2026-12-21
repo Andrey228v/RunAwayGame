@@ -119,17 +119,6 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!114 &95843569 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 4600628069073148330, guid: dec3bc0198b10fa4c8dba6950e501aa7, type: 3}
-  m_PrefabInstance: {fileID: 701252243}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 510b1102e240451418e3d3c78b8c9314, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Assets._Scripts.SceneLoading.LoadScreenView
 --- !u!1 &294120509
 GameObject:
   m_ObjectHideFlags: 0
@@ -484,7 +473,8 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
-    m_RemovedGameObjects: []
+    m_RemovedGameObjects:
+    - {fileID: 7862403077806685717, guid: dec3bc0198b10fa4c8dba6950e501aa7, type: 3}
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: dec3bc0198b10fa4c8dba6950e501aa7, type: 3}
@@ -716,14 +706,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 19cb81bfc84121842a73b60702363bf0, type: 2}
   - {fileID: 11400000, guid: b51fca19e9dd3da47aeddc128130693b, type: 2}
   _sceneGroupHandle:
-  - groupName: Menu
-    level: {fileID: 0}
-    scenesNames:
-    - scene:
-        asset: {fileID: 102900000, guid: cc38d1f82b0280643ad77969afefb0d3, type: 3}
-        guid: cc38d1f82b0280643ad77969afefb0d3
-      type: 2
-  - groupName: Level_0
+    groupName: Level_0
     level: {fileID: 11400000, guid: 1c1f2358ae338fd498033474b819d6f3, type: 2}
     scenesNames:
     - scene:
@@ -731,20 +714,9 @@ MonoBehaviour:
         guid: d970336fa43b7bf46a25d52fecee717e
       type: 0
     - scene:
-        asset: {fileID: 102900000, guid: 899cd15b311d7324380ea62d6275d6d2, type: 3}
-        guid: 899cd15b311d7324380ea62d6275d6d2
-      type: 4
-    - scene:
-        asset: {fileID: 102900000, guid: 611cb5b9d3d8b8d40ba6c0017d77930c, type: 3}
-        guid: 611cb5b9d3d8b8d40ba6c0017d77930c
-      type: 3
-  - groupName: Level_1
-    level: {fileID: 11400000, guid: c353f04d9a5dec14c97f13f12949e822, type: 2}
-    scenesNames:
-    - scene:
-        asset: {fileID: 102900000, guid: 99c9720ab356a0642a771bea13969a05, type: 3}
-        guid: 99c9720ab356a0642a771bea13969a05
-      type: 0
+        asset: {fileID: 102900000, guid: cc38d1f82b0280643ad77969afefb0d3, type: 3}
+        guid: cc38d1f82b0280643ad77969afefb0d3
+      type: 2
     - scene:
         asset: {fileID: 102900000, guid: 899cd15b311d7324380ea62d6275d6d2, type: 3}
         guid: 899cd15b311d7324380ea62d6275d6d2
@@ -753,22 +725,6 @@ MonoBehaviour:
         asset: {fileID: 102900000, guid: 611cb5b9d3d8b8d40ba6c0017d77930c, type: 3}
         guid: 611cb5b9d3d8b8d40ba6c0017d77930c
       type: 3
-  - groupName: Level_2
-    level: {fileID: 11400000, guid: 1d0c3ca4670592c438a94e5e327d1ae9, type: 2}
-    scenesNames:
-    - scene:
-        asset: {fileID: 102900000, guid: bb7e8d1174cfbe84d82ba372040c8e8d, type: 3}
-        guid: bb7e8d1174cfbe84d82ba372040c8e8d
-      type: 0
-    - scene:
-        asset: {fileID: 102900000, guid: 899cd15b311d7324380ea62d6275d6d2, type: 3}
-        guid: 899cd15b311d7324380ea62d6275d6d2
-      type: 4
-    - scene:
-        asset: {fileID: 102900000, guid: 611cb5b9d3d8b8d40ba6c0017d77930c, type: 3}
-        guid: 611cb5b9d3d8b8d40ba6c0017d77930c
-      type: 3
-  _loadScreenView: {fileID: 95843569}
   _unitInfoUIPrefab: {fileID: 5975286176384170700, guid: 4bac61530990eaf48ae34bd692cbca54, type: 3}
   _characterPrefab: {fileID: 1688571644223161820, guid: c9199760bc891b8429a05dc66cf26105, type: 3}
   _navMeshCharacterPrefab: {fileID: 8602651108574901809, guid: 188fc72e82fa0654eb54f5b91c3ce86f, type: 3}

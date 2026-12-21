@@ -23,15 +23,18 @@ namespace Assets._Scripts.GameControllers.Levels
         public void Load(GameSaveData profile)
         {
             _progress = profile.LevelsData ??= new Dictionary<string, LevelData>();
+
             foreach (var level in _levels)
             {
                 string id = GetId(level);
+
                 if (!_progress.TryGetValue(id, out var data) || data == null)
                 {
                     data = CreateData(level);
                 }
 
                 data.Id = id;
+
                 if (_models.TryGetModel(id, out var model))
                 {
                     model.SetData(data);
@@ -46,6 +49,7 @@ namespace Assets._Scripts.GameControllers.Levels
         public LevelData GetOrCreateLevelData(LevelConfig config)
         {
             string id = GetId(config);
+
             if (!_models.TryGetModel(id, out var model))
             {
                 throw new InvalidOperationException($"Level '{id}' has no initialized profile model.");

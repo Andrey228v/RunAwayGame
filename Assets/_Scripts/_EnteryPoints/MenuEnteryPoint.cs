@@ -1,14 +1,11 @@
-﻿using Assets._Scripts.GameControllers.Levels;
-using Assets._Scripts.GameControllers;
+﻿using Assets._Scripts.GameControllers;
 using Assets._Scripts.GameControllers.Achievments;
 using Assets._Scripts.GameControllers.Settings;
 using Assets._Scripts.GameControllers.Wallets;
 using Assets._Scripts.GameMVP.Language;
-using Assets._Scripts.SceneLoading;
 using Assets._Scripts.UI._1MenuWindow;
 using Assets._Scripts.UI._1MenuWindow.Language;
 using Assets._Scripts.Utilites.Loger;
-using Cysharp.Threading.Tasks;
 using System;
 using VContainer.Unity;
 
@@ -22,7 +19,6 @@ namespace Assets._Scripts.EnteryPoints
         private LanguageController _languageController;
         private LanguageViewMenu _viewLanguageMenu;
         private MenuTabsView _menuTabsView;
-        private readonly ISceneNavigator _sceneNavigator;
         private readonly LanguageManger _languageManger;
         private SettingsController _settingsController;
         private IGameLoopService _gameLoopController;
@@ -33,7 +29,6 @@ namespace Assets._Scripts.EnteryPoints
             WalletController walletController,
             LanguageController languageController,
             MenuTabsView menuTabsView,
-            ISceneNavigator sceneNavigator,
             LanguageViewMenu viewLanguageMenu,
             LanguageManger languageManger,
             SettingsController settingsController,
@@ -45,7 +40,6 @@ namespace Assets._Scripts.EnteryPoints
             _languageController = languageController;
             _viewLanguageMenu = viewLanguageMenu;
             _menuTabsView = menuTabsView;
-            _sceneNavigator = sceneNavigator;
             _languageManger = languageManger;
             _settingsController = settingsController;
             _gameLoopController = gameLoopController;
@@ -60,7 +54,6 @@ namespace Assets._Scripts.EnteryPoints
             _languageController.AddView(_viewLanguageMenu);
             _settingsController.AddView(_menuTabsView);
 
-            _menuTabsView.OnLevelSelected += LoadLevel;
 
             _menuTabsView.OnButtonDeletSaveClick += ResetSaveData;
         }
@@ -70,7 +63,6 @@ namespace Assets._Scripts.EnteryPoints
             _gameLogger.Log("MenuEnteryPoint OnDestroy", "Warning");
             _achievmentsController.RemoveMenuView();
 
-            _menuTabsView.OnLevelSelected -= LoadLevel;
 
             _menuTabsView.OnButtonDeletSaveClick -= ResetSaveData;
 
@@ -78,11 +70,6 @@ namespace Assets._Scripts.EnteryPoints
             _languageManger.RemoveLanguageFlip(_menuTabsView);
             _languageController.RemoveView(_viewLanguageMenu);
             _settingsController.RemoveView(_menuTabsView);
-        }
-
-        private void LoadLevel(LevelConfig level)
-        {
-            _sceneNavigator.LoadLevelAsync(level).Forget();
         }
 
         private void ResetSaveData()

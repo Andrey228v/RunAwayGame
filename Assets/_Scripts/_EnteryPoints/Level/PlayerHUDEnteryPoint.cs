@@ -1,9 +1,7 @@
 ﻿using Assets._Scripts.GameMVP;
 using Assets._Scripts.GameControllers.Wallets;
 using Assets._Scripts.ObjectsScripts.UI.GamePanel;
-using Assets._Scripts.SceneLoading;
 using Assets.Scripts.UI;
-using Cysharp.Threading.Tasks;
 using System;
 using VContainer.Unity;
 
@@ -15,20 +13,17 @@ namespace Assets._Scripts.EnteryPoints
         private WalletController _walletController;
         private GamePanelController _gamePanelController;
         private readonly LevelLoopService _levelLoopService;
-        private readonly ISceneNavigator _sceneNavigator;
         private GamePanelView _panel;
 
         public PlayerHUDEnteryPoint(Func<GamePanelView> gamePanelFactory,
             GamePanelController gamePanelController,
             LevelLoopService levelLoopService,
-            ISceneNavigator sceneNavigator,
             WalletController walletController) 
         {
             _walletController = walletController;
             _gamePanelFactory = gamePanelFactory;
             _gamePanelController = gamePanelController;
             _levelLoopService = levelLoopService;
-            _sceneNavigator = sceneNavigator;
         }
 
         public void Initialize()
@@ -39,8 +34,6 @@ namespace Assets._Scripts.EnteryPoints
             _gamePanelController.AddGamePaneView(_panel);
             _levelLoopService.LevelFinished += _gamePanelController.ShowVictory;
             _panel.GameWinPanelView.OnButtonBackToGameClick += StartNextAttempt;
-            _panel.GameWinPanelView.OnButtonBackToMenuClick += TransitToMenuWindow;
-            _panel.GameMenuPanelView.OnButtonBackToMenuClick += TransitToMenuWindow;
 
             if (_levelLoopService.State == LevelState.Finished)
             {
@@ -59,27 +52,14 @@ namespace Assets._Scripts.EnteryPoints
             _walletController.RemoveView(_panel);
             _panel.GameWinPanelView.OnButtonBackToGameClick -= StartNextAttempt;
 
-            _panel.GameWinPanelView.OnButtonBackToMenuClick -= TransitToMenuWindow;
-            _panel.GameMenuPanelView.OnButtonBackToMenuClick -= TransitToMenuWindow;
         }
 
         private void StartNextAttempt(WindowType _)
         {
-            if (!_sceneNavigator.IsLoading && _levelLoopService.TryStartNextAttempt())
+            if (_levelLoopService.TryStartNextAttempt())
             {
                 _gamePanelController.ShowGame();
             }
-        }
-
-        private void TransitToMenuWindow()
-        {
-            if (_sceneNavigator.IsLoading)
-            {
-                return;
-            }
-
-            _levelLoopService.SaveProgress();
-            _sceneNavigator.LoadMenuAsync().Forget();
         }
     }
 }

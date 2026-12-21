@@ -4,7 +4,6 @@ using Assets._Scripts.Utilites.Loger;
 using System;
 using System.Collections.Generic;
 
-
 namespace Assets._Scripts.GameMVP.Achievments
 {
     public class AchievmentDictinaryModel : IDisposable

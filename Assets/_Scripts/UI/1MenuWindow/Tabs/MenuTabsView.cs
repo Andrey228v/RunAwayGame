@@ -250,6 +250,10 @@ namespace Assets._Scripts.UI._1MenuWindow
 
         public void SetLanguage(LanguageConfig languageConfig)
         {
+            foreach (var card in LevelViews)
+            {
+                card.SetRecordLabel(languageConfig.PersonalBest);
+            }
 
             SetButtonText(_settingsButton, languageConfig.ButtonSettingName);
             SetButtonText(_shopButton, languageConfig.ButtonShopName);

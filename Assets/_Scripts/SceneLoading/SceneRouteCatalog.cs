@@ -11,10 +11,9 @@ namespace Assets._Scripts.SceneLoading
         private readonly Dictionary<LevelConfig, IReadOnlyList<int>> _levels = new Dictionary<LevelConfig, IReadOnlyList<int>>();
 
         public IEnumerable<LevelConfig> Levels => _levels.Keys;
-        public IReadOnlyList<int> Hub { get; }
-        public LevelConfig HubLevel { get; }
+        public IReadOnlyList<int> Menu { get; }
 
-        public SceneRouteCatalog(IEnumerable<SceneGroupHandle> groups, LevelConfig hub, int bootIndex, IGameLogger logger)
+        public SceneRouteCatalog(IEnumerable<SceneGroupHandle> groups, int bootIndex, IGameLogger logger)
         {
             var registered = new HashSet<string>(StringComparer.Ordinal);
             foreach (SceneGroupHandle group in groups)
@@ -22,6 +21,17 @@ namespace Assets._Scripts.SceneLoading
                 if (group?.scenesNames == null || group.scenesNames.Any(scene => scene == null))
                 {
                     logger.LogError($"Missing scene references in group '{group?.groupName}'.");
+                    continue;
+                }
+
+                if (group.scenesNames.Any(scene => scene.type == SceneType.Menu))
+                {
+                    if (Menu != null || group.level != null)
+                    {
+                        throw new ArgumentException("Expected one menu group without a level configuration.");
+                    }
+
+                    Menu = BuildPlan(group, bootIndex);
                     continue;
                 }
 
@@ -37,16 +47,15 @@ namespace Assets._Scripts.SceneLoading
                 }
                 catch (ArgumentException exception)
                 {
-                    // A broken level must not prevent opening other levels.
+                    // A broken level must not prevent opening the menu or other levels.
                     logger.LogError(exception.Message);
                 }
             }
 
-            if (hub == null || !_levels.TryGetValue(hub, out var plan))
-                throw new ArgumentException("Missing start level route.");
-
-            HubLevel = hub;
-            Hub = plan;
+            if (Menu == null)
+            {
+                throw new ArgumentException("No group contains a menu scene.");
+            }
         }
 
         public bool TryGetLevel(LevelConfig level, out IReadOnlyList<int> plan)
@@ -58,10 +67,10 @@ namespace Assets._Scripts.SceneLoading
         private static IReadOnlyList<int> BuildPlan(SceneGroupHandle group, int bootIndex)
         {
             var scenes = group.scenesNames;
-            int roots = scenes.Count(item => item.type == SceneType.Active);
+            int roots = scenes.Count(item => item.type == SceneType.Active || item.type == SceneType.Menu);
             int players = scenes.Count(item => item.type == SceneType.Player);
             int huds = scenes.Count(item => item.type == SceneType.HUD);
-            if (roots != 1 || players != 1 || huds != 1)
+            if (roots != 1 || players > 1 || huds > players || (group.level == null && players > 0))
             {
                 throw new ArgumentException($"Invalid scope dependencies in {group.groupName}.");
             }
@@ -84,7 +93,7 @@ namespace Assets._Scripts.SceneLoading
         {
             return type switch
             {
-                SceneType.Active => 0,
+                SceneType.Active or SceneType.Menu => 0,
                 SceneType.NoMain => 1,
                 SceneType.Player => 2,
                 SceneType.HUD => 3,

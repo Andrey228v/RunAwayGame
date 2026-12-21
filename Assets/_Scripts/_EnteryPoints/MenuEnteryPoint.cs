@@ -62,6 +62,7 @@ namespace Assets._Scripts.EnteryPoints
             _languageManger.AddLangageFlip(_menuTabsView);
             _languageController.AddView(_viewLanguageMenu);
             _settingsController.AddView(_menuTabsView);
+            RefreshRecords();
 
             _menuTabsView.OnLevelSelected += LoadLevel;
 
@@ -91,6 +92,15 @@ namespace Assets._Scripts.EnteryPoints
         private void ResetSaveData()
         {
             _gameLoopController.ResetProfile();
+            RefreshRecords();
+        }
+
+        private void RefreshRecords()
+        {
+            foreach (var card in _menuTabsView.LevelViews)
+            {
+                card.SetBestTime(_levels.GetBestTimeCentiseconds(card.Level));
+            }
         }
     }
 }

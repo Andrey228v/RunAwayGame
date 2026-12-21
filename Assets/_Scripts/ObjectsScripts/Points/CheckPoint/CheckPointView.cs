@@ -43,11 +43,11 @@ namespace Assets._Scripts.ObjectsScripts.Points.CheckPoint
         {
             if (_isActivated) return;
 
+            Debug.Log("Trigger");
+
             if (other.TryGetComponent<PlayerMB>(out _) == false) return;
 
-            var spawn = _savePointPlayerPosition.position;
-            if (_savePointPlayerPosition == transform) spawn += Vector3.up;
-            OnActivateObject?.Invoke(_id, true, spawn);
+            OnActivateObject?.Invoke(_id, true, _savePointPlayerPosition.position);
         }
 
         private void OnDestroy()
@@ -57,12 +57,20 @@ namespace Assets._Scripts.ObjectsScripts.Points.CheckPoint
 
         public void UpdateView(bool isActivated)
         {
-            _isActivated = isActivated;
-            var materials = _targetRenderer.sharedMaterials;
-            if (materials.Length == 0) return;
-            int index = materials.Length > 1 ? 1 : 0;
-            materials[index] = isActivated ? _activateMaterial : _diactivateMaterail;
-            _targetRenderer.sharedMaterials = materials;
+            if(isActivated == true)
+            {
+                _isActivated = true;
+                Material[] mats = _targetRenderer.materials;
+                mats[1] = _activateMaterial;
+                _targetRenderer.materials = mats;
+            }
+            else
+            {
+                _isActivated = false;
+                Material[] mats = _targetRenderer.materials;
+                mats[1] = _diactivateMaterail;
+                _targetRenderer.materials = mats;
+            }
         }
     }
 }

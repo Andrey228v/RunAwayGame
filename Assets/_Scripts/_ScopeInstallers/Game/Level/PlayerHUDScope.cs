@@ -24,7 +24,8 @@ namespace Assets._Scripts.Installers
         protected override void Configure(IContainerBuilder builder)
         {
             builder.RegisterEntryPoint<PlayerHUDEnteryPoint>();
-            builder.RegisterEntryPoint<GamePanelController>().AsSelf();
+            builder.Register<GamePanelController>(Lifetime.Singleton).AsSelf().As<ITickable>();
+            builder.Register<GamePanelModel>(Lifetime.Singleton);
 
             builder.RegisterFactory<GamePanelView>(container => () =>
             {

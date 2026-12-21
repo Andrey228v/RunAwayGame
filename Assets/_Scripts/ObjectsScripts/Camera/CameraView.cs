@@ -20,7 +20,7 @@ namespace Assets._Scripts.ObjectsScripts.Camera
         public CinemachineCamera CameraCinemachine => _cameraCinemachine;
 
         [Inject]
-        public void Construct(MobileInput mobile, CameraInputMode input)
+        public void Construct(MobileInput mobile)
         {
             _mobile = mobile;
             _orbit = _cameraCinemachine.GetComponent<CinemachineOrbitalFollow>();
@@ -28,8 +28,7 @@ namespace Assets._Scripts.ObjectsScripts.Camera
 
             // The default Look action also matches touchscreen drags on the joystick.
             _axes.ReadControlValueOverride = (action, hint, context, read) =>
-                action.activeControl?.device is Touchscreen || input.Modal ? 0f :
-                read(action, hint, context, null) * (action.activeControl?.device is Mouse ? input.LookScale : 1f);
+                action.activeControl?.device is Touchscreen ? 0f : read(action, hint, context, null);
             _mobile.LookDelta += RotateBySwipe;
         }
 

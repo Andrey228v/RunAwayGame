@@ -2,7 +2,6 @@
 using Assets._Scripts.Utilites.Loger;
 using Assets.Scripts.SaveLoad.Data;
 using System;
-using System.Linq;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -13,9 +12,6 @@ namespace Assets._Scripts.ObjectsScripts.Points.CheckPoint
         private readonly IGameLogger _gameLogger;
         private readonly CheckPointDictinaryModel _dictinaryModel;
         private readonly Dictionary<string, CheckPointView> _dictinaryView;
-
-        public int Total => _dictinaryView.Count;
-        public int Reached => _dictinaryModel.ObjectModelds.Values.Count(point => point.IsActivate);
 
         public event Action<Vector3> CheckPointReached;
 

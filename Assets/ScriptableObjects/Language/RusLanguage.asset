@@ -19,6 +19,8 @@ MonoBehaviour:
   _buttonExitName: "\u0412\u044B\u0445\u043E\u0434"
   _textGoldName: "\u0417\u043E\u043B\u043E\u0442\u043E:"
   _textGobeletsName: "\u041A\u0443\u0431\u043A\u0438:"
+  _personalBest: "\u0420\u0435\u043A\u043E\u0440\u0434"
+  _newPersonalBest: "\u041D\u043E\u0432\u044B\u0439 \u0440\u0435\u043A\u043E\u0440\u0434"
   _textAllAudioSetting: "\u0413\u0440\u043E\u043C\u043E\u043A\u0441\u0442\u044C:"
   _textMusicSetting: "\u041C\u0443\u0437\u044B\u043A\u0430:"
   _textEffectSetting: "\u042D\u0444\u0444\u0435\u043A\u0442\u044B:"

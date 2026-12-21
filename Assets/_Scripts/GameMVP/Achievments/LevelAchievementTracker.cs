@@ -10,17 +10,15 @@ namespace Assets._Scripts.GameMVP.Achievments
     {
         private const string COINS_EARNED_ID = "ACh_6";
 
-        private readonly Lazy<LevelLoopService> _loop;
         private readonly LevelConfig _config;
         private readonly AchievmentDictinaryModel _achievements;
         private readonly WalletController _wallet;
 
         public LevelAchievementTracker(
-            LevelConfig config, Lazy<LevelLoopService> loop,
+            LevelConfig config,
             AchievmentDictinaryModel achievements,
             WalletController wallet)
         {
-            _loop = loop;
             _config = config;
             _achievements = achievements;
             _wallet = wallet;
@@ -28,12 +26,9 @@ namespace Assets._Scripts.GameMVP.Achievments
 
         public void PostInitialize()
         {
-            _loop.Value.AttemptStarted += OnStart;
-            if (_loop.Value.State == LevelState.Playing) OnStart();
+            Advance(_config.StartAchievementId, 1);
             _wallet.OnAddCoin += OnCoinsEarned;
         }
-
-        private void OnStart() => Advance(_config.StartAchievementId, 1);
 
         public void Finish(LevelData levelData)
         {
@@ -42,7 +37,6 @@ namespace Assets._Scripts.GameMVP.Achievments
 
         public void Dispose()
         {
-            if (_loop.IsValueCreated) _loop.Value.AttemptStarted -= OnStart;
             _wallet.OnAddCoin -= OnCoinsEarned;
         }
 

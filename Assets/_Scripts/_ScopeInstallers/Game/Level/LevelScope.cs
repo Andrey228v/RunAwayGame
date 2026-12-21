@@ -22,7 +22,6 @@ namespace Assets._Scripts.Installers
     public class LevelScope : LifetimeScope
     {
         [SerializeField] private LevelConfig _levelConfig;
-
         [SerializeField] private Transform _startGate;
         [SerializeField] private FinishPointView _finishPoint;
         [SerializeField] private Transform _checkPoints; 
@@ -41,6 +40,7 @@ namespace Assets._Scripts.Installers
             builder.RegisterInstance(_finishPoint);
 
             builder.RegisterInstance(_levelConfig);
+
             builder.Register<LevelData>(resolver =>
                 resolver.Resolve<LevelsController>().GetOrCreateLevelData(_levelConfig), Lifetime.Singleton);
 

@@ -1,4 +1,4 @@
-﻿using Assets._Scripts.GameControllers.Settings;
+﻿//using Assets._Scripts.GameControllers.Settings;
 using Assets._Scripts.UI._1MenuWindow.Language;
 using Assets.Scripts.UI;
 using System;
@@ -7,14 +7,17 @@ namespace Assets._Scripts.ObjectsScripts.UI.GamePanel
 {
     public sealed class GamePanelController : IDisposable
     {
-        private readonly SettingsModel _settings;
+        //private readonly SettingsModel _settings;
         private readonly GamePanelModel _model;
         private readonly LanguageManger _language;
         private GamePanelView _view;
 
-        public GamePanelController(GamePanelModel model, LanguageManger language, SettingsModel settings)
+        public GamePanelController(GamePanelModel model, 
+            LanguageManger language
+            //SettingsModel settings
+            )
         {
-            _settings = settings;
+            //_settings = settings;
             _model = model;
             _language = language;
         }
@@ -22,11 +25,11 @@ namespace Assets._Scripts.ObjectsScripts.UI.GamePanel
         public void AddGamePaneView(GamePanelView view)
         {
             _view = view;
-            _view.GameInterfacePanelView.SetSoundStatus(_settings.IsSoundOn);
+            //_view.GameInterfacePanelView.SetSoundStatus(_settings.IsSoundOn);
             _model.OnWindowChange += _view.ShowPanel;
-            _view.GameInterfacePanelView.OnTransitFromGameToMenu += _model.SetWindow;
-            _view.GameInterfacePanelView.OnChangeStatusSoundButtonClick += _settings.ToggleSound;
-            _settings.OnSoundStatusChanged += _view.GameInterfacePanelView.SetSoundStatus;
+            //_view.GameInterfacePanelView.OnTransitFromGameToMenu += _model.SetWindow;
+            //_view.GameInterfacePanelView.OnChangeStatusSoundButtonClick += _settings.ToggleSound;
+            //_settings.OnSoundStatusChanged += _view.GameInterfacePanelView.SetSoundStatus;
             _view.GameMenuPanelView.OnButtonBackToGameClick += _model.SetWindow;
         }
 
@@ -49,9 +52,9 @@ namespace Assets._Scripts.ObjectsScripts.UI.GamePanel
             }
 
             _model.OnWindowChange -= _view.ShowPanel;
-            _view.GameInterfacePanelView.OnTransitFromGameToMenu -= _model.SetWindow;
-            _view.GameInterfacePanelView.OnChangeStatusSoundButtonClick -= _settings.ToggleSound;
-            _settings.OnSoundStatusChanged -= _view.GameInterfacePanelView.SetSoundStatus;
+            //_view.GameInterfacePanelView.OnTransitFromGameToMenu -= _model.SetWindow;
+            //_view.GameInterfacePanelView.OnChangeStatusSoundButtonClick -= _settings.ToggleSound;
+            //_settings.OnSoundStatusChanged -= _view.GameInterfacePanelView.SetSoundStatus;
             _view.GameMenuPanelView.OnButtonBackToGameClick -= _model.SetWindow;
             _view = null;
         }

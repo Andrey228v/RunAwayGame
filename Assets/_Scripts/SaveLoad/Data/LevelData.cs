@@ -14,8 +14,8 @@ namespace Assets.Scripts.SaveLoad.Data
         public int CurrentProgress;
         public LastCheckPointData LastCheckPointPosition;
         public PlayerData PlayerData; // под вопросом. Вроде как не используется...
-        [NonSerialized] public Dictionary<string, CheckPointData> CheckPoints;
-        [NonSerialized] public Dictionary<string, CoinData> Coins;
+        [UnityEngine.SerializeField] public Dictionary<string, CheckPointData> CheckPoints;
+        [UnityEngine.SerializeField] public Dictionary<string, CoinData> Coins;
 
         public bool HasActiveCheckpoint()
         {

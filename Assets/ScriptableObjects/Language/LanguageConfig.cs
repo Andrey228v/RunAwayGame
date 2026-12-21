@@ -17,6 +17,9 @@ namespace Assets.ScriptableObjects.Language
         [SerializeField] private string _textGoldName;
         [SerializeField] private string _textGobeletsName;
 
+        [Header("Level records")]
+
+
         [Header("Settings")]
         [SerializeField] private string _textAllAudioSetting;
         [SerializeField] private string _textMusicSetting;

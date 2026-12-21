@@ -3,6 +3,7 @@
     public enum LevelState
     {
         Initializing,
+        Hub,
         Playing,
         Respawning,
         Finishing,

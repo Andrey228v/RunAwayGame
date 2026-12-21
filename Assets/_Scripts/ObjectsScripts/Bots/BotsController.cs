@@ -1,77 +1,41 @@
 ﻿using Assets._Scripts.ObjectsScripts.Bots.Factorys;
-using Cysharp.Threading.Tasks;
 using System;
 using System.Collections.Generic;
 using VContainer.Unity;
 
 namespace Assets._Scripts.ObjectsScripts.Bots
 {
-    //Класс, который хранит в себе всех ботом и запускает их StateMachine. Контролирует их количество, и создаёт/уничтожает.
-    public class BotsController : IFixedTickable, IStartable, IDisposable
+    public sealed class BotsController : IFixedTickable, IDisposable
     {
-        private List<Bot> _bots = new List<Bot>();
-        private BotFactory _botFactory;
+        private readonly List<Bot> _bots = new();
+        private readonly BotFactory _botFactory;
 
         public BotsController(BotFactory botFactory)
         {
             _botFactory = botFactory;
         }
 
-        public void Dispose()
+        public void CreateBot()
         {
-            foreach (Bot bot in _bots)
-            {
-                bot.Dispose();
-            }
-
-            _bots.Clear();
-            _botFactory = null;
-        }
-
-        public async void Start()
-        {
-            for (int i = 0; i < 5; i++)
-            {
-                CreateBot();
-                await UniTask.Delay(1000);
-            }
+            _bots.Add(_botFactory.CreateBot());
         }
 
         public void FixedTick()
         {
-            foreach (Bot bot in _bots) 
+            foreach (var bot in _bots)
             {
                 bot.FixedUpdateSM();
             }
         }
 
-        //Сделать Пул объектов потом...
-        public Bot CreateBot()
+        public void Dispose()
         {
-            Bot bot = null;
-
-            if (_botFactory != null)
-            {
-                bot = _botFactory.CreateBot();
-                
-                AddBot(bot);
-
-            }
-            
-            return bot;
-        }
-
-        public void AddBot(Bot bot) 
-        {
-            _bots.Add(bot);
-        }
-
-        public void RemoveBot(Bot bot) 
-        {
-            if (_bots.Remove(bot))
+            foreach (var bot in _bots)
             {
                 bot.Dispose();
             }
+
+            _bots.Clear();
         }
     }
 }

@@ -7,7 +7,7 @@ namespace Assets._Scripts.GameControllers.Settings
     public class SettingsModel
     {
         private SettingsData _settingsData;
-        private double _minSliderValue = 0.01;
+        private const double MinSliderValue = 0d;
         private double _maxSliderValue = 1;
         private bool _suppressSaveNotification;
 
@@ -17,6 +17,21 @@ namespace Assets._Scripts.GameControllers.Settings
         public event Action<bool> OnSoundStatusChanged;
         public event Action OnChangedForSave;
 
+        public bool HoldRightButton => _settingsData.HoldRightButton;
+        public float Sensitivity => _settingsData.CameraSensitivity > 0 ? _settingsData.CameraSensitivity : 1f;
+
+        public void ApplyOptions(float music, float effects, bool hold, float sensitivity)
+        {
+            _settingsData.VolumeMusic = Clamp(music);
+            _settingsData.VolumeEffects = Clamp(effects);
+            OnMusicValueChanged?.Invoke(VolumeMusic);
+            OnEffectsValueChanged?.Invoke(VolumeEffects);
+            _settingsData.HoldRightButton = hold;
+            _settingsData.CameraSensitivity = UnityEngine.Mathf.Clamp(sensitivity, 0.1f, 2f);
+            RaiseChangedForSave();
+        }
+
+        public bool IsSoundOn => _settingsData.IsSoundOn;
         public double VolumeAudio => _settingsData.VolumeAudio;
         public double VolumeMusic => _settingsData.VolumeMusic;
         public double VolumeEffects => _settingsData.VolumeEffects;
@@ -42,6 +57,7 @@ namespace Assets._Scripts.GameControllers.Settings
                 SetAudioValue(_settingsData.VolumeAudio);
                 SetMusicValue(_settingsData.VolumeMusic);
                 SetEffectsValue(_settingsData.VolumeEffects);
+                OnSoundStatusChanged?.Invoke(_settingsData.IsSoundOn);
             }
             finally
             {
@@ -84,6 +100,8 @@ namespace Assets._Scripts.GameControllers.Settings
             RaiseChangedForSave();
         }
 
+        public void ToggleSound() => SetSoundStatus(!IsSoundOn);
+
         public void SetSoundStatus(bool value)
         {
             _settingsData.IsSoundOn = value;
@@ -102,6 +120,7 @@ namespace Assets._Scripts.GameControllers.Settings
                 SetMusicValue(0.5);
                 SetEffectsValue(0.5);
                 SetSoundStatus(true);
+                ApplyOptions(.5f, .5f, false, 1f);
             }
             finally 
             { 
@@ -120,7 +139,7 @@ namespace Assets._Scripts.GameControllers.Settings
 
         private double Clamp(double value)
         {
-            if (value < _minSliderValue) return _minSliderValue;
+            if (value < MinSliderValue) return MinSliderValue;
             if (value > _maxSliderValue) return _maxSliderValue;
             return value;
         }

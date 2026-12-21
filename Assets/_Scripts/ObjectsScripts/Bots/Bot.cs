@@ -50,6 +50,11 @@ namespace Assets._Scripts.ObjectsScripts.Bots
             _roadPointAIController.OnBotFinish -= RestartBot;
             _botAISM.Dispose();
             _roadPointAIController.Dispose();
+
+            if (_agent != null)
+            {
+                UnityEngine.Object.Destroy(_agent.gameObject);
+            }
         }
 
         public void FixedUpdateSM()

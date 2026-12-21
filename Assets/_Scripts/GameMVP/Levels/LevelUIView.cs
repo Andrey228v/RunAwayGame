@@ -1,4 +1,5 @@
-﻿using System;
+﻿using TMPro;
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -8,6 +9,7 @@ namespace Assets._Scripts.GameMVP.Levels
     public sealed class LevelUIView : MonoBehaviour
     {
         [SerializeField] private LevelConfig _level;
+        [SerializeField] private TextMeshProUGUI _title;
         private Button _button;
 
         public LevelConfig Level => _level;
@@ -16,6 +18,7 @@ namespace Assets._Scripts.GameMVP.Levels
         private void Awake()
         {
             _button = GetComponent<Button>();
+            _title.text = _level.LevelName;
         }
 
         private void OnEnable()

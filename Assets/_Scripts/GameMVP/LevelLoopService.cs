@@ -2,6 +2,7 @@
 using Assets._Scripts.GameMVP.LevelLoop.Participants;
 using Assets.Scripts.SaveLoad.Data;
 using System;
+using Assets._Scripts.SceneLoading;
 
 namespace Assets._Scripts.GameMVP
 {
@@ -10,19 +11,22 @@ namespace Assets._Scripts.GameMVP
         private readonly IGameLoopService _gameLoopService;
         private readonly ILevelParticipantOperations _operations;
         private readonly LevelData _levelData;
+        private readonly bool _startsInHub;
         private bool _finishSavePending;
-
+        public event Action AttemptStarted;
         public LevelState State { get; private set; } = LevelState.Initializing;
         public event Action LevelFinished;
 
         public LevelLoopService(
             IGameLoopService gameLoopService,
             ILevelParticipantOperations operations,
-            LevelData levelData)
+            LevelData levelData,
+            SceneRouteCatalog routes, LevelConfig config)
         {
             _gameLoopService = gameLoopService;
             _operations = operations;
             _levelData = levelData;
+            _startsInHub = routes.HubLevel == config;
         }
 
         public void LoadLevel()
@@ -33,12 +37,20 @@ namespace Assets._Scripts.GameMVP
             }
 
             _operations.LoadAll(_levelData);
+            State = _startsInHub ? LevelState.Hub : LevelState.Playing;
+        }
+
+        public void EnterCourse()
+        {
+            if (State != LevelState.Hub) return;
             State = LevelState.Playing;
+            if (_levelData.HasActiveCheckpoint()) _operations.LoadAll(_levelData);
+            AttemptStarted?.Invoke();
         }
 
         public void SaveProgress()
         {
-            if (State == LevelState.Playing || (State == LevelState.Finished && _finishSavePending))
+            if (State == LevelState.Hub || State == LevelState.Playing || (State == LevelState.Finished && _finishSavePending))
             {
                 SaveSnapshot();
             }
@@ -96,24 +108,6 @@ namespace Assets._Scripts.GameMVP
             return true;
         }
 
-        public bool TryStartNextAttempt()
-        {
-            if (State != LevelState.Finished)
-            {
-                return false;
-            }
-
-            if (_finishSavePending)
-            {
-                SaveSnapshot();
-            }
-
-            // FinishAll already reset the level. Reload that snapshot without awarding another finish.
-            _operations.LoadAll(_levelData);
-            State = LevelState.Playing;
-            return true;
-        }
-
         public void ResetLevel(LevelConfig levelConfig)
         {
             if (State == LevelState.Playing)
@@ -126,6 +120,7 @@ namespace Assets._Scripts.GameMVP
         {
             State = LevelState.Disposing;
             LevelFinished = null;
+            AttemptStarted = null;
         }
 
         private void SaveSnapshot()

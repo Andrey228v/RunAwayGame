@@ -17,6 +17,24 @@ namespace Assets.Scripts.SaveLoad.Data
         public Dictionary<string, CheckPointData> CheckPoints;
         public Dictionary<string, CoinData> Coins;
 
+        public bool HasActiveCheckpoint()
+        {
+            if (LastCheckPointPosition == null || CheckPoints == null)
+            {
+                return false;
+            }
+
+            foreach (var point in CheckPoints.Values)
+            {
+                if (point != null && point.IsActivated)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         public LevelData(
             string id,
             bool isLevelStart,

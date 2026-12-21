@@ -59,14 +59,17 @@ namespace Assets._Scripts.GameControllers.Settings
             view.SetAudioValue(_model.VolumeAudio);
             view.SetMusicValue(_model.VolumeMusic);
             view.SetEffectValue(_model.VolumeEffects);
+            view.SetSoundStatus(_model.IsSoundOn);
 
             _model.OnAudioValueChanged += view.SetAudioValue;
             _model.OnMusicValueChanged += view.SetMusicValue;
             _model.OnEffectsValueChanged += view.SetEffectValue;
+            _model.OnSoundStatusChanged += view.SetSoundStatus;
 
             view.OnAudioValueChanged += _model.SetAudioValue;
             view.OnMusicValueChanged += _model.SetMusicValue;
             view.OnEffectValueChanged += _model.SetEffectsValue;
+            view.OnSoundStatusChanged += _model.SetSoundStatus;
         }
 
         public void RemoveView(ISettingsView view)
@@ -74,10 +77,12 @@ namespace Assets._Scripts.GameControllers.Settings
             _model.OnAudioValueChanged -= view.SetAudioValue;
             _model.OnMusicValueChanged -= view.SetMusicValue;
             _model.OnEffectsValueChanged -= view.SetEffectValue;
+            _model.OnSoundStatusChanged -= view.SetSoundStatus;
 
             view.OnAudioValueChanged -= _model.SetAudioValue;
             view.OnMusicValueChanged -= _model.SetMusicValue;
             view.OnEffectValueChanged -= _model.SetEffectsValue;
+            view.OnSoundStatusChanged -= _model.SetSoundStatus;
 
             _views.Remove(view);
         }

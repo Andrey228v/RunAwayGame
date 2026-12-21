@@ -1,5 +1,5 @@
-﻿using Assets._Scripts.GameControllers;
-using Assets._Scripts.GameControllers.Wallets;
+﻿using Assets._Scripts.GameControllers.Wallets;
+using Assets._Scripts.GameMVP.UIinGame;
 using Assets._Scripts.ObjectsScripts.Camera;
 using Assets._Scripts.UI;
 using ECM2;

@@ -12,6 +12,8 @@ namespace Assets._Scripts.SaveLoad.Data
         public double VolumeMusic;
         public double VolumeEffects;
         public bool IsSoundOn;
+        public bool HoldRightButton;
+        public float CameraSensitivity = 1f;
 
         public SettingsData(int idLanguage = 0, double volumeAudion = 0.5, 
             double volumeMusic = 0.5, double volumeEffects = 0.5, bool isSoundOn = true)

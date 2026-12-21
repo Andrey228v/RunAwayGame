@@ -2,7 +2,6 @@
 using Assets._Scripts.ObjectsScripts.Player;
 using Assets._Scripts.ObjectsScripts.Points;
 using Assets._Scripts.ObjectsScripts.StateMachines;
-using Cysharp.Threading.Tasks;
 using ECM2;
 using UnityEngine;
 using UnityEngine.AI;
@@ -12,6 +11,10 @@ namespace Assets._Scripts.ObjectsScripts.Bots.BotStateMachine.States
 {
     public class JumpAI : IState
     {
+        private const float DoubleJumpDelay = 0.5f;
+        private const float DoubleJumpDistance = 14f;
+        private float _secondJumpTime;
+
         private NavMeshCharacter _agent;
         private AnimatorController _animatorController;
         private BotAISM _botAISM;
@@ -26,30 +29,29 @@ namespace Assets._Scripts.ObjectsScripts.Bots.BotStateMachine.States
             _roadPointAIController = roadPointAIController;
         }
 
-        public async void Enter()
+        public void Enter()
         {
-            var distance = CalculateDistanceJump();
-
-            if(distance > 14)
-            {
-                _agent.character.Jump();
-                await UniTask.Delay(500);
-                _agent.character.StopJumping();
-                _agent.character.Jump();
-            }
-            else
-            {
-                _agent.character.Jump();
-            }
+            _secondJumpTime = CalculateDistanceJump() > DoubleJumpDistance
+                ? Time.fixedTime + DoubleJumpDelay
+                : float.PositiveInfinity;
+            _agent.character.Jump();
         }
 
         public void Exit()
         {
+            _secondJumpTime = float.PositiveInfinity;
             _agent.character.StopJumping();
         }
 
         public void FixedUpdate()
         {
+            if (Time.fixedTime >= _secondJumpTime)
+            {
+                _secondJumpTime = float.PositiveInfinity;
+                _agent.character.StopJumping();
+                _agent.character.Jump();
+            }
+
             if (_roadPointAIController != null) // надо подумать как сделать по другому...
                 _agent.MoveToDestination(_roadPointAIController.GetCurrentPoint());
         }

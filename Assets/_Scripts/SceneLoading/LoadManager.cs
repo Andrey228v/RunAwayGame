@@ -32,9 +32,9 @@ namespace Assets._Scripts.SceneLoading
             _routes = routes;
         }
 
-        public UniTask<bool> LoadMenuAsync()
+        public UniTask<bool> LoadHubAsync()
         {
-            return LoadSceneAsync(_routes.Menu);
+            return LoadSceneAsync(_routes.Hub);
         }
 
         public UniTask<bool> LoadLevelAsync(LevelConfig level)
@@ -55,7 +55,7 @@ namespace Assets._Scripts.SceneLoading
                 return false;
             }
 
-            if (_currentPlan != null && _currentPlan.SequenceEqual(plan))
+            if (plan != _routes.Hub && _currentPlan != null && _currentPlan.SequenceEqual(plan))
             {
                 return false;
             }
@@ -74,9 +74,9 @@ namespace Assets._Scripts.SceneLoading
             catch (Exception exception)
             {
                 _logger.LogError($"Scene transition failed: {exception}");
-                if (!_disposed && plan != _routes.Menu)
+                if (!_disposed && plan != _routes.Hub)
                 {
-                    await RecoverMenuAsync();
+                    await RecoverHubAsync();
                 }
 
                 return false;
@@ -180,15 +180,15 @@ namespace Assets._Scripts.SceneLoading
             }
         }
 
-        private async UniTask RecoverMenuAsync()
+        private async UniTask RecoverHubAsync()
         {
             try
             {
-                await SwitchGroupAsync(_routes.Menu);
+                await SwitchGroupAsync(_routes.Hub);
             }
             catch (Exception exception)
             {
-                _logger.LogError($"Menu recovery failed: {exception}");
+                _logger.LogError($"Hub recovery failed: {exception}");
             }
         }
     }

@@ -19,3 +19,9 @@ MonoBehaviour:
   _buttonExitName: 
   _textGoldName: 
   _textGobeletsName: 
+  _textAllAudioSetting:
+  _textMusicSetting:
+  _textEffectSetting:
+  _textFlipAudio:
+  _textDeletSaveButton:
+  _textBackButton:

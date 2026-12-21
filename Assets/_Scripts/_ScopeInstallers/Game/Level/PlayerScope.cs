@@ -1,4 +1,5 @@
-﻿using Assets._Scripts.EnteryPoints;
+﻿using Assets._Scripts.Audio;
+using Assets._Scripts.EnteryPoints;
 using Assets._Scripts.ObjectsScripts.Camera;
 using Assets._Scripts.ObjectsScripts.Player;
 using Assets._Scripts.ObjectsScripts.Player.Factorys;
@@ -26,13 +27,14 @@ namespace Assets._Scripts.Installers
 
         protected override void Configure(IContainerBuilder builder)
         {
-            builder.RegisterInstance(_cameraController);
+            builder.RegisterComponent(_cameraController);
             builder.Register<InputReader>(Lifetime.Singleton);
             builder.Register<PlayerMoveDirectionCalculator>(Lifetime.Singleton);
             builder.Register<PlayerController>(Lifetime.Singleton).AsSelf().As<IFixedTickable>();
             builder.Register<PlayerStateMachineFactory>(Lifetime.Singleton);
             builder.Register<PlayerFactory>(Lifetime.Singleton);
             builder.RegisterEntryPoint<PlayerEnteryPoint>();
+            builder.RegisterEntryPoint<PlayerFootsteps>();
         }
     }
 }

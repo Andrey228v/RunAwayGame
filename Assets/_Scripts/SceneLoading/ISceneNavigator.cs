@@ -6,7 +6,7 @@ namespace Assets._Scripts.SceneLoading
     {
         bool IsLoading { get; }
 
-        UniTask<bool> LoadMenuAsync();
+        UniTask<bool> LoadHubAsync();
         UniTask<bool> LoadLevelAsync(LevelConfig level);
     }
 }

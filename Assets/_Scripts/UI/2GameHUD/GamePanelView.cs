@@ -1,69 +1,60 @@
-﻿using Assets._Scripts.ObjectsScripts.UI.GamePanel;
-using Assets._Scripts.UI;
 using Assets._Scripts.UI._1MenuWindow;
-using Assets._Scripts.UI._2GameHUD;
-using System;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Assets.Scripts.UI
 {
-    //Игровой HUD
-    public class GamePanelView : MonoBehaviour, IWalletView 
+    public sealed class GamePanelView : MonoBehaviour, IWalletView
     {
-        [SerializeField] private GameInterfacePanelView _gameInterfacePanel;
-        [SerializeField] private GameMenuPanelView _gameMenuPanel;
-        [SerializeField] private GameWinPanelView _gameWinPanel;
+        [Header("HUD")]
+        public GameObject Controls;
+        public Text Coins, Cups, Progress, Hint;
+        public Button Awards, Settings, Sound, Home, Exit;
+        public Sprite Audible, Muted;
 
-        private IPanel _currentPanel;
+        [Header("Dialog")]
+        public GameObject Overlay, Options, Achievements;
+        public RectTransform Card;
+        public Text Title, Message;
+        public Button Confirm, Cancel, Close;
+        public Button[] Rewards;
 
-        public event Action OnDestroyView;
+        [Header("Settings")]
+        public Slider Music, Effects, Sensitivity;
+        public Text MusicTitle, EffectsTitle, SensitivityTitle;
+        public Button CameraMode, Language, ResetProfile;
 
-        public GameInterfacePanelView GameInterfacePanelView => _gameInterfacePanel;
-        public GameMenuPanelView GameMenuPanelView => _gameMenuPanel;
-        public GameWinPanelView GameWinPanelView => _gameWinPanel;
+        public void SetCoinsCountText(int actualCoin, int addCoin) => Coins.text = actualCoin.ToString();
+        public void SetGobeletsCountText(int actualGobelets, int addGobelets) => Cups.text = actualGobelets.ToString();
 
-        private void Awake()
+        public void SetCourse(bool active, int reached, int total)
         {
-            _currentPanel = _gameInterfacePanel;
-            _gameMenuPanel.Hide();
-            _gameWinPanel.Hide();
-            _gameInterfacePanel.Show();
+            Home.gameObject.SetActive(active);
+            Exit.GetComponent<RectTransform>().anchoredPosition = new Vector2(60, active ? -174 : -87);
+            Progress.transform.parent.gameObject.SetActive(active && total > 0);
+            Progress.text = $"{reached} / {total}";
         }
 
-        private void OnDestroy()
+        public void ShowWindow(string title, float height, GameObject content = null)
         {
-            OnDestroyView?.Invoke();
+            Controls.SetActive(false);
+            Overlay.SetActive(true);
+            Card.sizeDelta = new Vector2(620, height);
+            Title.text = title;
+            Options.SetActive(content == Options);
+            Achievements.SetActive(content == Achievements);
+            Close.gameObject.SetActive(content != null);
+            Message.gameObject.SetActive(content == null);
+            Confirm.gameObject.SetActive(content == null);
+            Cancel.gameObject.SetActive(false);
         }
 
-        public void SetCoinsCountText(int actualCoin, int addCoin)
+        public void HideWindow()
         {
-            _gameInterfacePanel.SetCoinsCountText(actualCoin, addCoin);
+            Overlay.SetActive(false);
+            Controls.SetActive(true);
         }
 
-        public void SetGobeletsCountText(int actualGobelets, int addGobelets)
-        {
-
-        }
-
-        public void ShowPanel(WindowType windowType) // под вопросом...
-        {
-            _currentPanel.Hide();
-
-            if (windowType == WindowType.InterfacePanel)
-            {
-                _currentPanel = _gameInterfacePanel;
-                _gameInterfacePanel.Show();
-            }
-            else if(windowType == WindowType.MenuPanel)
-            {
-                _currentPanel = _gameMenuPanel;
-                _gameMenuPanel.Show();
-            }
-            else if(windowType == WindowType.WinPanel)
-            {
-                _currentPanel = _gameWinPanel;
-                _gameWinPanel.Show();
-            }
-        }
+        public static void Label(Button button, string text) => button.GetComponentInChildren<Text>(true).text = text;
     }
 }

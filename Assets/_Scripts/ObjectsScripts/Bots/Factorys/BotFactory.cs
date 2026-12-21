@@ -9,12 +9,12 @@ namespace Assets._Scripts.ObjectsScripts.Bots.Factorys
 {
     public class BotFactory
     {
-        private BotStateMachineFactory _botStateMachineFactory;
-        private Func<NavMeshCharacter> _characterFactory;
-        private GamePoints _gamePoints;
+        private readonly BotStateMachineFactory _botStateMachineFactory;
+        private readonly Func<Vector3, NavMeshCharacter> _characterFactory;
+        private readonly GamePoints _gamePoints;
 
         public BotFactory(BotStateMachineFactory botStateMachineFactory, 
-            Func<NavMeshCharacter> characterFactory, GamePoints gamePoints)
+            Func<Vector3, NavMeshCharacter> characterFactory, GamePoints gamePoints)
         {
             _botStateMachineFactory = botStateMachineFactory;
             _characterFactory = characterFactory;
@@ -23,16 +23,14 @@ namespace Assets._Scripts.ObjectsScripts.Bots.Factorys
 
         public Bot CreateBot()
         {
-            NavMeshCharacter agent = _characterFactory();
             RoadPointAIController roadPointAIController = new RoadPointAIController();
             roadPointAIController.SetRoadPointAIController(_gamePoints);
-            BotAISM botAISM = _botStateMachineFactory.Create(agent, roadPointAIController);
-
-            //Определить стартовую позицию и передать..
             Vector3 startPosition = roadPointAIController.GetRandomPosition();
             roadPointAIController.AddPointCounter();
             Vector3 destination = roadPointAIController.GetCurrentPoint();
 
+            var agent = _characterFactory(startPosition);
+            var botAISM = _botStateMachineFactory.Create(agent, roadPointAIController);
             return new Bot(agent, botAISM, roadPointAIController, startPosition, destination);
         }
     }

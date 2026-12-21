@@ -24,10 +24,12 @@ namespace Assets._Scripts.UI._1MenuWindow
         public void SetAudioValue(double value);
         public void SetMusicValue(double value);
         public void SetEffectValue(double value);
+        public void SetSoundStatus(bool enabled);
 
         public event Action<double> OnAudioValueChanged;
         public event Action<double> OnMusicValueChanged;
         public event Action<double> OnEffectValueChanged;
+        public event Action<bool> OnSoundStatusChanged;
 
     }
 
@@ -92,6 +94,7 @@ namespace Assets._Scripts.UI._1MenuWindow
         public event Action<double> OnAudioValueChanged;
         public event Action<double> OnMusicValueChanged;
         public event Action<double> OnEffectValueChanged;
+        public event Action<bool> OnSoundStatusChanged;
 
 
         private void OnEnable()
@@ -102,6 +105,8 @@ namespace Assets._Scripts.UI._1MenuWindow
             _sliderAllAudio.onValueChanged.AddListener(UpdateAudioValue);
             _sliderMusic.onValueChanged.AddListener(UpdateMusicValue);
             _sliderEffect.onValueChanged.AddListener(UpdateEffectValue);
+            _audioFlipToggle.onValueChanged.AddListener(ChangeSoundStatus);
+            _soundControllButton.onClick.AddListener(ToggleSound);
         }
 
         private void OnDisable()
@@ -109,6 +114,8 @@ namespace Assets._Scripts.UI._1MenuWindow
             _sliderAllAudio.onValueChanged.RemoveListener(UpdateAudioValue);
             _sliderMusic.onValueChanged.RemoveListener(UpdateMusicValue);
             _sliderEffect.onValueChanged.RemoveListener(UpdateEffectValue);
+            _audioFlipToggle.onValueChanged.RemoveListener(ChangeSoundStatus);
+            _soundControllButton.onClick.RemoveListener(ToggleSound);
         }
 
         private void Start()
@@ -243,6 +250,7 @@ namespace Assets._Scripts.UI._1MenuWindow
 
         public void SetLanguage(LanguageConfig languageConfig)
         {
+
             SetButtonText(_settingsButton, languageConfig.ButtonSettingName);
             SetButtonText(_shopButton, languageConfig.ButtonShopName);
             SetButtonText(_achievementsButton, languageConfig.ButtonAchievmentsName);
@@ -277,6 +285,16 @@ namespace Assets._Scripts.UI._1MenuWindow
         {
 
         }
+
+        public void SetSoundStatus(bool enabled)
+        {
+            _audioFlipToggle.SetIsOnWithoutNotify(enabled);
+            _soundControllButton.image.color = enabled ? Color.white : Color.gray;
+        }
+
+        private void ToggleSound() => _audioFlipToggle.isOn = !_audioFlipToggle.isOn;
+
+        private void ChangeSoundStatus(bool enabled) => OnSoundStatusChanged?.Invoke(enabled);
 
         public void UpdateAudioValue(float value)
         {

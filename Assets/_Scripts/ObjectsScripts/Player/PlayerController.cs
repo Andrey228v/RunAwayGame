@@ -18,6 +18,20 @@ namespace Assets._Scripts.ObjectsScripts.Player
 
         public PlayerMB PlayerMB => _playerMB;
 
+        public float GroundSpeed
+        {
+            get
+            {
+                if (_character == null || _character.isPaused || !_character.IsGrounded())
+                {
+                    return 0f;
+                }
+
+                var velocity = _character.velocity;
+                return new Vector2(velocity.x, velocity.z).magnitude;
+            }
+        }
+
         public void Initialization(LevelData levelData)
         {
             if(levelData.PlayerData == null)
@@ -54,6 +68,12 @@ namespace Assets._Scripts.ObjectsScripts.Player
             _character = character;
             _playerMB = player;
             _playerStateMachine = stateMachine;
+        }
+
+        public void SpawnAt(Transform spawn)
+        {
+            Reset();
+            _character.transform.SetPositionAndRotation(spawn.position, spawn.rotation);
         }
 
         public void Finish(LevelData levelData)

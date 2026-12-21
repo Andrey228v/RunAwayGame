@@ -11,14 +11,14 @@ namespace Assets._Scripts.ObjectsScripts.UI.GamePanel
 
     public class GamePanelModel
     {
-        private WindowType _currentWindowType;
-        private int _indexWindow = 0;
+        //private WindowType _currentWindowType;
+        //private int _indexWindow = 0;
 
         public event Action<WindowType> OnWindowChange;
 
         public void SetWindow(WindowType windowType) 
         {
-            _currentWindowType = windowType;
+            //_currentWindowType = windowType;
             OnWindowChange?.Invoke(windowType);
         }
     }

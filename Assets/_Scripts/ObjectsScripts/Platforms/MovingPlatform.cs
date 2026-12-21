@@ -6,7 +6,7 @@ namespace Assets._Scripts.ObjectsScripts.Platforms
     class MovingPlatform : MonoBehaviour
     {
         [SerializeField] private float _moveDistance = 3f;
-        [SerializeField] private float _duration = 2f;
+        //[SerializeField] private float _duration = 2f;
         [SerializeField] private Axis _moveAxis = Axis.X;
 
 

@@ -1,6 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 namespace Assets._Scripts.Utilites.Loger
@@ -42,7 +40,7 @@ namespace Assets._Scripts.Utilites.Loger
 
         public void Log(string message, string category = "Info")
         {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if UNITY_EDITOR || DEBUG
             string color = GetColorForCategory(category);
             Debug.Log($"<color={color}>[{category}]</color> [<color=cyan>{_currentTag}</color>] {message}");
 #endif
@@ -50,28 +48,28 @@ namespace Assets._Scripts.Utilites.Loger
 
         public void LogWarning(string message, string category = "Warning")
         {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if UNITY_EDITOR || DEBUG
             Debug.LogWarning($"<color=yellow>[{category}]</color> [<color=cyan>{_currentTag}</color>] {message}");
 #endif
         }
 
         public void LogError(string message, string category = "Error")
         {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if UNITY_EDITOR || DEBUG
             Debug.LogError($"<color=red>[{category}]</color> [<color=cyan>{_currentTag}</color>] {message}");
 #endif
         }
 
         public void LogSuccess(string message, string category = "Success")
         {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if UNITY_EDITOR || DEBUG
             Debug.Log($"<color=green>[{category}]</color> [<color=cyan>{_currentTag}</color>] {message}");
 #endif
         }
 
         public void LogCustom(string message, string category, string color)
         {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if UNITY_EDITOR || DEBUG
             Debug.Log($"<color={color}>[{category}]</color> [<color=cyan>{_currentTag}</color>] {message}");
 #endif
         }

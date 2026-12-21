@@ -88,7 +88,7 @@ namespace Assets._Scripts.UI._1MenuWindow
             _levelViews ??= _levelsParent.GetComponentsInChildren<LevelUIView>(true);
 
         public event Action OnDestroyView;
-        public event Action OnLanguageButtonClick;
+        //public event Action OnLanguageButtonClick;
         public event Action<LevelConfig> OnLevelSelected;
         public event Action OnButtonDeletSaveClick;
         public event Action<double> OnAudioValueChanged;
@@ -185,6 +185,7 @@ namespace Assets._Scripts.UI._1MenuWindow
         private void SetupButtons()
         {
             var ids = new HashSet<string>(StringComparer.Ordinal);
+
             foreach (var view in LevelViews)
             {
                 if (view.Level == null || string.IsNullOrWhiteSpace(view.Level.LevelId) || !ids.Add(view.Level.LevelId))
@@ -250,11 +251,6 @@ namespace Assets._Scripts.UI._1MenuWindow
 
         public void SetLanguage(LanguageConfig languageConfig)
         {
-            foreach (var card in LevelViews)
-            {
-                card.SetRecordLabel(languageConfig.PersonalBest);
-            }
-
             SetButtonText(_settingsButton, languageConfig.ButtonSettingName);
             SetButtonText(_shopButton, languageConfig.ButtonShopName);
             SetButtonText(_achievementsButton, languageConfig.ButtonAchievmentsName);

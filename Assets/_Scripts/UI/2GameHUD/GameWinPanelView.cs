@@ -1,5 +1,4 @@
-﻿using TMPro;
-using Assets._Scripts.ObjectsScripts.UI.GamePanel;
+﻿using Assets._Scripts.ObjectsScripts.UI.GamePanel;
 using System;
 using UnityEngine;
 using UnityEngine.UI;
@@ -8,10 +7,6 @@ namespace Assets._Scripts.UI._2GameHUD
 {
     public class GameWinPanelView : MonoBehaviour, IPanel
     {
-        [SerializeField] private TextMeshProUGUI _resultTime;
-
-        [SerializeField] private TextMeshProUGUI _personalBest;
-
         [Header("Buttons")]
         [SerializeField] private Button _backToMenuButton;
         [SerializeField] private Button _reloudButton;
@@ -48,16 +43,6 @@ namespace Assets._Scripts.UI._2GameHUD
         {
             _backToMenuButton.onClick.RemoveListener(ClickBackToMenu);
             _reloudButton.onClick.RemoveListener(ClickBackToGame);
-        }
-
-        public void SetPersonalBest(string label, int centiseconds)
-        {
-            _personalBest.text = $"{label}  {LevelTimeText.PersonalBest(centiseconds)}";
-        }
-
-        public void SetTime(char[] buffer, int length)
-        {
-            _resultTime.SetCharArray(buffer, 0, length);
         }
 
         public void Show()

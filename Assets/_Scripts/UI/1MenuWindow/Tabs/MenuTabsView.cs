@@ -236,8 +236,6 @@ namespace Assets._Scripts.UI._1MenuWindow
 
             _settingsWindow.ResetConfirmed += DeletSave;
             _exitButton.onClick.AddListener(ClickExit);
-
-            //_lanuageButton.onClick.AddListener(LanguageButtonClick);
         }
 
         private void UnSetupButtons()

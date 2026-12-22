@@ -1,4 +1,6 @@
-﻿using Assets.Input;
+﻿using Assets._Scripts.GameControllers.Settings;
+using Assets._Scripts.ObjectsScripts.UI.GamePanel;
+using Assets.Input;
 using System;
 using Unity.Cinemachine;
 using UnityEngine;
@@ -20,7 +22,7 @@ namespace Assets._Scripts.ObjectsScripts.Camera
         public CinemachineCamera CameraCinemachine => _cameraCinemachine;
 
         [Inject]
-        public void Construct(MobileInput mobile)
+        public void Construct(MobileInput mobile, SettingsModel settings, GamePanelModel windows)
         {
             _mobile = mobile;
             _orbit = _cameraCinemachine.GetComponent<CinemachineOrbitalFollow>();
@@ -28,7 +30,13 @@ namespace Assets._Scripts.ObjectsScripts.Camera
 
             // The default Look action also matches touchscreen drags on the joystick.
             _axes.ReadControlValueOverride = (action, hint, context, read) =>
-                action.activeControl?.device is Touchscreen ? 0f : read(action, hint, context, null);
+            {
+                var device = action.activeControl?.device;
+                if (windows.Current != WindowType.InterfacePanel || device is Touchscreen) return 0f;
+                if (device is Mouse mouse && settings.HoldRightMouse && !mouse.rightButton.isPressed)
+                    return 0f;
+                return read(action, hint, context, null);
+            };
             _mobile.LookDelta += RotateBySwipe;
         }
 

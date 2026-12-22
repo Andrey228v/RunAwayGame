@@ -14,6 +14,15 @@ namespace Assets._Scripts.ObjectsScripts.Points.CheckPoint
         private readonly Dictionary<string, CheckPointView> _dictinaryView;
 
         public event Action<Vector3> CheckPointReached;
+        public event Action<int, int> ProgressChanged;
+
+        private void PublishProgress()
+        {
+            int reached = 0;
+            foreach (var model in _dictinaryModel.ObjectModelds.Values)
+                if (model.IsActivate) reached++;
+            ProgressChanged?.Invoke(reached, _dictinaryView.Count);
+        }
 
         public CheckPointsController(
             CheckPointDictinaryModel dictinaryModel,
@@ -65,6 +74,8 @@ namespace Assets._Scripts.ObjectsScripts.Points.CheckPoint
 
                 AddModel(data);
             }
+
+            PublishProgress();
         }
 
         public void AddModel(CheckPointData data)
@@ -97,6 +108,7 @@ namespace Assets._Scripts.ObjectsScripts.Points.CheckPoint
             if (_dictinaryView.TryGetValue(id, out var view))
             {
                 view.UpdateView(isActivated);
+                PublishProgress();
             }
         }
 

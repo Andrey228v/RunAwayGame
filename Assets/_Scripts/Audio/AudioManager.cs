@@ -41,6 +41,17 @@ namespace Assets._Scripts.Audio
             _audio.Music.Play();
         }
 
+        public void Dispose()
+        {
+            _settings.OnAudioValueChanged -= ApplyVolume;
+            _settings.OnMusicValueChanged -= ApplyVolume;
+            _settings.OnEffectsValueChanged -= ApplyVolume;
+            _settings.OnSoundStatusChanged -= ApplySoundStatus;
+
+            StopEffects();
+            if (_audio.Music != null) _audio.Music.Stop();
+        }
+
         public void PlayCoin() => PlayEffect(_audio.Coin, 0.75f);
 
         public void PlayCheckpoint() => PlayEffect(_audio.Checkpoint, 0.85f);
@@ -68,16 +79,7 @@ namespace Assets._Scripts.Audio
             if (_audio.Effects != null) _audio.Effects.Stop();
         }
 
-        public void Dispose()
-        {
-            _settings.OnAudioValueChanged -= ApplyVolume;
-            _settings.OnMusicValueChanged -= ApplyVolume;
-            _settings.OnEffectsValueChanged -= ApplyVolume;
-            _settings.OnSoundStatusChanged -= ApplySoundStatus;
 
-            StopEffects();
-            if (_audio.Music != null) _audio.Music.Stop();
-        }
 
         private void PlayEffect(AudioClip clip, float gain)
         {

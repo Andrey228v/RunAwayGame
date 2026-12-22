@@ -25,7 +25,6 @@ namespace Assets._Scripts.Installers
         {
             builder.RegisterEntryPoint<PlayerHUDEnteryPoint>();
             builder.Register<GamePanelController>(Lifetime.Singleton).AsSelf();
-            builder.Register<GamePanelModel>(Lifetime.Singleton);
 
             builder.RegisterFactory<GamePanelView>(container => () =>
             {

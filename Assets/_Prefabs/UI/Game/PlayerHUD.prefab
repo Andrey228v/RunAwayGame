@@ -157,7 +157,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &3951806022287446611
 RectTransform:
   m_ObjectHideFlags: 0
@@ -834,8 +834,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 90, y: -118}
-  m_SizeDelta: {x: 164, y: 58}
+  m_AnchoredPosition: {x: 0, y: -90}
+  m_SizeDelta: {x: 258, y: 68}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &8494014628940698826
 CanvasRenderer:
@@ -934,7 +934,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &2389073977414690457
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1127,7 +1127,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &6949093447418475692
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1842,11 +1842,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 80a3eba868a097e44b3405328cb194a1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.UI.GameInterfacePanel
-  _menuButton: {fileID: 0}
   _loadButton: {fileID: 4458979908825346190}
-  _soundButton: {fileID: 0}
-  _saveButton: {fileID: 0}
-  _coinsCounter: {fileID: 9211535493183857094}
 --- !u!1 &6907587222409632174
 GameObject:
   m_ObjectHideFlags: 0

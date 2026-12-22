@@ -1,23 +1,12 @@
-﻿using Assets._Scripts.UI._1MenuWindow;
-using Assets.Scripts.UI;
-using System;
-using TMPro;
+﻿using System;
 using UnityEngine;
 
 namespace Assets._Scripts.UI
 {
-    public class UnitInfoUIView : MonoBehaviour, IWalletView
+    public class UnitInfoUIView : MonoBehaviour
     {
-        [SerializeField] private TextMeshProUGUI _name;
-        [SerializeField] private TextMeshProUGUI _gobeletsCount;
 
         public event Action OnDestroyView;
-
-        public UnitInfoUIView(string name, int count)
-        {
-            _name.text = name;
-            _gobeletsCount.text = count.ToString();
-        }
 
         private void OnDestroy()
         {
@@ -31,16 +20,6 @@ namespace Assets._Scripts.UI
                 Quaternion targetRotation = Quaternion.LookRotation(direction);
                 transform.rotation = targetRotation;
             }
-        }
-
-        public void SetCoinsCountText(int actualCoin, int addCoin)
-        {
-            
-        }
-
-        public void SetGobeletsCountText(int actualGobelets, int addGobelets)
-        {
-            _gobeletsCount.text = actualGobelets.ToString();
         }
     }
 }

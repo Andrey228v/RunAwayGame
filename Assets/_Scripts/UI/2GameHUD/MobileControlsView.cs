@@ -4,6 +4,8 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using VContainer;
+using Screen = UnityEngine.Device.Screen;
+using Application = UnityEngine.Device.Application;
 
 namespace Assets._Scripts.UI._2GameHUD
 {
@@ -30,46 +32,31 @@ namespace Assets._Scripts.UI._2GameHUD
             _input = input;
         }
 
-        private void OnEnable()
-        {
-            InputSystem.onDeviceChange += OnDeviceChange;
-            RefreshVisibility();
-        }
-
-        private void OnDisable()
-        {
-            InputSystem.onDeviceChange -= OnDeviceChange;
-            Release();
-        }
-
-        private void OnDeviceChange(InputDevice device, InputDeviceChange change)
-        {
-            if (device is Touchscreen)
-            {
-                Release();
-                RefreshVisibility();
-            }
-        }
-
-        private void RefreshVisibility()
-        {
-            bool visible = Application.isMobilePlatform || Touchscreen.current != null;
-            _controls.gameObject.SetActive(visible);
-            if (visible) UpdateLayout();
-        }
+        private void OnDisable() => Release();
 
         private void Update()
         {
-            if (_controls.gameObject.activeSelf &&
-                (_screen.x != Screen.width || _screen.y != Screen.height || _safeArea != Screen.safeArea))
+            // Device callbacks can run before the simulator has installed its screen and platform.
+            bool visible = Touchscreen.current != null || Application.isMobilePlatform;
+            bool changed = _controls.gameObject.activeSelf != visible;
+            if (changed)
             {
                 Release();
+                _controls.gameObject.SetActive(visible);
+            }
+
+            if (!visible) return;
+            if (changed || _screen.x != Screen.width || _screen.y != Screen.height || _safeArea != Screen.safeArea)
+            {
+                if (!changed) Release();
                 UpdateLayout();
             }
         }
 
         private void UpdateLayout()
         {
+            if (Screen.width <= 0 || Screen.height <= 0 ||
+                Screen.safeArea.width <= 0 || Screen.safeArea.height <= 0) return;
             _screen = new Vector2(Screen.width, Screen.height);
             _safeArea = Screen.safeArea;
             _controls.anchorMin = _safeArea.min / _screen;
@@ -87,7 +74,8 @@ namespace Assets._Scripts.UI._2GameHUD
 
         public void OnPointerDown(PointerEventData data)
         {
-            if (data.button != PointerEventData.InputButton.Left || _input == null) return;
+            if (data.button != PointerEventData.InputButton.Left || _input == null ||
+                !_safeArea.Contains(data.position)) return;
 
             if (RectTransformUtility.RectangleContainsScreenPoint(_jump, data.position, data.pressEventCamera))
             {

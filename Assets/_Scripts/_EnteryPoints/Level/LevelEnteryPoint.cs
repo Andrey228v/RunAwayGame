@@ -1,4 +1,5 @@
-﻿using Assets._Scripts.GameControllers.Wallets;
+﻿using Assets._Scripts.ObjectsScripts.UI.GamePanel;
+using Assets._Scripts.GameControllers.Wallets;
 using Assets._Scripts.GameMVP;
 using Assets._Scripts.ObjectsScripts.Coins;
 using Assets._Scripts.ObjectsScripts.Points.CheckPoint;
@@ -19,6 +20,7 @@ namespace Assets._Scripts.EnteryPoints
         private readonly LevelConfig _levelConfig;
         private readonly FinishModel _finishModel;
         private readonly LastCheckPointController _lastCheckPointController;
+        private readonly GamePanelModel _windows;
         private readonly LevelLoopService _levelLoopService;
 
         public LevelEnteryPoint(LevelData levelData,
@@ -28,6 +30,7 @@ namespace Assets._Scripts.EnteryPoints
             LevelConfig levelConfig,
             FinishModel finishModel,
             LastCheckPointController lastCheckPointController,
+            GamePanelModel windows,
             LevelLoopService levelLoopService)
         {
             _checkPointsController = checkPointsController;
@@ -38,11 +41,13 @@ namespace Assets._Scripts.EnteryPoints
             _finishModel = finishModel;
             _lastCheckPointController = lastCheckPointController;
             _levelLoopService = levelLoopService;
+            _windows = windows;
         }
 
         public void Initialize()
         {
             _coinController.CoinCollected += OnCoinCollected;
+            _checkPointsController.ProgressChanged += _windows.SetProgress;
             _checkPointsController.CheckPointReached += OnCheckPointReached;
 
             _coinController.Initialization(_levelData, _levelConfig);
@@ -57,6 +62,7 @@ namespace Assets._Scripts.EnteryPoints
         {
             _finishModel.OnFinish -= FinishLevel;
             _coinController.CoinCollected -= OnCoinCollected;
+            _checkPointsController.ProgressChanged -= _windows.SetProgress;
             _checkPointsController.CheckPointReached -= OnCheckPointReached;
         }
 

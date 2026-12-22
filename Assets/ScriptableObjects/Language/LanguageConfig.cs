@@ -24,6 +24,18 @@ namespace Assets.ScriptableObjects.Language
         public string PersonalBest => _personalBest;
         public string NewPersonalBest => _newPersonalBest;
 
+        [Header("Settings window")]
+        public string LanguageLabel;
+        public string CameraLabel;
+        public string FreeCamera;
+        public string HoldCamera;
+        public string SoundOn;
+        public string SoundOff;
+        public string ResetQuestion;
+        public string ResetWarning;
+        public string Cancel;
+        public string ConfirmReset;
+
         [Header("Settings")]
         [SerializeField] private string _textAllAudioSetting;
         [SerializeField] private string _textMusicSetting;

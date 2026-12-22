@@ -60,6 +60,9 @@ namespace Assets._Scripts.GameControllers.Settings
             view.SetMusicValue(_model.VolumeMusic);
             view.SetEffectValue(_model.VolumeEffects);
             view.SetSoundStatus(_model.IsSoundOn);
+            view.SetCameraMode(_model.HoldRightMouse);
+            view.CameraModeChanged += _model.SetCameraMode;
+            _model.OnCameraChanged += view.SetCameraMode;
 
             _model.OnAudioValueChanged += view.SetAudioValue;
             _model.OnMusicValueChanged += view.SetMusicValue;
@@ -84,6 +87,8 @@ namespace Assets._Scripts.GameControllers.Settings
             view.OnEffectValueChanged -= _model.SetEffectsValue;
             view.OnSoundStatusChanged -= _model.SetSoundStatus;
 
+            view.CameraModeChanged -= _model.SetCameraMode;
+            _model.OnCameraChanged -= view.SetCameraMode;
             _views.Remove(view);
         }
 

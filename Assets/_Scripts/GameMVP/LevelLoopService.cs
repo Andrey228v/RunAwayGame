@@ -1,4 +1,5 @@
-﻿using Assets._Scripts.GameControllers;
+﻿using Assets.Scripts.SaveLoad;
+using Assets._Scripts.GameControllers;
 using Assets._Scripts.GameMVP.LevelLoop.Participants;
 using Assets.Scripts.SaveLoad.Data;
 using System;
@@ -10,6 +11,7 @@ namespace Assets._Scripts.GameMVP
         private readonly IGameLoopService _gameLoopService;
         private readonly ILevelParticipantOperations _operations;
         private readonly LevelData _levelData;
+        private readonly LevelConfig _config;
         private bool _finishSavePending;
 
         public bool IsNewPersonalBest { get; private set; }
@@ -20,11 +22,14 @@ namespace Assets._Scripts.GameMVP
         public LevelLoopService(
             IGameLoopService gameLoopService,
             ILevelParticipantOperations operations,
-            LevelData levelData)
+            LevelData levelData,
+            LevelConfig config)
         {
             _gameLoopService = gameLoopService;
             _operations = operations;
             _levelData = levelData;
+            _config = config;
+            _gameLoopService.ProfileResetting += ResetProfileLevel;
         }
 
         public void LoadLevel()
@@ -126,8 +131,26 @@ namespace Assets._Scripts.GameMVP
             }
         }
 
+        private void ResetProfileLevel(GameSaveData profile)
+        {
+            // Controllers hold this LevelData for the lifetime of the loaded scene.
+            ResetLevel(_config);
+            _levelData.CheckPoints.Clear();
+            _levelData.Coins.Clear();
+            _levelData.PlayerData = new PlayerData();
+            _levelData.CurrentProgress = _levelData.ProgressMax = 0;
+            _levelData.IsLevelStart = false;
+            _finishSavePending = false;
+            IsNewPersonalBest = false;
+            _operations.SaveAll(_levelData);
+            _operations.LoadAll(_levelData);
+            _operations.SaveAll(_levelData);
+            profile.LevelsData[_levelData.Id] = _levelData;
+        }
+
         public void Dispose()
         {
+            _gameLoopService.ProfileResetting -= ResetProfileLevel;
             State = LevelState.Disposing;
             LevelFinished = null;
         }

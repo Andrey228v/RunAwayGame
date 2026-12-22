@@ -12,18 +12,28 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2c60a224cda4d614e93d86392798df40, type: 3}
   m_Name: EngLanguage
   m_EditorClassIdentifier: Assembly-CSharp::Assets.ScriptableObjects.Language.LanguageConfig
-  _buttonAchievmentsName: Achievments
+  _buttonAchievmentsName: Achievements
   _buttonSoundName: Sound
   _buttonShopName: Shop
   _buttonSettingName: Settings
   _buttonExitName: Exit
-  _textGoldName: 'Gold:'
-  _textGobeletsName: 'Gobelets:'
+  _textGoldName: Gold
+  _textGobeletsName: Cups
   _personalBest: Best time
   _newPersonalBest: New best
-  _textAllAudioSetting: 'Audio:'
-  _textMusicSetting: 'Music:'
-  _textEffectSetting: 'Effects:'
-  _textFlipAudio: On/off audio
-  _textDeletSaveButton: DeletSave
-  _textBackButton: BackButton
+  LanguageLabel: Language
+  CameraLabel: Camera
+  FreeCamera: Free look
+  HoldCamera: Hold RMB
+  SoundOn: ON
+  SoundOff: OFF
+  ResetQuestion: Reset progress?
+  ResetWarning: Your progress and settings will be reset. This cannot be undone.
+  Cancel: Cancel
+  ConfirmReset: Reset
+  _textAllAudioSetting: Master
+  _textMusicSetting: Music
+  _textEffectSetting: Effects
+  _textFlipAudio: Sound
+  _textDeletSaveButton: Reset progress
+  _textBackButton: Back

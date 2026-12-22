@@ -69,7 +69,7 @@ namespace Assets._Scripts.Installers
 
             builder.Register<WalletController>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<AchievmentsController>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
-            builder.Register<ShopController>(Lifetime.Singleton);
+            builder.Register<ShopController>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<IGameLogger>(container => new UnityLogger("Game"), Lifetime.Singleton);
             builder.Register<GameLoopService>(Lifetime.Singleton).AsSelf().As<IGameLoopService>();
 
@@ -82,6 +82,7 @@ namespace Assets._Scripts.Installers
             builder.Register<SettingsModel>(Lifetime.Singleton);
 
             builder.Register<MenuController>(Lifetime.Singleton);
+            builder.Register<Assets._Scripts.ObjectsScripts.UI.GamePanel.GamePanelModel>(Lifetime.Singleton);
             builder.Register<MenuModel>(Lifetime.Singleton);
 
             builder.Register<LanguageManger>(Lifetime.Singleton).AsSelf();

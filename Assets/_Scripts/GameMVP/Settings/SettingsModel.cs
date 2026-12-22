@@ -16,6 +16,16 @@ namespace Assets._Scripts.GameControllers.Settings
         public event Action<double> OnEffectsValueChanged;
         public event Action<bool> OnSoundStatusChanged;
         public event Action OnChangedForSave;
+        public event Action<bool> OnCameraChanged;
+        public bool HoldRightMouse => _settingsData?.HoldRightMouse ?? false;
+
+        public void SetCameraMode(bool hold)
+        {
+            if (hold == HoldRightMouse) return;
+            _settingsData.HoldRightMouse = hold;
+            OnCameraChanged?.Invoke(hold);
+            RaiseChangedForSave();
+        }
 
         public bool IsSoundOn => _settingsData.IsSoundOn;
         public double VolumeAudio => _settingsData.VolumeAudio;
@@ -44,6 +54,7 @@ namespace Assets._Scripts.GameControllers.Settings
                 SetMusicValue(_settingsData.VolumeMusic);
                 SetEffectsValue(_settingsData.VolumeEffects);
                 OnSoundStatusChanged?.Invoke(_settingsData.IsSoundOn);
+                OnCameraChanged?.Invoke(HoldRightMouse);
             }
             finally
             {
@@ -106,6 +117,7 @@ namespace Assets._Scripts.GameControllers.Settings
                 SetMusicValue(0.5);
                 SetEffectsValue(0.5);
                 SetSoundStatus(true);
+                SetCameraMode(false);
             }
             finally 
             { 

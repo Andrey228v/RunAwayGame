@@ -25,6 +25,8 @@ namespace Assets._Scripts.UI._1MenuWindow
         public void SetMusicValue(double value);
         public void SetEffectValue(double value);
         public void SetSoundStatus(bool enabled);
+        public void SetCameraMode(bool hold);
+        public event Action<bool> CameraModeChanged;
 
         public event Action<double> OnAudioValueChanged;
         public event Action<double> OnMusicValueChanged;
@@ -41,8 +43,24 @@ namespace Assets._Scripts.UI._1MenuWindow
 
     public class MenuTabsView : MonoBehaviour, ILanguageFlip, ISettingsView, IWalletView
     {
+        [SerializeField] private SettingsWindow _settingsWindow;
+        public event Action<bool> CameraModeChanged
+        {
+            add => _settingsWindow.CameraModeChanged += value;
+            remove => _settingsWindow.CameraModeChanged -= value;
+        }
+
+        public void SetCameraMode(bool hold) => _settingsWindow.SetCamera(hold);
+
         [Header("Tabs")]
         [SerializeField] private List<GameObject> _panels;
+
+        [Header("Run HUD")]
+        [SerializeField] private Image _progressFill;
+        [SerializeField] private TextMeshProUGUI _progressCount;
+        [SerializeField] private Image _soundIcon;
+        [SerializeField] private Sprite _soundOn;
+        [SerializeField] private Sprite _soundOff;
 
         [Header("Text")]
         [SerializeField] private TextMeshProUGUI _goldsTextAmount;
@@ -81,7 +99,6 @@ namespace Assets._Scripts.UI._1MenuWindow
 
         private LevelUIView[] _levelViews;
         private GameObject _currentPanel;
-        private GameObject _previousPanel;
 
         public Transform AchievmentsParent => _achievmentsParent;
         public IReadOnlyList<LevelUIView> LevelViews =>
@@ -90,6 +107,7 @@ namespace Assets._Scripts.UI._1MenuWindow
         public event Action OnDestroyView;
         //public event Action OnLanguageButtonClick;
         public event Action<LevelConfig> OnLevelSelected;
+        public event Action<PageName> PageChanged;
         public event Action OnButtonDeletSaveClick;
         public event Action<double> OnAudioValueChanged;
         public event Action<double> OnMusicValueChanged;
@@ -97,10 +115,13 @@ namespace Assets._Scripts.UI._1MenuWindow
         public event Action<bool> OnSoundStatusChanged;
 
 
+        private MenuScreenLayout _layout;
+
+        private void LateUpdate() => _layout?.Refresh();
+
         private void OnEnable()
         {
             _currentPanel = _panels[0];
-            _previousPanel = null;
 
             _sliderAllAudio.onValueChanged.AddListener(UpdateAudioValue);
             _sliderMusic.onValueChanged.AddListener(UpdateMusicValue);
@@ -120,6 +141,9 @@ namespace Assets._Scripts.UI._1MenuWindow
 
         private void Start()
         {
+            _layout = new MenuScreenLayout(_panels, (RectTransform)_progressFill.transform.parent,
+                _backButtonAchievements);
+            _layout.Refresh();
             SetupButtons();
 
             //Закрыли все окна.
@@ -139,7 +163,7 @@ namespace Assets._Scripts.UI._1MenuWindow
 
         public void ShowPage(PageName pageName)
         {
-            _previousPanel = _currentPanel;
+            _currentPanel.SetActive(false);
 
             if (pageName == PageName.Menu)
             {
@@ -162,8 +186,9 @@ namespace Assets._Scripts.UI._1MenuWindow
                 throw new Exception(); // так ли ....
             }
 
-            _previousPanel.SetActive(false);
+
             _currentPanel.SetActive(true);
+            PageChanged?.Invoke(pageName);
         }
 
         private void SelectLevel(LevelConfig level)
@@ -171,11 +196,16 @@ namespace Assets._Scripts.UI._1MenuWindow
             OnLevelSelected?.Invoke(level);
         }
 
-        private void ClickBackButton()
+        private void ClickBackButton() => ShowPage(PageName.Menu);
+
+        public void SetMenuVisible(bool visible)
         {
-            _currentPanel.SetActive(false);
-            _currentPanel = _previousPanel;
-            _previousPanel.SetActive(true);
+            if (!visible)
+            {
+                _currentPanel.SetActive(false);
+                _currentPanel = _panels[0];
+            }
+            _currentPanel.SetActive(visible);
         }
 
         private void ShowSettings() => ShowPage(PageName.Settings);
@@ -204,7 +234,7 @@ namespace Assets._Scripts.UI._1MenuWindow
             _backButtonShop.onClick.AddListener(ClickBackButton);
             _backButtonAchievements.onClick.AddListener(ClickBackButton);
 
-            _deletSaveButton.onClick.AddListener(DeletSave);
+            _settingsWindow.ResetConfirmed += DeletSave;
             _exitButton.onClick.AddListener(ClickExit);
 
             //_lanuageButton.onClick.AddListener(LanguageButtonClick);
@@ -220,7 +250,7 @@ namespace Assets._Scripts.UI._1MenuWindow
             _backButtonShop.onClick.RemoveListener(ClickBackButton);
             _backButtonAchievements.onClick.RemoveListener(ClickBackButton);
 
-            _deletSaveButton.onClick.RemoveListener(DeletSave);
+            _settingsWindow.ResetConfirmed -= DeletSave;
             _exitButton.onClick.RemoveListener(ClickExit);
 
             foreach (var view in LevelViews)
@@ -265,15 +295,15 @@ namespace Assets._Scripts.UI._1MenuWindow
             _textAudioFlipToggle.text = languageConfig.TextFlipAudio;
 
             SetButtonText(_deletSaveButton, languageConfig.TextDeletSaveButton);
-            SetButtonText(_backButtonSetting, languageConfig.TextBackButton);
-            SetButtonText(_backButtonShop, languageConfig.TextBackButton);
+            _settingsWindow.Localize(languageConfig);
+
             SetButtonText(_backButtonAchievements, languageConfig.TextBackButton);
             SetButtonText(_exitButton, languageConfig.ButtonExitName);
         }
 
         private void SetButtonText(Button button, string text)
         {
-            TextMeshProUGUI buttonText = button.GetComponentInChildren<TextMeshProUGUI>();
+            TextMeshProUGUI buttonText = button.GetComponentInChildren<TextMeshProUGUI>(true);
 
             if (buttonText != null)
             {
@@ -286,8 +316,16 @@ namespace Assets._Scripts.UI._1MenuWindow
 
         }
 
+        public void SetProgress(int reached, int total)
+        {
+            _progressCount.text = $"{reached} / {total}";
+            _progressFill.fillAmount = total > 0 ? (float)reached / total : 0f;
+        }
+
         public void SetSoundStatus(bool enabled)
         {
+            _settingsWindow.SetSound(enabled);
+            _soundIcon.sprite = enabled ? _soundOn : _soundOff;
             _audioFlipToggle.SetIsOnWithoutNotify(enabled);
             _soundControllButton.image.color = enabled ? Color.white : Color.gray;
         }
@@ -327,16 +365,19 @@ namespace Assets._Scripts.UI._1MenuWindow
         public void SetAudioValue(double value)
         {
             _sliderAllAudio.SetValueWithoutNotify((float)value);
+            _settingsWindow.SetPercent(0, _sliderAllAudio.normalizedValue);
         }
 
         public void SetMusicValue(double value)
         {
             _sliderMusic.SetValueWithoutNotify((float)value);
+            _settingsWindow.SetPercent(1, _sliderMusic.normalizedValue);
         }
 
         public void SetEffectValue(double value)
         {
             _sliderEffect.SetValueWithoutNotify((float)value);
+            _settingsWindow.SetPercent(2, _sliderEffect.normalizedValue);
         }
 
     }

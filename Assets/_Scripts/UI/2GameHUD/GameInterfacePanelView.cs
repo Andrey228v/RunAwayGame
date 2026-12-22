@@ -2,7 +2,6 @@
 using Assets._Scripts.UI;
 using Assets._Scripts.Utilites.Loger;
 using System;
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using VContainer;
@@ -17,8 +16,6 @@ namespace Assets.Scripts.UI
         //[SerializeField] private Button _soundButton;
         //[SerializeField] private Button _saveButton;
 
-        [Header("Game data")]
-        [SerializeField] private TextMeshProUGUI _coinsCounter;
 
         private IGameLogger _gameLogger;
 
@@ -49,10 +46,6 @@ namespace Assets.Scripts.UI
             //    Debug.LogError($"{gameObject.name}: _soundButton is not set!", this);
             //}
 
-            //if (_coinsCounter == null)
-            //{
-            //    Debug.LogError($"{gameObject.name}: _coinsCounter is not set!", this);
-            //}
         }
 #endif
 
@@ -118,10 +111,5 @@ namespace Assets.Scripts.UI
         //{
         //    _soundButton.image.color = enabled ? Color.white : Color.gray;
         //}
-
-        public void SetCoinsCountText(int actualCoin, int addCoin)
-        {
-            _coinsCounter.text = actualCoin.ToString();
-        }
     }
 }

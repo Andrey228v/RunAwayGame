@@ -1,4 +1,6 @@
-﻿using Assets._Scripts.SaveLoad.Data.Interfaces.Game;
+﻿using Assets.Scripts.SaveLoad.Data;
+using System;
+using Assets._Scripts.SaveLoad.Data.Interfaces.Game;
 using Assets._Scripts.SaveLoad.Service;
 using System.Collections.Generic;
 
@@ -12,6 +14,8 @@ namespace Assets._Scripts.GameControllers
         private readonly IReadOnlyList<ISaveGame> _savers;
         private readonly IReadOnlyList<IDieRestartGame> _respawnHandlers;
         private readonly IReadOnlyList<IFinishGame> _finishHandlers;
+
+        public event Action<GameSaveData> ProfileResetting;
 
         private bool _isInitialized;
         private bool _isLoading;
@@ -89,6 +93,7 @@ namespace Assets._Scripts.GameControllers
         public void ResetProfile()
         {
             _storage.ResetSaveData();
+            ProfileResetting?.Invoke(_storage.GameSaveData);
             LoadProfile();
             SaveNow();
         }

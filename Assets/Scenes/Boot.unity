@@ -257,6 +257,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 498442794}
+  - component: {fileID: 498442795}
   m_Layer: 0
   m_Name: GameObject
   m_TagString: Untagged
@@ -279,6 +280,14 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!81 &498442795
+AudioListener:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 498442793}
+  m_Enabled: 1
 --- !u!1 &597751785
 GameObject:
   m_ObjectHideFlags: 0
@@ -418,7 +427,11 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 2989854989087127713, guid: dec3bc0198b10fa4c8dba6950e501aa7, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4424880616549208262, guid: dec3bc0198b10fa4c8dba6950e501aa7, type: 3}
+      propertyPath: m_Camera
+      value: 
       objectReference: {fileID: 0}
     - target: {fileID: 4617404813778135127, guid: dec3bc0198b10fa4c8dba6950e501aa7, type: 3}
       propertyPath: m_LocalPosition.x
@@ -462,7 +475,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4884070179884481798, guid: dec3bc0198b10fa4c8dba6950e501aa7, type: 3}
       propertyPath: m_AnchorMax.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7678587421448789320, guid: dec3bc0198b10fa4c8dba6950e501aa7, type: 3}
       propertyPath: m_Name
@@ -470,11 +483,12 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8565952404851384506, guid: dec3bc0198b10fa4c8dba6950e501aa7, type: 3}
       propertyPath: m_AnchorMax.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects:
     - {fileID: 7862403077806685717, guid: dec3bc0198b10fa4c8dba6950e501aa7, type: 3}
+    - {fileID: 2989854989087127713, guid: dec3bc0198b10fa4c8dba6950e501aa7, type: 3}
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: dec3bc0198b10fa4c8dba6950e501aa7, type: 3}

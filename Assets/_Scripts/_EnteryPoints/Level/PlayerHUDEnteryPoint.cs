@@ -1,5 +1,4 @@
 ﻿using Assets._Scripts.GameMVP;
-using Assets._Scripts.GameControllers.Wallets;
 using Assets._Scripts.ObjectsScripts.UI.GamePanel;
 using Assets.Scripts.UI;
 using System;
@@ -10,17 +9,14 @@ namespace Assets._Scripts.EnteryPoints
     public class PlayerHUDEnteryPoint : IInitializable, IDisposable
     {
         private Func<GamePanelView> _gamePanelFactory;
-        private WalletController _walletController;
         private GamePanelController _gamePanelController;
         private readonly LevelLoopService _levelLoopService;
         private GamePanelView _panel;
 
         public PlayerHUDEnteryPoint(Func<GamePanelView> gamePanelFactory,
             GamePanelController gamePanelController,
-            LevelLoopService levelLoopService,
-            WalletController walletController) 
+            LevelLoopService levelLoopService)
         {
-            _walletController = walletController;
             _gamePanelFactory = gamePanelFactory;
             _gamePanelController = gamePanelController;
             _levelLoopService = levelLoopService;
@@ -29,7 +25,6 @@ namespace Assets._Scripts.EnteryPoints
         public void Initialize()
         {
             _panel = _gamePanelFactory();
-            _walletController.AddView(_panel);
 
             _gamePanelController.AddGamePaneView(_panel);
             _levelLoopService.LevelFinished += _gamePanelController.ShowVictory;
@@ -49,9 +44,7 @@ namespace Assets._Scripts.EnteryPoints
                 return;
             }
 
-            _walletController.RemoveView(_panel);
             _panel.GameWinPanelView.OnButtonBackToGameClick -= StartNextAttempt;
-
         }
 
         private void StartNextAttempt(WindowType _)

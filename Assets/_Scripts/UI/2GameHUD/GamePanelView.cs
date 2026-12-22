@@ -1,6 +1,5 @@
 ﻿using Assets._Scripts.ObjectsScripts.UI.GamePanel;
 using Assets._Scripts.UI;
-using Assets._Scripts.UI._1MenuWindow;
 using Assets._Scripts.UI._2GameHUD;
 using System;
 using UnityEngine;
@@ -8,7 +7,7 @@ using UnityEngine;
 namespace Assets.Scripts.UI
 {
     //Игровой HUD
-    public class GamePanelView : MonoBehaviour, IWalletView 
+    public class GamePanelView : MonoBehaviour
     {
         [SerializeField] private GameInterfacePanelView _gameInterfacePanel;
         [SerializeField] private GameMenuPanelView _gameMenuPanel;
@@ -35,19 +34,15 @@ namespace Assets.Scripts.UI
             OnDestroyView?.Invoke();
         }
 
-        public void SetCoinsCountText(int actualCoin, int addCoin)
-        {
-            _gameInterfacePanel.SetCoinsCountText(actualCoin, addCoin);
-        }
-
-        public void SetGobeletsCountText(int actualGobelets, int addGobelets)
-        {
-
-        }
-
         public void ShowPanel(WindowType windowType) // под вопросом...
         {
             _currentPanel.Hide();
+
+            // The Menu scene owns the settings, shop and achievements pages.
+            if (windowType == WindowType.MenuPage)
+            {
+                return;
+            }
 
             if (windowType == WindowType.InterfacePanel)
             {

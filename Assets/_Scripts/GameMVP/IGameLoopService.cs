@@ -1,7 +1,10 @@
-﻿namespace Assets._Scripts.GameControllers
+﻿using Assets.Scripts.SaveLoad.Data;
+using System;
+namespace Assets._Scripts.GameControllers
 {
     public interface IGameLoopService
     {
+        event Action<GameSaveData> ProfileResetting;
         void InitializeProfile();
         void LoadProfile();
 

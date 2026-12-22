@@ -27,6 +27,7 @@ namespace Assets._Scripts.ObjectsScripts.UI.GamePanel
             _view = view;
             //_view.GameInterfacePanelView.SetSoundStatus(_settings.IsSoundOn);
             _model.OnWindowChange += _view.ShowPanel;
+            _view.ShowPanel(_model.Current);
             //_view.GameInterfacePanelView.OnTransitFromGameToMenu += _model.SetWindow;
             //_view.GameInterfacePanelView.OnChangeStatusSoundButtonClick += _settings.ToggleSound;
             //_settings.OnSoundStatusChanged += _view.GameInterfacePanelView.SetSoundStatus;

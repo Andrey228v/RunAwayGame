@@ -12,18 +12,28 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2c60a224cda4d614e93d86392798df40, type: 3}
   m_Name: TurkeyConfig
   m_EditorClassIdentifier: Assembly-CSharp::Assets.ScriptableObjects.Language.LanguageConfig
-  _buttonAchievmentsName: 
-  _buttonSoundName: 
-  _buttonShopName: 
-  _buttonSettingName: 
-  _buttonExitName: 
-  _textGoldName: 
-  _textGobeletsName: 
+  _buttonAchievmentsName: "Ba\u015Far\u0131lar"
+  _buttonSoundName: Ses
+  _buttonShopName: "Ma\u011Faza"
+  _buttonSettingName: Ayarlar
+  _buttonExitName: "\xC7\u0131k\u0131\u015F"
+  _textGoldName: "Alt\u0131n"
+  _textGobeletsName: Kupalar
   _personalBest: "En iyi s\xFCre"
   _newPersonalBest: Yeni rekor
-  _textAllAudioSetting:
-  _textMusicSetting:
-  _textEffectSetting:
-  _textFlipAudio:
-  _textDeletSaveButton:
-  _textBackButton:
+  LanguageLabel: Dil
+  CameraLabel: Kamera
+  FreeCamera: Serbest
+  HoldCamera: "Sa\u011F tu\u015Fu tut"
+  SoundOn: "A\xC7IK"
+  SoundOff: KAPALI
+  ResetQuestion: "\u0130lerleme s\u0131f\u0131rlans\u0131n m\u0131?"
+  ResetWarning: "\u0130lerleme ve ayarlar s\u0131f\u0131rlanacak. Bu i\u015Flem geri al\u0131namaz."
+  Cancel: "\u0130ptal"
+  ConfirmReset: "S\u0131f\u0131rla"
+  _textAllAudioSetting: Genel ses
+  _textMusicSetting: "M\xFCzik"
+  _textEffectSetting: Efektler
+  _textFlipAudio: Ses
+  _textDeletSaveButton: "\u0130lerlemeyi s\u0131f\u0131rla"
+  _textBackButton: Geri

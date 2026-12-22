@@ -1,0 +1,112 @@
+using Assets.ScriptableObjects.Language;
+using System;
+using TMPro;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+namespace Assets._Scripts.UI._1MenuWindow
+{
+    public sealed class SettingsWindow : MonoBehaviour
+    {
+        [SerializeField] private RectTransform _frame;
+        [SerializeField] private CanvasGroup _content;
+        [SerializeField] private TMP_Text _title, _state, _language, _camera, _warning, _question;
+        [SerializeField] private TMP_Text[] _percents;
+        [SerializeField] private Image _switch;
+        [SerializeField] private RectTransform _knob;
+        [SerializeField] private Sprite _on, _off, _selected, _idle;
+        [SerializeField] private Button _free, _hold, _reset, _cancel, _confirm, _close;
+        [SerializeField] private GameObject _confirmation;
+        [SerializeField] private Language.LanguageViewMenu _languages;
+
+        private LanguageConfig _strings;
+        private bool _soundOn;
+        private bool? _mobile;
+        public event Action<bool> CameraModeChanged;
+        public event Action ResetConfirmed;
+
+        private void Awake()
+        {
+            _free.onClick.AddListener(() => CameraModeChanged?.Invoke(false));
+            _hold.onClick.AddListener(() => CameraModeChanged?.Invoke(true));
+            _reset.onClick.AddListener(() => Confirm(true));
+            _cancel.onClick.AddListener(() => Confirm(false));
+            _confirm.onClick.AddListener(() =>
+            {
+                Confirm(false);
+                ResetConfirmed?.Invoke();
+            });
+        }
+
+        private void OnEnable() => Adapt();
+
+        private void Adapt()
+        {
+            bool mobile = Touchscreen.current != null || UnityEngine.Device.Application.isMobilePlatform;
+            if (_mobile == mobile) return;
+            _mobile = mobile;
+            _hold.transform.parent.gameObject.SetActive(!mobile);
+            _frame.sizeDelta = new Vector2(1040, mobile ? 874 : 996);
+            ((RectTransform)_reset.transform).anchoredPosition = new Vector2(0, mobile ? -814 : -936);
+        }
+
+        private void OnDisable()
+        {
+            Confirm(false);
+            _languages.CloseList();
+        }
+
+        private void Update()
+        {
+            Adapt();
+            if (Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
+            if (_confirmation.activeSelf) Confirm(false);
+            else if (!_languages.CloseList()) _close.onClick.Invoke();
+        }
+
+        private void Confirm(bool visible)
+        {
+            _confirmation.SetActive(visible);
+            _content.interactable = !visible;
+            _content.blocksRaycasts = !visible;
+            if (visible) _cancel.Select();
+        }
+
+        private static void Caption(Button button, string text) =>
+            button.GetComponentInChildren<TMP_Text>(true).text = text;
+
+        public void Localize(LanguageConfig language)
+        {
+            _strings = language;
+            _title.text = language.ButtonSettingName;
+            _language.text = language.LanguageLabel;
+            _camera.text = language.CameraLabel;
+            _question.text = language.ResetQuestion;
+            _warning.text = language.ResetWarning;
+            Caption(_free, language.FreeCamera);
+            Caption(_hold, language.HoldCamera);
+            Caption(_cancel, language.Cancel);
+            Caption(_confirm, language.ConfirmReset);
+            SetSound(_soundOn);
+        }
+
+        public void SetCamera(bool hold)
+        {
+            _free.image.sprite = hold ? _idle : _selected;
+            _hold.image.sprite = hold ? _selected : _idle;
+        }
+
+        public void SetSound(bool enabled)
+        {
+            _soundOn = enabled;
+            _switch.sprite = enabled ? _on : _off;
+            _knob.anchoredPosition = new Vector2(enabled ? 94 : -94, 0);
+            _state.rectTransform.anchoredPosition = new Vector2(enabled ? -40 : 40, 1);
+            if (_strings != null) _state.text = enabled ? _strings.SoundOn : _strings.SoundOff;
+        }
+
+        public void SetPercent(int index, float value) =>
+            _percents[index].text = Mathf.RoundToInt(value * 100) + "%";
+    }
+}

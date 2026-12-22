@@ -1,4 +1,7 @@
-﻿using Assets._Scripts.GameControllers;
+﻿using Assets._Scripts.GameControllers.GameShop;
+using Assets._Scripts.GameControllers.GameShop.Views;
+using Assets._Scripts.ObjectsScripts.UI.GamePanel;
+using Assets._Scripts.GameControllers;
 using Assets._Scripts.GameControllers.Achievments;
 using Assets._Scripts.GameControllers.Settings;
 using Assets._Scripts.GameControllers.Wallets;
@@ -18,7 +21,11 @@ namespace Assets._Scripts.EnteryPoints
         private IGameLogger _gameLogger;
         private LanguageController _languageController;
         private LanguageViewMenu _viewLanguageMenu;
+        private readonly GamePanelModel _windows;
         private MenuTabsView _menuTabsView;
+        private readonly ShopTabs _shopView;
+        private readonly ShopController _shop;
+        private readonly LanguageModel _language;
         private readonly LanguageManger _languageManger;
         private SettingsController _settingsController;
         private IGameLoopService _gameLoopController;
@@ -29,6 +36,9 @@ namespace Assets._Scripts.EnteryPoints
             WalletController walletController,
             LanguageController languageController,
             MenuTabsView menuTabsView,
+            ShopController shop,
+            LanguageModel language,
+            GamePanelModel windows,
             LanguageViewMenu viewLanguageMenu,
             LanguageManger languageManger,
             SettingsController settingsController,
@@ -40,6 +50,10 @@ namespace Assets._Scripts.EnteryPoints
             _languageController = languageController;
             _viewLanguageMenu = viewLanguageMenu;
             _menuTabsView = menuTabsView;
+            _shopView = menuTabsView.GetComponentInChildren<ShopTabs>(true);
+            _shop = shop;
+            _language = language;
+            _windows = windows;
             _languageManger = languageManger;
             _settingsController = settingsController;
             _gameLoopController = gameLoopController;
@@ -48,13 +62,17 @@ namespace Assets._Scripts.EnteryPoints
         public void Initialize()
         {
             _walletController.AddView(_menuTabsView);
+            _shopView.Bind(_shop, _walletController, _language);
 
             _achievmentsController.AddMenuView(_menuTabsView.AchievmentsParent);
             _languageManger.AddLangageFlip(_menuTabsView);
             _languageController.AddView(_viewLanguageMenu);
             _settingsController.AddView(_menuTabsView);
 
-
+            _windows.ProgressChanged += _menuTabsView.SetProgress;
+            _menuTabsView.SetProgress(_windows.Reached, _windows.Total);
+            _windows.OnWindowChange += OnWindowChanged;
+            _menuTabsView.PageChanged += OnPageChanged;
             _menuTabsView.OnButtonDeletSaveClick += ResetSaveData;
         }
 
@@ -63,13 +81,32 @@ namespace Assets._Scripts.EnteryPoints
             _gameLogger.Log("MenuEnteryPoint OnDestroy", "Warning");
             _achievmentsController.RemoveMenuView();
 
-
+            _windows.ProgressChanged -= _menuTabsView.SetProgress;
+            _windows.OnWindowChange -= OnWindowChanged;
+            _menuTabsView.PageChanged -= OnPageChanged;
             _menuTabsView.OnButtonDeletSaveClick -= ResetSaveData;
 
+            _shopView.Unbind();
             _walletController.RemoveView(_menuTabsView);
             _languageManger.RemoveLanguageFlip(_menuTabsView);
             _languageController.RemoveView(_viewLanguageMenu);
             _settingsController.RemoveView(_menuTabsView);
+        }
+
+        private void OnPageChanged(PageName page)
+        {
+            if (_windows.Current == WindowType.WinPanel)
+            {
+                _menuTabsView.SetMenuVisible(false);
+                return;
+            }
+
+            _windows.SetWindow(page == PageName.Menu ? WindowType.InterfacePanel : WindowType.MenuPage);
+        }
+
+        private void OnWindowChanged(WindowType window)
+        {
+            _menuTabsView.SetMenuVisible(window == WindowType.InterfacePanel || window == WindowType.MenuPage);
         }
 
         private void ResetSaveData()

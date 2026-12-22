@@ -12,6 +12,7 @@ namespace Assets._Scripts.SaveLoad.Data
         public double VolumeMusic;
         public double VolumeEffects;
         public bool IsSoundOn;
+        public bool HoldRightMouse;
 
         public SettingsData(int idLanguage = 0, double volumeAudion = 0.5, 
             double volumeMusic = 0.5, double volumeEffects = 0.5, bool isSoundOn = true)

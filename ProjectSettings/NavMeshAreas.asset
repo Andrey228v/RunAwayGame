@@ -73,12 +73,12 @@ NavMeshProjectSettings:
   m_Settings:
   - serializedVersion: 3
     agentTypeID: 0
-    agentRadius: 0.43
-    agentHeight: 2
+    agentRadius: 1.07
+    agentHeight: 2.04
     agentSlope: 47
-    agentClimb: 1.8
-    ledgeDropHeight: 0.54
-    maxJumpAcrossDistance: 5
+    agentClimb: 1.2
+    ledgeDropHeight: 1.74
+    maxJumpAcrossDistance: 8.54
     minRegionArea: 2
     manualCellSize: 0
     cellSize: 0.16666667

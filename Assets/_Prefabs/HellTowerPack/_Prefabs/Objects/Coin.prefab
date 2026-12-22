@@ -68,7 +68,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 01c3304e923fdc041a5e6f9827fa7550, type: 2}
+  - {fileID: 2100000, guid: 7e241bfee7983ee45b5a5adb482e31ea, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -125,3 +125,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1202c944735e83241804b1f19fa7d18d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Assets._Scripts.ObjectsScripts.Coins.CoinView
+  _id: 

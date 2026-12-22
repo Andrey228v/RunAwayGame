@@ -44,7 +44,7 @@ namespace Assets._Scripts.Installers
             builder.Register<LevelData>(resolver =>
                 resolver.Resolve<LevelsController>().GetOrCreateLevelData(_levelConfig), Lifetime.Singleton);
 
-            builder.RegisterEntryPoint<BillboardManager>().AsSelf();
+            //builder.RegisterEntryPoint<BillboardManager>().AsSelf();
             builder.Register<MobileInput>(Lifetime.Singleton);
             builder.Register<LevelLoopService>(Lifetime.Singleton);
             builder.Register<LevelParticipantRegistry>(Lifetime.Singleton)

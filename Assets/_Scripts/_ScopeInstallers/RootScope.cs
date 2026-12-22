@@ -30,19 +30,12 @@ namespace Assets._Scripts.Installers
         [SerializeField] private AudioSetup _audio;
         [SerializeField] private List<LanguageConfig> _languages;
         [SerializeField] private SceneGroupHandle _sceneGroupHandle;
-        //[SerializeField] private LoadScreenView _loadScreenView;
-        [SerializeField] private UnitInfoUIView _unitInfoUIPrefab;
         [SerializeField] private Character _characterPrefab; // префаб Unit, тут надо префаб делать пустой без Player и Bot. Потом переделать.
         [SerializeField] private NavMeshCharacter _navMeshCharacterPrefab;
 
 #if UNITY_EDITOR
         private void OnValidate()
         {
-            if (_unitInfoUIPrefab == null)
-            {
-                Debug.LogError($"{_unitInfoUIPrefab.name}: _unitInfoUIPrefab is not set!", this);
-            }
-
             if (_characterPrefab == null)
             {
                 Debug.LogError($"{_characterPrefab.name}: _character is not set!", this);
@@ -56,7 +49,6 @@ namespace Assets._Scripts.Installers
             builder.RegisterEntryPoint<AudioManager>(Lifetime.Singleton).AsSelf();
             builder.RegisterInstance(_languages);
             builder.RegisterInstance(_sceneGroupHandle);
-            //builder.RegisterInstance(_loadScreenView);
             builder.RegisterEntryPoint<RootEntryPoint>().AsSelf();
             builder.Register<EasySaveSystem>(Lifetime.Singleton);
             builder.Register<LoadManager>(Lifetime.Singleton);
@@ -86,11 +78,6 @@ namespace Assets._Scripts.Installers
             builder.Register<MenuModel>(Lifetime.Singleton);
 
             builder.Register<LanguageManger>(Lifetime.Singleton).AsSelf();
-
-            builder.RegisterFactory<UnitInfoUIView>(container => () =>
-            {
-                return container.Instantiate(_unitInfoUIPrefab);
-            }, Lifetime.Transient);
 
             builder.RegisterFactory<Character>(container => () =>
             {

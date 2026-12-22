@@ -7,19 +7,19 @@ namespace Assets._Scripts.ObjectsScripts.Player
     public sealed class PlayerInstance : IDisposable
     {
         private readonly CameraView _camera;
-        private readonly IDisposable _billboard;
         private bool _disposed;
 
         public PlayerController Controller { get; }
         public PlayerMB View { get; }
 
-        internal PlayerInstance(PlayerController controller, PlayerMB view, CameraView camera,
-            IDisposable billboard)
+        internal PlayerInstance(PlayerController controller, 
+            PlayerMB view, 
+            CameraView camera
+            )
         {
             Controller = controller;
             View = view;
             _camera = camera;
-            _billboard = billboard;
         }
 
         public void Dispose()
@@ -30,7 +30,7 @@ namespace Assets._Scripts.ObjectsScripts.Player
             }
 
             _disposed = true;
-            _billboard.Dispose();
+
             if (_camera != null && _camera.CameraCinemachine != null && View != null
                 && _camera.CameraCinemachine.Follow == View.transform)
             {

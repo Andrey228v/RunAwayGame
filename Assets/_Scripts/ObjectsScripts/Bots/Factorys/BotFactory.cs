@@ -1,37 +1,38 @@
-﻿using Assets._Scripts.ObjectsScripts.Bots.BotStateMachine;
 using Assets._Scripts.ObjectsScripts.Points;
 using Assets.Scripts.Points;
 using ECM2;
 using System;
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace Assets._Scripts.ObjectsScripts.Bots.Factorys
 {
-    public class BotFactory
+    public sealed class BotFactory
     {
-        private readonly BotStateMachineFactory _botStateMachineFactory;
-        private readonly Func<Vector3, NavMeshCharacter> _characterFactory;
-        private readonly GamePoints _gamePoints;
+        private readonly BotStateMachineFactory _states;
+        private readonly Func<Vector3, NavMeshCharacter> _spawn;
+        private readonly GamePoints _points;
+        private readonly NavMeshAgent _prefabAgent;
+        private List<Vector3> _route;
 
-        public BotFactory(BotStateMachineFactory botStateMachineFactory, 
-            Func<Vector3, NavMeshCharacter> characterFactory, GamePoints gamePoints)
+        public BotFactory(BotStateMachineFactory states, Func<Vector3, NavMeshCharacter> spawn,
+            GamePoints points, NavMeshCharacter prefab)
         {
-            _botStateMachineFactory = botStateMachineFactory;
-            _characterFactory = characterFactory;
-            _gamePoints = gamePoints;
+            _states = states;
+            _spawn = spawn;
+            _points = points;
+            _prefabAgent = prefab.GetComponent<NavMeshAgent>();
         }
 
-        public Bot CreateBot()
-        {
-            RoadPointAIController roadPointAIController = new RoadPointAIController();
-            roadPointAIController.SetRoadPointAIController(_gamePoints);
-            Vector3 startPosition = roadPointAIController.GetRandomPosition();
-            roadPointAIController.AddPointCounter();
-            Vector3 destination = roadPointAIController.GetCurrentPoint();
+        public IReadOnlyList<Vector3> Route =>
+            _route ??= RoadPointAIController.Build(_points.BotsRoad, _prefabAgent);
 
-            var agent = _characterFactory(startPosition);
-            var botAISM = _botStateMachineFactory.Create(agent, roadPointAIController);
-            return new Bot(agent, botAISM, roadPointAIController, startPosition, destination);
+        public Bot CreateBot(int marker)
+        {
+            var progress = new RoadPointAIController(Route, marker);
+            var agent = _spawn(progress.SafePoint);
+            return new Bot(agent, _states.Create(agent), progress);
         }
     }
 }

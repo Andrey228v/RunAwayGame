@@ -1,97 +1,74 @@
-﻿using Assets.Scripts.Points;
-using System;
+using Assets._Scripts.ObjectsScripts.DiePlatform;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace Assets._Scripts.ObjectsScripts.Points
 {
-	public class RoadPointAIController : IDisposable
-	{
-        private List<Transform> _gamePointList;
-        private int _indexPoint = 0;
-        private int _count;
+    // One static level route, with independent progress for each bot.
+    public sealed class RoadPointAIController
+    {
+        private readonly IReadOnlyList<Vector3> _points;
+        private int _indexPoint;
 
-        public event Action OnBotFinish;
+        public Vector3 SafePoint => _points[_indexPoint - 1];
+        public Vector3 Target => _points[_indexPoint];
 
-        public void Dispose()
+        public int Marker => _indexPoint - 1;
+
+        public void SetMarker(int marker) => _indexPoint = marker + 1;
+
+        public RoadPointAIController(IReadOnlyList<Vector3> points, int marker)
         {
-            _gamePointList.Clear();
+            _points = points;
+            SetMarker(marker);
         }
 
-        public void AddPointCounter()
+        public bool Advance()
         {
-            if(_indexPoint < _gamePointList.Count - 1)
-            {
-                _indexPoint++;
-            }
-            else
-            {
-                Restart();
-                OnBotFinish?.Invoke();
-            }
+            if (_indexPoint == _points.Count - 1) return false;
+            _indexPoint++;
+            return true;
         }
 
-        public Vector3 GetCurrentPoint()
-        {
-            Vector3 position = Vector3.zero;
+        public void Restart() => _indexPoint = 1;
 
-            if(_gamePointList.Count != 0 || _gamePointList != null)
+        public static List<Vector3> Build(Transform parent, NavMeshAgent agent)
+        {
+            var route = new List<Vector3>();
+            if (!parent || !agent) return route;
+
+            var filter = new NavMeshQueryFilter
             {
-                if (_gamePointList[_indexPoint] != null) 
+                agentTypeID = agent.agentTypeID,
+                areaMask = agent.areaMask
+            };
+            var path = new NavMeshPath();
+            foreach (Transform marker in parent)
+            {
+                // Some markers float six units above their platform. Never snap to a distant neighbour.
+                if (!NavMesh.SamplePosition(marker.position, out var hit, 8f, filter)) continue;
+                var offset = hit.position - marker.position;
+                if (offset.x * offset.x + offset.z * offset.z > 4f) continue;
+                if (IsHazard(hit.position)) continue;
+                if (route.Count > 0)
                 {
-                    position = _gamePointList[_indexPoint].transform.position;
+                    var previous = route[route.Count - 1];
+                    if ((hit.position - previous).sqrMagnitude < 0.25f) continue;
+                    if (!NavMesh.CalculatePath(previous, hit.position, filter, path)
+                        || path.status != NavMeshPathStatus.PathComplete) continue;
                 }
-                else
-                {
-                    position = Vector3.zero;
-                }
+                route.Add(hit.position);
             }
-
-            return position;
+            return route;
         }
 
-        public Vector3 GetRandomPosition()
+        private static bool IsHazard(Vector3 point)
         {
-            int indexRandom = UnityEngine.Random.Range(0, _count - 1);
-            _indexPoint = indexRandom;
-
-            return _gamePointList[indexRandom].transform.position;
-        }
-
-        public void SetRoadPointAIController(GamePoints points)
-		{
-            Transform parent;
-
-            if (points != null)
-                parent = points.BotsRoad;
-            else
-                throw new ArgumentNullException(nameof(points), "CheckPoint parent cannot be null");
-
-            _gamePointList = TransformToList(parent);
-            _count = _gamePointList.Count;
-        }
-
-        private List<Transform> TransformToList(Transform parent)
-		{
-            if (parent == null)
-                throw new ArgumentNullException(nameof(parent), "parent cannot be null");
-
-
-            List<Transform> Points = new List<Transform>();
-
-            for (int i = 0; i < parent.childCount; i++)
-            {
-                Transform point = parent.GetChild(i).GetComponent<Transform>();
-                Points.Add(point);
-            }
-
-            return Points;
-        }
-
-        public void Restart()
-        {
-
-            _indexPoint = 0;
+            foreach (var collider in Physics.OverlapSphere(point + Vector3.up * 0.4f, 1f,
+                         Physics.AllLayers, QueryTriggerInteraction.Collide))
+                if (collider.isTrigger && collider.GetComponentInParent<DiePlatformMB>()) return true;
+            return false;
         }
     }
 }

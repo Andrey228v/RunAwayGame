@@ -1,4 +1,4 @@
-﻿using Assets._Scripts.ObjectsScripts.Bots;
+using Assets._Scripts.ObjectsScripts.Bots;
 using Cysharp.Threading.Tasks;
 using System.Threading;
 using VContainer.Unity;
@@ -7,7 +7,7 @@ namespace Assets._Scripts.EnteryPoints.Level
 {
     public sealed class BotAIEnteryPoint : IAsyncStartable
     {
-        private const int BotCount = 5;
+        private const int BotCount = 12;
         private const int SpawnIntervalMs = 1000;
         private readonly BotsController _bots;
 

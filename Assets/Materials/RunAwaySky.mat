@@ -8,11 +8,10 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: RunAwaySky
-  m_Shader: {fileID: 106, guid: 0000000000000000f000000000000000, type: 0}
+  m_Shader: {fileID: 4800000, guid: 4c61eb41d4bb56e458c97acabe2e2bc3, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords:
-  - _SUNDISK_SIMPLE
+  m_ValidKeywords: []
   m_InvalidKeywords: []
   m_LightmapFlags: 5
   m_EnableInstancingVariants: 0
@@ -33,6 +32,8 @@ Material:
     - _SunSizeConvergence: 5
     m_Colors:
     - _GroundColor: {r: 0.624, g: 0.779, b: 0.856, a: 1}
+    - _Horizon: {r: 0.692, g: 0.838, b: 0.894, a: 1}
     - _SkyTint: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+    - _Zenith: {r: 0.26, g: 0.68, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

@@ -1,4 +1,4 @@
-﻿using Assets._Scripts.SaveLoad.Data;
+using Assets._Scripts.SaveLoad.Data;
 using Assets.Scripts.SaveLoad.Data;
 using System;
 
@@ -113,9 +113,9 @@ namespace Assets._Scripts.GameControllers.Settings
 
             try
             {
-                SetAudioValue(0.5);
-                SetMusicValue(0.5);
-                SetEffectsValue(0.5);
+                SetAudioValue(SettingsData.DefaultVolume);
+                SetMusicValue(SettingsData.DefaultVolume);
+                SetEffectsValue(SettingsData.DefaultVolume);
                 SetSoundStatus(true);
                 SetCameraMode(false);
             }

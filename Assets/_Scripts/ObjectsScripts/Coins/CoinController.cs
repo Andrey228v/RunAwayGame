@@ -1,4 +1,4 @@
-﻿using Assets._Scripts.SaveLoad.Data;
+using Assets._Scripts.SaveLoad.Data;
 using Assets._Scripts.SaveLoad.Data.Interfaces;
 using Assets._Scripts.Utilites.Loger;
 using Assets.Scripts.SaveLoad.Data;
@@ -85,7 +85,8 @@ namespace Assets._Scripts.ObjectsScripts.Coins
         {
             if (_dictinaryModel.ObjectModelds.TryGetValue(id, out var model))
             {
-                model.SetActivateStatus(status);
+                if (!status || model.IsActivate) return;
+                model.SetActivateStatus(true);
                 model.Take();
             }
             else

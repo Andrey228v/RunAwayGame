@@ -1,4 +1,4 @@
-﻿using Assets._Scripts.SaveLoad.Data;
+using Assets._Scripts.SaveLoad.Data;
 using Assets._Scripts.Utilites.Loger;
 using Assets.Scripts.SaveLoad;
 using Assets.Scripts.SaveLoad.Data;
@@ -52,7 +52,7 @@ namespace Assets._Scripts.SaveLoad.Service
                 new Dictionary<string, LevelData>(),
                 new Dictionary<string, AchievmentData>(),
                 new ShopData(),
-                new WalletData(67, 322),
+                new WalletData(),
                 new SettingsData(),
                 DateTime.Now)
                         { };

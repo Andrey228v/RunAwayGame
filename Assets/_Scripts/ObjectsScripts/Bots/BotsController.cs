@@ -84,12 +84,12 @@ namespace Assets._Scripts.ObjectsScripts.Bots
 
             float progress = PlayerDistance(player);
             if (progress < 0) return;
-            // The tagged Main Camera belongs to the menu. Use the player's actual view.
+            // Use the final camera pose after Cinemachine resolves obstacles.
             if (!_camera)
             {
                 var view = UnityEngine.Object.FindAnyObjectByType<CameraView>();
-                if (view && view.CameraCinemachine)
-                    _camera = view.CameraCinemachine.GetComponent<UnityEngine.Camera>();
+                if (view)
+                    _camera = view.GetComponent<UnityEngine.Camera>();
             }
             if (!_camera || !_camera.isActiveAndEnabled) return;
             // Cinemachine follows a checkpoint reset on the next camera update.

@@ -176,7 +176,6 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
                 bool worn = _shop.Equipped(item.Category) == item.Id;
                 bool owned = _shop.Owns(item);
                 bool enough = _coins >= item.Price;
-                bool removable = item.Category != Category.Character;
                 card.Preview.sprite = _art[index];
                 card.Name.text = item.Name(Lang);
                 card.Coin.gameObject.SetActive(!owned);
@@ -185,9 +184,9 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
                 card.Status.text = !owned ? item.Price.ToString() : worn
                     ? T("Надето", "Equipped", "Kuşanıldı") : T("В коллекции", "Owned", "Sende");
                 card.Status.color = owned ? new Color32(206,255,255,255) : new Color32(255,230,92,255);
-                card.Action.interactable = owned ? !worn || removable : enough;
+                card.Action.interactable = owned || enough;
                 card.Action.image.sprite = !card.Action.interactable ? _disabled : owned ? _equip : _buy;
-                card.Caption.text = worn ? removable ? T("Снять","Remove","Çıkar") : T("Выбрано","Selected","Seçili")
+                card.Caption.text = worn ? T("Снять","Remove","Çıkar")
                     : owned ? T("Надеть","Equip","Kuşan") : enough ? T("Купить","Buy","Satın al")
                     : T("Не хватает","Need","Eksik") + " " + (item.Price - _coins);
             }

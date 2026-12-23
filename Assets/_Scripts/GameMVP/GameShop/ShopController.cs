@@ -33,15 +33,15 @@ namespace Assets._Scripts.GameControllers.GameShop
     {
         public static readonly IReadOnlyList<ShopItem> Items = Array.AsReadOnly(new[]
         {
-            new ShopItem("classic", Category.Character, 0, "Бегун", "Runner", "Koşucu"),
-            new ShopItem("pulse", Category.Character, 25, "Импульс", "Pulse", "Nabız"),
-            new ShopItem("royal", Category.Character, 120, "Король", "King", "Kral"),
-            new ShopItem("frost", Category.Wings, 0, "Иней", "Frost", "Kırağı"),
-            new ShopItem("nova", Category.Wings, 35, "Сверхновая", "Supernova", "Süpernova"),
-            new ShopItem("blaze", Category.Wings, 160, "Феникс", "Phoenix", "Anka"),
-            new ShopItem("stream", Category.Trail, 0, "Лазурь", "Azure", "Mavi"),
-            new ShopItem("orbit", Category.Trail, 15, "Орбита", "Orbit", "Yörünge"),
-            new ShopItem("flare", Category.Trail, 100, "Комета", "Comet", "Kuyruklu Yıldız")
+            new ShopItem("street", Category.Character, 15, "Стритраннер", "Street Runner", "Sokak Koşucusu"),
+            new ShopItem("pulse", Category.Character, 25, "Ниндзя тени", "Shadow Ninja", "Gölge Ninja"),
+            new ShopItem("royal", Category.Character, 120, "Золотой король", "Golden King", "Altın Kral"),
+            new ShopItem("frost", Category.Wings, 0, "Кибер", "Cyber", "Siber"),
+            new ShopItem("nova", Category.Wings, 35, "Пустота", "Void", "Boşluk"),
+            new ShopItem("blaze", Category.Wings, 160, "Серафим", "Seraph", "Seraf"),
+            new ShopItem("stream", Category.Trail, 0, "Молния", "Lightning", "Şimşek"),
+            new ShopItem("orbit", Category.Trail, 15, "Глитч", "Glitch", "Glitch"),
+            new ShopItem("flare", Category.Trail, 100, "Радуга", "Rainbow", "Gökkuşağı")
         });
 
         private readonly WalletController _wallet;
@@ -116,8 +116,8 @@ namespace Assets._Scripts.GameControllers.GameShop
         {
             if (!IsListed(item) || !Owns(item)) return;
             bool equipped = Equipped(item.Category) == item.Id;
-            if (equipped && item.Category == Category.Character) return;
-            Apply(item.Category, equipped ? "" : item.Id);
+            string fallback = item.Category == Category.Character ? "classic" : "";
+            Apply(item.Category, equipped ? fallback : item.Id);
         }
 
         private void Apply(Category slot, string id)

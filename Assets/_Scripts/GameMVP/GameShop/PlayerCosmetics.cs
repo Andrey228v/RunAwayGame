@@ -8,15 +8,24 @@ namespace Assets._Scripts.GameControllers.GameShop
     {
         private readonly ShopController _shop;
         private readonly Transform[] _anchors;
+        private readonly SkinnedMeshRenderer _body;
+        private readonly Transform[] _skeleton;
+        private readonly Mesh _originalMesh;
+        private readonly Material[] _originalMaterials;
+        private readonly Bounds _originalBounds;
         private readonly GameObject[] _objects = new GameObject[3];
         private readonly string[] _ids = new string[3];
 
         public PlayerCosmetics(ShopController shop, Transform player)
         {
             _shop = shop;
-            var bones = player.GetComponentInChildren<SkinnedMeshRenderer>().bones;
-            _anchors = new[] { Array.Find(bones, b => b.name == "mixamorig:Head"),
-                Array.Find(bones, b => b.name == "mixamorig:Spine2"), player };
+            _body = player.GetComponentInChildren<SkinnedMeshRenderer>();
+            _originalMesh = _body.sharedMesh;
+            _originalMaterials = _body.sharedMaterials;
+            _originalBounds = _body.localBounds;
+            _skeleton = _body.bones;
+            _anchors = new[] { Array.Find(_skeleton, b => b.name == "mixamorig:Head"),
+                Array.Find(_skeleton, b => b.name == "mixamorig:Spine2"), player };
             _shop.Changed += Refresh;
             Refresh();
         }
@@ -27,10 +36,32 @@ namespace Assets._Scripts.GameControllers.GameShop
             {
                 var id = _shop.Equipped((Category)i);
                 if (_ids[i] == id) continue;
-                if (_objects[i]) UnityEngine.Object.Destroy(_objects[i]);
+                Remove(_objects[i]);
                 _ids[i] = id;
-                if (string.IsNullOrEmpty(id) || id == "classic") continue;
-                var prefab = Resources.Load<GameObject>("RunShop/" + id);
+                GameObject prefab;
+                if ((Category)i == Category.Character)
+                {
+                    if (string.IsNullOrEmpty(id) || id == "classic")
+                    {
+                        RestoreBody();
+                        continue;
+                    }
+                    var skin = Resources.Load<PlayerSkin>("RunShop/Skins/" + id);
+                    if (!skin || !skin.TryApply(_body, _skeleton))
+                    {
+                        RestoreBody();
+                        Debug.LogWarning($"Missing or incompatible player skin {id}.");
+                        continue;
+                    }
+                    prefab = skin.Headgear;
+                    if (!prefab) continue;
+                }
+                else
+                {
+                    if (string.IsNullOrEmpty(id)) continue;
+                    prefab = Resources.Load<GameObject>("RunShop/" + id);
+                }
+
                 if (!prefab || !_anchors[i])
                 {
                     Debug.LogWarning($"Cannot attach shop item {id}.");
@@ -40,11 +71,28 @@ namespace Assets._Scripts.GameControllers.GameShop
             }
         }
 
+        private void RestoreBody()
+        {
+            if (!_body) return;
+            _body.sharedMesh = _originalMesh;
+            _body.bones = _skeleton;
+            _body.sharedMaterials = _originalMaterials;
+            _body.localBounds = _originalBounds;
+        }
+
+        private static void Remove(GameObject instance)
+        {
+            if (!instance) return;
+            instance.SetActive(false);
+            UnityEngine.Object.Destroy(instance);
+        }
+
         public void Dispose()
         {
             _shop.Changed -= Refresh;
             foreach (var instance in _objects)
-                if (instance) UnityEngine.Object.Destroy(instance);
+                Remove(instance);
+            RestoreBody();
         }
     }
 }

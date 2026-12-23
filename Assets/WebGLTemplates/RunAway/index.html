@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<title>RunAway</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body,canvas{margin:0;width:100%;height:100%;display:block;overflow:hidden;touch-action:none;overscroll-behavior:none;background:#d3ecfa}
+#loading{position:absolute;inset:0;display:grid;place-content:center;background:linear-gradient(#83cdfc,#e8faff);text-align:center;color:#fff;font:900 clamp(32px,8vw,82px) system-ui;text-shadow:0 4px #16355f;-webkit-text-stroke:2px #16355f;pointer-events:none}
+progress{margin:24px auto;width:100%;height:18px;accent-color:#ffc52c}
+</style>
+</head>
+<body>
+<canvas id="game" tabindex="0"></canvas>
+<div id="loading">RunAway<progress value="0" max="1"></progress></div>
+<script>
+const local = ["localhost","127.0.0.1","[::1]"].includes(location.hostname);
+const canvas = document.querySelector("canvas");
+const loader = document.querySelector("#loading");
+function fail(e) { console.error(e); loader.style.fontSize="20px"; loader.textContent="Не удалось загрузить игру"; }
+const platform = local ? Promise.resolve(null) : new Promise((resolve,reject)=>{
+  const sdk=document.createElement("script");
+  sdk.src="/sdk.js";
+  sdk.onload=()=>resolve(YaGames.init());
+  sdk.onerror=reject;
+  document.head.appendChild(sdk);
+}).catch(e=>{ console.error("SDK",e); return null; });
+window.addEventListener("runaway-ready",async()=>{
+  loader.remove();
+  canvas.focus();
+  const ysdk=await platform;
+  if(ysdk) ysdk.features.LoadingAPI.ready();
+},{once:true});
+document.addEventListener("contextmenu",e=>e.preventDefault());
+document.addEventListener("dragstart",e=>e.preventDefault());
+</script>
+<script src="Build/{{{ LOADER_FILENAME }}}"></script>
+<script>
+createUnityInstance(canvas,{
+  dataUrl:"Build/{{{ DATA_FILENAME }}}",
+  frameworkUrl:"Build/{{{ FRAMEWORK_FILENAME }}}",
+  codeUrl:"Build/{{{ CODE_FILENAME }}}",
+  streamingAssetsUrl:"StreamingAssets",
+  companyName:"{{{ COMPANY_NAME }}}",productName:"{{{ PRODUCT_NAME }}}",productVersion:"{{{ PRODUCT_VERSION }}}",
+  devicePixelRatio:Math.min(window.devicePixelRatio || 1,1.5)
+},p=>loader.querySelector("progress").value=p).catch(fail);
+</script>
+</body>
+</html>

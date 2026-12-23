@@ -37710,6 +37710,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Bot
       objectReference: {fileID: 0}
+    - target: {fileID: 1657607636285203191, guid: 188fc72e82fa0654eb54f5b91c3ce86f, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 8177566740720461653, guid: 188fc72e82fa0654eb54f5b91c3ce86f, type: 3}
       propertyPath: m_LocalPosition.x
       value: 34.51

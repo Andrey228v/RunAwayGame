@@ -2,8 +2,8 @@ Shader "RunAway/Daylight"
 {
     Properties
     {
-        _Horizon ("Horizon", Color) = (.692,.838,.894,1)
-        _Zenith ("Zenith", Color) = (.26,.68,1,1)
+        _Horizon ("Horizon", Color) = (.827,.925,.98,1)
+        _Zenith ("Zenith", Color) = (.49,.795,1,1)
     }
     SubShader
     {
@@ -28,9 +28,9 @@ Shader "RunAway/Daylight"
             {
                 float3 d = normalize(i.dir);
                 half3 sky = lerp(_Horizon.rgb, _Zenith.rgb, smoothstep(0,.84,d.y));
-                sky += half3(.13,.135,.14) * smoothstep(0,.55,-d.y);
+                sky += half3(.095,.075,.04) * smoothstep(0,.55,-d.y);
                 half sun = saturate(dot(d,normalize(float3(.45,.45,.72))));
-                sky += half3(1,.87,.61) * (pow(sun,24)*.29 + smoothstep(.994,.995,sun));
+                sky += half3(1,.87,.61) * (smoothstep(.85,1.0,sun)*.23 + smoothstep(.994,.995,sun));
                 return half4(sky,1);
             }
             ENDHLSL

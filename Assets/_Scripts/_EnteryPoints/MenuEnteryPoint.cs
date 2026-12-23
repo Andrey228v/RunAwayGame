@@ -1,4 +1,5 @@
-﻿using Assets._Scripts.GameControllers.GameShop;
+using Assets._Scripts.UI._1MenuWindow.Achievements;
+using Assets._Scripts.GameControllers.GameShop;
 using Assets._Scripts.GameControllers.GameShop.Views;
 using Assets._Scripts.ObjectsScripts.UI.GamePanel;
 using Assets._Scripts.GameControllers;
@@ -23,6 +24,7 @@ namespace Assets._Scripts.EnteryPoints
         private LanguageViewMenu _viewLanguageMenu;
         private readonly GamePanelModel _windows;
         private MenuTabsView _menuTabsView;
+        private readonly RewardBoard _rewards;
         private readonly ShopTabs _shopView;
         private readonly ShopController _shop;
         private readonly LanguageModel _language;
@@ -50,6 +52,7 @@ namespace Assets._Scripts.EnteryPoints
             _languageController = languageController;
             _viewLanguageMenu = viewLanguageMenu;
             _menuTabsView = menuTabsView;
+            _rewards = menuTabsView.AchievmentsParent.GetComponent<RewardBoard>();
             _shopView = menuTabsView.GetComponentInChildren<ShopTabs>(true);
             _shop = shop;
             _language = language;
@@ -64,7 +67,7 @@ namespace Assets._Scripts.EnteryPoints
             _walletController.AddView(_menuTabsView);
             _shopView.Bind(_shop, _walletController, _language);
 
-            _achievmentsController.AddMenuView(_menuTabsView.AchievmentsParent);
+            _rewards.Bind(_achievmentsController, _language);
             _languageManger.AddLangageFlip(_menuTabsView);
             _languageController.AddView(_viewLanguageMenu);
             _settingsController.AddView(_menuTabsView);
@@ -79,7 +82,7 @@ namespace Assets._Scripts.EnteryPoints
         public void Dispose()
         {
             _gameLogger.Log("MenuEnteryPoint OnDestroy", "Warning");
-            _achievmentsController.RemoveMenuView();
+            _rewards.Unbind();
 
             _windows.ProgressChanged -= _menuTabsView.SetProgress;
             _windows.OnWindowChange -= OnWindowChanged;

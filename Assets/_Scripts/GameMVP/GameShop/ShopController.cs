@@ -1,3 +1,4 @@
+using Assets._Scripts.GameControllers.Achievments;
 using Assets._Scripts.GameControllers.Wallets;
 using Assets._Scripts.SaveLoad.Data;
 using Assets._Scripts.SaveLoad.Data.Interfaces.Game;
@@ -46,10 +47,12 @@ namespace Assets._Scripts.GameControllers.GameShop
         private readonly WalletController _wallet;
         private readonly GameSaveLoadService _storage;
         private ShopData _data;
+        private readonly AchievmentsController _goals;
         public event Action Changed;
 
-        public ShopController(WalletController wallet, GameSaveLoadService storage)
+        public ShopController(WalletController wallet, GameSaveLoadService storage, AchievmentsController goals)
         {
+            _goals = goals;
             _wallet = wallet;
             _storage = storage;
         }
@@ -97,6 +100,7 @@ namespace Assets._Scripts.GameControllers.GameShop
         {
             if (!IsListed(item) || Owns(item) || !_wallet.SpendCoins(item.Price)) return false;
             _data.Owned.Add(item.Id);
+            _goals.RecordPurchases(_data.Owned.Count);
             Apply(item.Category, item.Id);
             return true;
         }

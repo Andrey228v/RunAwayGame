@@ -1,4 +1,6 @@
-﻿using Assets._Scripts.GameControllers.Wallets;
+using Assets._Scripts.ObjectsScripts.Points.CheckPoint;
+using System.Linq;
+using Assets._Scripts.GameControllers.Wallets;
 using Assets._Scripts.SaveLoad.Data.Interfaces;
 using Assets.Scripts.SaveLoad.Data;
 using System;
@@ -10,6 +12,8 @@ namespace Assets._Scripts.GameMVP.Achievments
     {
         private const string COINS_EARNED_ID = "ACh_6";
 
+        private readonly CheckPointsController _points;
+        private readonly CheckPointDictinaryModel _flags;
         private readonly LevelConfig _config;
         private readonly AchievmentDictinaryModel _achievements;
         private readonly WalletController _wallet;
@@ -17,8 +21,10 @@ namespace Assets._Scripts.GameMVP.Achievments
         public LevelAchievementTracker(
             LevelConfig config,
             AchievmentDictinaryModel achievements,
-            WalletController wallet)
+            WalletController wallet, CheckPointsController points, CheckPointDictinaryModel flags)
         {
+            _points = points;
+            _flags = flags;
             _config = config;
             _achievements = achievements;
             _wallet = wallet;
@@ -27,17 +33,32 @@ namespace Assets._Scripts.GameMVP.Achievments
         public void PostInitialize()
         {
             Advance(_config.StartAchievementId, 1);
+            _points.ProgressChanged += OnProgress;
+            OnProgress(_flags.ObjectModelds.Values.Count(p => p.IsActivate), _flags.ObjectModelds.Count);
             _wallet.OnAddCoin += OnCoinsEarned;
         }
 
         public void Finish(LevelData levelData)
         {
             Advance(_config.FinishAchievementId, 1);
+            Advance("triple", 1);
+            Advance("champion", 1);
         }
 
         public void Dispose()
         {
+            _points.ProgressChanged -= OnProgress;
             _wallet.OnAddCoin -= OnCoinsEarned;
+        }
+
+        private void OnProgress(int reached, int total)
+        {
+            if (reached <= 0) return;
+            // A profile reset can start a fresh run without recreating the level scope.
+            Advance(_config.StartAchievementId, 1);
+            Advance("first_flag", 1);
+            if (_achievements.TryGetModel("sprint", out var sprint))
+                Advance("sprint", reached - sprint.Data.CurrentValue);
         }
 
         private void OnCoinsEarned(int amount)

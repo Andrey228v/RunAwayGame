@@ -1,4 +1,5 @@
-﻿using Assets._Scripts.ObjectsScripts.Player;
+﻿using Assets._Scripts.ObjectsScripts.Bots;
+using Assets._Scripts.ObjectsScripts.Player;
 using DG.Tweening;
 using UnityEngine;
 
@@ -45,7 +46,7 @@ namespace Assets._Scripts.ObjectsScripts.Platforms
 
         private void OnTriggerEnter(Collider other)
         {
-            if (isActivated == false && other.TryGetComponent<PlayerMB>(out _))
+            if (isActivated == false && (other.TryGetComponent<PlayerMB>(out _) || other.TryGetComponent<BotMB>(out _)))
             {
                 Debug.Log("STEP STAIR");
 

@@ -1,4 +1,4 @@
-﻿using Assets._Scripts.GameMVP.Language;
+using Assets._Scripts.GameMVP.Language;
 using Assets._Scripts.GameMVP.Levels;
 using Assets._Scripts.UI._1MenuWindow.Language;
 using Assets.ScriptableObjects.Language;
@@ -141,8 +141,7 @@ namespace Assets._Scripts.UI._1MenuWindow
 
         private void Start()
         {
-            _layout = new MenuScreenLayout(_panels, (RectTransform)_progressFill.transform.parent,
-                _backButtonAchievements);
+            _layout = new MenuScreenLayout(_panels, (RectTransform)_progressFill.transform.parent);
             _layout.Refresh();
             SetupButtons();
 
@@ -295,7 +294,6 @@ namespace Assets._Scripts.UI._1MenuWindow
             SetButtonText(_deletSaveButton, languageConfig.TextDeletSaveButton);
             _settingsWindow.Localize(languageConfig);
 
-            SetButtonText(_backButtonAchievements, languageConfig.TextBackButton);
             SetButtonText(_exitButton, languageConfig.ButtonExitName);
         }
 

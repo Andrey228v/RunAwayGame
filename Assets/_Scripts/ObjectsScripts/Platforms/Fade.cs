@@ -1,120 +1,123 @@
-﻿using Assets._Scripts.ObjectsScripts.Bots;
+using Assets._Scripts.ObjectsScripts.Bots;
 using Assets._Scripts.ObjectsScripts.Player;
 using DG.Tweening;
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Assets._Scripts.ObjectsScripts.Platforms
 {
     public class Fade : MonoBehaviour
     {
         [Header("Настройки")]
-        public float timeBeforeFade = 1.0f;   // Пауза после активации
-        public float fadeDuration = 2.0f;     // Время растворения
-        public float respawnDelay = 3.0f;     // Через сколько вернётся
-        public bool resetOnRespawn = true;    // Сбрасывать активацию после возврата
+        public float timeBeforeFade = 1.0f;
+        public float fadeDuration = 2.0f;
+        public float respawnDelay = 3.0f;
+        public bool resetOnRespawn = true;
 
-        private Renderer stepRenderer;
-        private Collider stepCollider;
-        private Material stepMaterial;
-        private Color originalColor;
-
-        private bool isActivated = false; // Защита от повторного запуска
-        private Sequence currentSequence;
-
-        private float originalSurface;
-        private Color originalBaseColor;
-        private int originalSrcBlend, originalDstBlend, originalZWrite, originalRenderQueue;
-
-        void Start()
+        // Shared only by steps using the same URP Lit source. Never modify the source asset.
+        private sealed class FadeMaterial
         {
-            stepRenderer = GetComponent<Renderer>();
-            stepCollider = GetComponent<Collider>();
+            public readonly Material Transparent;
+            public readonly MaterialPropertyBlock Block = new MaterialPropertyBlock();
+            public int Users;
 
-            if (stepRenderer != null)
+            public FadeMaterial(Material source)
             {
-                stepMaterial = stepRenderer.material;
-                originalColor = stepMaterial.color;
-
-                originalSurface = stepMaterial.GetFloat("_Surface");
-                originalBaseColor = stepMaterial.GetColor("_BaseColor");
-                originalSrcBlend = stepMaterial.GetInt("_SrcBlend");
-                originalDstBlend = stepMaterial.GetInt("_DstBlend");
-                originalZWrite = stepMaterial.GetInt("_ZWrite");
-                originalRenderQueue = stepMaterial.renderQueue;
+                Transparent = new Material(source) { name = source.name + " (Fade)" };
+                Transparent.SetFloat("_Surface", 1f);
+                Transparent.SetFloat("_Blend", 0f);
+                Transparent.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+                Transparent.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
+                Transparent.SetInt("_ZWrite", 0);
+                Transparent.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                Transparent.renderQueue = (int)RenderQueue.Transparent;
             }
+        }
+
+        private static readonly Dictionary<Material, FadeMaterial> Materials = new();
+        private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+        private Renderer _renderer;
+        private Collider _surface;
+        private Material _original;
+        private FadeMaterial _fade;
+        private Color _color;
+        private bool _activated;
+        private Tween _timer;
+
+        private void Awake()
+        {
+            _renderer = GetComponent<Renderer>();
+            _surface = GetComponent<Collider>();
         }
 
         private void OnTriggerEnter(Collider other)
         {
-            if (isActivated == false && (other.TryGetComponent<PlayerMB>(out _) || other.TryGetComponent<BotMB>(out _)))
+            if (_activated || !isActiveAndEnabled ||
+                (!other.TryGetComponent<PlayerMB>(out _) && !other.TryGetComponent<BotMB>(out _)))
+                return;
+
+            _activated = true;
+            _timer = DOVirtual.DelayedCall(timeBeforeFade, BeginFade, false);
+        }
+
+        private void BeginFade()
+        {
+            if (_fade == null)
             {
-                Debug.Log("STEP STAIR");
-
-                isActivated = true;
-                StartFadeSequence();
-
-                // Включаем прозрачность
-                stepMaterial.SetFloat("_Surface", 1); // 1 = Transparent
-                stepMaterial.SetFloat("_Blend", 0);   // Alpha blending
-                stepMaterial.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                stepMaterial.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-                stepMaterial.SetInt("_ZWrite", 0);
-                stepMaterial.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-                stepMaterial.renderQueue = 3000;
+                _original = _renderer.sharedMaterial;
+                if (!Materials.TryGetValue(_original, out _fade))
+                {
+                    _fade = new FadeMaterial(_original);
+                    Materials.Add(_original, _fade);
+                }
+                _fade.Users++;
             }
+
+            _color = _original.GetColor(BaseColor);
+            _renderer.sharedMaterial = _fade.Transparent;
+            _timer = DOVirtual.Float(_color.a, 0f, fadeDuration, SetAlpha)
+                .SetEase(Ease.OutQuad).OnComplete(Hide);
         }
 
-        void StartFadeSequence()
+        private void SetAlpha(float alpha)
         {
-            currentSequence?.Kill();
+            _color.a = alpha;
+            // Unity copies the block. Only slot zero fades on multi-material platforms.
+            _fade.Block.SetColor(BaseColor, _color);
+            _renderer.SetPropertyBlock(_fade.Block, 0);
+        }
 
-            currentSequence = DOTween.Sequence();
+        private void Hide()
+        {
+            _surface.enabled = false;
+            _renderer.enabled = false;
+            _renderer.SetPropertyBlock(null, 0);
+            _renderer.sharedMaterial = _original;
+            _timer = DOVirtual.DelayedCall(respawnDelay, RespawnStep, true);
+        }
 
-            // 1. Пауза после активации
-            currentSequence.AppendInterval(timeBeforeFade);
+        private void RespawnStep()
+        {
+            _timer = null;
+            _renderer.enabled = true;
+            _surface.enabled = true;
+            if (resetOnRespawn) _activated = false;
+        }
 
-            // 2. Плавное исчезновение
-            currentSequence.Append(stepMaterial.DOFade(0f, fadeDuration));
-
-            // 3. Отключаем коллайдер и рендер — ступенька «пропала»
-            currentSequence.OnComplete(() =>
+        private void OnDestroy()
+        {
+            _timer?.Kill();
+            if (_fade == null) return;
+            if (_renderer && _renderer.sharedMaterial == _fade.Transparent)
             {
-                stepCollider.enabled = false;
-                stepRenderer.enabled = false;
-
-                // 4. Возврат через respawnDelay
-                DOVirtual.DelayedCall(respawnDelay, RespawnStep);
-            });
-        }
-
-        void RespawnStep()
-        {
-            stepMaterial.color = originalColor;
-            stepRenderer.enabled = true;
-            stepCollider.enabled = true;
-
-            if (resetOnRespawn)
-                isActivated = false; // Снова можно активировать
-
-            RestoreMaterialOpaque(stepMaterial);
-        }
-
-        private void RestoreMaterialOpaque(Material mat)
-        {
-            mat.SetFloat("_Surface", originalSurface);
-            mat.SetColor("_BaseColor", originalBaseColor);
-            mat.SetInt("_SrcBlend", originalSrcBlend);
-            mat.SetInt("_DstBlend", originalDstBlend);
-            mat.SetInt("_ZWrite", originalZWrite);
-            mat.renderQueue = originalRenderQueue;
-
-            // Ключевые слова тоже нужно вернуть в исходное состояние
-            if (originalSurface < 0.5f) // если изначально был Opaque
+                _renderer.SetPropertyBlock(null, 0);
+                _renderer.sharedMaterial = _original;
+            }
+            if (--_fade.Users == 0)
             {
-                mat.DisableKeyword("_SURFACE_TYPE_TRANSPARENT");
-                mat.DisableKeyword("_ALPHATEST_ON");
-                mat.DisableKeyword("_ALPHABLEND_ON");
-                mat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+                Materials.Remove(_original);
+                Destroy(_fade.Transparent);
             }
         }
     }

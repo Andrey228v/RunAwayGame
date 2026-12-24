@@ -146,7 +146,7 @@ namespace Assets._Scripts.GameControllers.Settings
                 SetEffectsValue(SettingsData.DefaultVolume);
                 SetSoundStatus(true);
                 SetCameraMode(false);
-                SetDisplay(100, GraphicsMode.Low);
+                SetDisplay(100, GraphicsMode.High);
             }
             finally 
             { 

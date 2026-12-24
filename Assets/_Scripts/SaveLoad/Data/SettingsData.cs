@@ -17,8 +17,8 @@ namespace Assets._Scripts.SaveLoad.Data
         public const bool DefaultHoldRightMouse = true;
         public bool HoldRightMouse = DefaultHoldRightMouse;
         public int MousePercent = 100;
-        public bool HighGraphics; // Legacy no-fog setting maps to Medium.
-        public bool ExtendedView;
+        public bool HighGraphics = true; // Legacy no-fog setting maps to Medium.
+        public bool ExtendedView = true;
 
         public SettingsData(int idLanguage = 0, double volumeAudion = DefaultVolume,
             double volumeMusic = DefaultVolume, double volumeEffects = DefaultVolume, bool isSoundOn = true)

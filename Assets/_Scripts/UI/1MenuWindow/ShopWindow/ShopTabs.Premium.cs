@@ -1,0 +1,222 @@
+using System;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Assets._Scripts.GameControllers.GameShop.Views
+{
+    public sealed partial class ShopTabs
+    {
+        private static readonly Color32 Gold = new(255, 190, 43, 255);
+        private static readonly Color32 Violet = new(140, 80, 222, 255);
+        private static readonly Color32 Plum = new(48, 19, 84, 255);
+        private static readonly Color32 Night = new(20, 13, 49, 255);
+        private static readonly Color32[] Accents = { new(36, 228, 255, 255), Gold, new(223, 101, 255, 255) };
+        private static readonly string[] Names = { "Neon Dash", "Solar Knight", "Cosmic Rift" };
+        // Preview only. Live prices and ownership will come from the platform catalogue.
+        private static readonly int[] PreviewPrices = { 19, 49, 99 };
+        private RectTransform _premium, _popup, _premiumEntry, _goldEntry;
+        private TMP_Text _premiumName, _goldName;
+        private Texture2D _artwork;
+        private int _builtLanguage;
+
+        private static RectTransform Box(Transform parent, string name, float x, float y, float w, float h)
+        {
+            var rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
+            rect.SetParent(parent, false);
+            Place(rect, x, y, w, h);
+            return rect;
+        }
+
+        private static RectTransform Plate(Transform parent, string name, float x, float y, float w, float h,
+            Color32 high, Color32 low, Color32 rim, Action click = null, float radius = 30)
+        {
+            var rect = Box(parent, name, x, y, w, h);
+            var plate = rect.gameObject.AddComponent<ShopPlate>();
+            plate.Style(high, low, rim, radius);
+            plate.raycastTarget = click != null;
+            if (click != null)
+            {
+                var button = rect.gameObject.AddComponent<Button>();
+                button.targetGraphic = plate;
+                button.onClick.AddListener(() => click());
+            }
+            return rect;
+        }
+
+        private TMP_Text Label(RectTransform parent, string value, float x, float y, float w, float h, float size)
+        {
+            var label = Instantiate(_title, parent, false);
+            label.name = "Label";
+            var rect = label.rectTransform;
+            rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one * .5f;
+            Place(rect, x, y, w, h);
+            label.raycastTarget = false;
+            label.margin = Vector4.zero;
+            label.alignment = TextAlignmentOptions.Center;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 20;
+            label.fontSizeMax = size;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.richText = true;
+            label.text = value;
+            label.gameObject.SetActive(true);
+            return label;
+        }
+
+        private string PremiumText => T("Премиум", "Premium", "Premium");
+        private string GoldText => T("За золото", "Gold", "Altın");
+        private string RestoreText => T("Восстановить покупки", "Restore purchases", "Satın alımları geri yükle");
+        private string Price(int slot) => PreviewPrices[slot] + T(" Янов", " Yans", " Yan");
+
+        private void ArrangeEntry(bool narrow)
+        {
+            if (!_premiumEntry)
+            {
+                _title.gameObject.SetActive(false);
+                _goldEntry = Plate(_header, "Gold tab", 0, 0, 192, 106, new Color32(45, 114, 75, 255),
+                    new Color32(18, 68, 61, 255), new Color32(167, 255, 82, 255));
+                _goldName = Label(_goldEntry, "", 0, 0, 170, 80, 37);
+                _premiumEntry = Plate(_header, "Premium tab", 0, 0, 233, 106,
+                    new Color32(175, 71, 255, 255), new Color32(76, 20, 173, 255), Gold, OpenPremium);
+                _premiumName = Label(_premiumEntry, "", 0, 0, 211, 80, 40);
+            }
+            _goldEntry.gameObject.SetActive(!narrow);
+            _header.Find("Basket").gameObject.SetActive(!narrow);
+            Place(_goldEntry, _video ? -492 : -364, 0, _video ? 192 : 300, 106);
+            Place(_premiumEntry, narrow ? -373 : _video ? -270 : 0, 0, narrow || _video ? 233 : 368, 106);
+            if (_video && narrow) Place((RectTransform)_video.transform, -595, 0, 303, 108);
+        }
+
+        private void OpenPremium()
+        {
+            if (_pending >= 0 || _shop == null) return;
+            if (!_premium || _builtLanguage != Lang) BuildPremium();
+            _content.gameObject.SetActive(false);
+            _premium.gameObject.SetActive(true);
+        }
+
+        private void ShowGold()
+        {
+            CloseDetails();
+            if (_premium) _premium.gameObject.SetActive(false);
+            _content.gameObject.SetActive(true);
+            Refresh();
+        }
+
+        private void CloseDetails()
+        {
+            if (!_popup) return;
+            _popup.gameObject.SetActive(false);
+            Destroy(_popup.gameObject);
+            _popup = null;
+        }
+
+        private void BuildPremium()
+        {
+            CloseDetails();
+            if (_premium)
+            {
+                _premium.gameObject.SetActive(false);
+                Destroy(_premium.gameObject);
+            }
+            _builtLanguage = Lang;
+            _artwork ??= Resources.Load<Texture2D>("RunShop/PremiumArt");
+            bool narrow = _portrait == true;
+            float w = narrow ? 1020 : 1460, h = narrow ? 1540 : 910;
+            _premium = Plate(transform, "Premium", 0, 0, w, h, Plum, Night, Gold, radius: 49);
+            float top = h / 2 - 76;
+            var header = Plate(_premium, "Header", 0, top, w - 12, 144,
+                new Color32(183, 57, 245, 255), new Color32(78, 20, 162, 255), Violet, radius: 40);
+            var bag = Box(header, "Shop bag", -w / 2 + 88, 0, 119, 119).gameObject.AddComponent<Image>();
+            bag.sprite = _header.Find("Basket").GetComponent<Image>().sprite;
+            bag.preserveAspect = true;
+            bag.raycastTarget = false;
+            if (!narrow) Label(header, T("Магазин", "Shop", "Mağaza"), -390, 0, 365, 102, 73);
+            var gold = Plate(header, "Gold", narrow ? -198 : 0, 0, narrow ? 285 : 340, 108,
+                new Color32(66, 75, 143, 255), Night, Violet, ShowGold);
+            Label(gold, GoldText, 0, 0, narrow ? 255 : 310, 80, 49);
+            var active = Plate(header, "Premium selected", narrow ? 145 : 374, 0, narrow ? 355 : 375, 108,
+                new Color32(255, 231, 82, 255), new Color32(239, 124, 9, 255), Gold);
+            Box(active, "Crown", -105, 0, 98, 60).gameObject.AddComponent<PremiumBadge>().SetArt(_artwork, true);
+            Label(active, PremiumText, 51, 0, 225, 80, 49);
+            var close = Box(header, "Close", w / 2 - 82, 0, 104, 104);
+            var icon = close.gameObject.AddComponent<Image>();
+            icon.sprite = _close.image.sprite;
+            var exit = close.gameObject.AddComponent<Button>();
+            exit.targetGraphic = icon;
+            exit.onClick.AddListener(() => _close.onClick.Invoke());
+
+            for (int i = 0; i < 3; i++) BuildOffer(i, narrow);
+            float bottom = -h / 2 + 77;
+            Box(_premium, "Shield", -w * .441f, bottom, 76, 80).gameObject.AddComponent<PremiumBadge>().SetArt(_artwork, false);
+            Label(_premium, T("Покупка навсегда", "Yours forever", "Kalıcı satın alma"),
+                -w * .215f, bottom, w * .35f, 85, 44);
+            var restore = Plate(_premium, "Restore", w * .225f, bottom, w * .49f, 100,
+                new Color32(37, 183, 255, 255), new Color32(20, 72, 196, 255),
+                new Color32(91, 207, 255, 255), () => ShowDetails(-1));
+            Label(restore, RestoreText, 0, 0, w * .49f - 42, 75, 44);
+        }
+
+        // Atlas coordinates are in pixels of the approved 1672 x 941 concept.
+        // Only the three illustrations are sampled. All captions and controls are live UI.
+        private void Portrait(RectTransform parent, int slot, float x, float y, float width)
+        {
+            var art = Box(parent, "Illustration", x, y, width, width * 392 / 416).gameObject.AddComponent<RawImage>();
+            art.texture = _artwork;
+            art.uvRect = new Rect((170 + slot * 454) / 1672f, 319 / 941f, 416 / 1672f, 392 / 941f);
+            art.raycastTarget = false;
+        }
+
+        private string Contents(int i) => i switch
+        {
+            0 => T("След и прыжок", "Trail and jump", "İz ve zıplama"),
+            1 => T("Скин, крылья и аура", "Skin, wings and aura", "Kostüm, kanatlar ve aura"),
+            _ => T("Все 6 предметов", "All 6 items", "6 parçalık tam set")
+        };
+
+        private void BuildOffer(int i, bool narrow)
+        {
+            var card = Plate(_premium, Names[i], narrow ? 0 : (i - 1) * 474, narrow ? 397 - i * 403 : -3,
+                narrow ? 954 : 460, narrow ? 385 : 602, Plum, Night, Accents[i], () => ShowDetails(i), 36);
+            float x = narrow ? 172 : 0, width = narrow ? 530 : 424;
+            Label(card, Names[i], x, narrow ? 112 : 251, width, 78, narrow ? 60 : 56);
+            Portrait(card, i, narrow ? -278 : 0, narrow ? 0 : 36, narrow ? 342 : 365);
+            Label(card, Contents(i), x, narrow ? 15 : -163, width, 61, narrow ? 43 : 37);
+            var price = Plate(card, "Preview price", x, narrow ? -101 : -234, width - 12, 99,
+                new Color32(181, 249, 15, 255), new Color32(39, 163, 5, 255), new Color32(126, 223, 22, 255));
+            Label(price, Price(i) + "  ›", 0, 0, width - 48, 80, 51);
+        }
+
+        private void ShowDetails(int slot)
+        {
+            if (_popup) return;
+            bool restore = slot < 0;
+            _popup = Box(_premium, "Preview", 0, 0, _premium.sizeDelta.x, _premium.sizeDelta.y);
+            var shade = _popup.gameObject.AddComponent<Image>();
+            shade.color = new Color32(7, 3, 25, 211);
+            var dialog = Plate(_popup, "Details", 0, 0, 950, restore ? 495 : 784, Plum, Night,
+                restore ? Gold : Accents[slot], radius: 42);
+            Label(dialog, restore ? RestoreText : Names[slot], 0, restore ? 155 : 305, 880, 104, 68);
+            if (!restore)
+            {
+                Portrait(dialog, slot, -241, 53, 390);
+                var items = slot switch
+                {
+                    0 => T("Неоновый след\nВспышка при прыжке", "Neon trail\nDiamond jump burst", "Neon iz\nZıplama parıltısı"),
+                    1 => T("Броня рыцаря\nСолнечные крылья\nАура затмения", "Knight armor\nSolar wings\nEclipse aura", "Şövalye zırhı\nGüneş kanatları\nTutulma aurası"),
+                    _ => T("Скин и крылья\nСлед и аура\nПрыжок и возврат", "Skin and wings\nTrail and aura\nJump and respawn", "Kostüm ve kanatlar\nİz ve aura\nZıplama ve dönüş")
+                };
+                Label(dialog, items, 205, 117, 478, 222, 45);
+                Label(dialog, Price(slot), 205, -47, 475, 94, 65).color = Gold;
+            }
+            string message = restore
+                ? T("Восстановление станет доступно\nпосле подключения покупок.", "Restore will be available\nwhen purchases are enabled.", "Satın alma açıldığında\ngeri yükleme kullanılabilir.")
+                : T("Предпросмотр. Покупки пока недоступны.", "Preview only. Purchases are not available yet.", "Ön izleme. Satın alma henüz açık değil.");
+            Label(dialog, message, 0, restore ? 19 : -189, 877, 129, 40);
+            var back = Plate(dialog, "Back", 0, restore ? -147 : -292, 510, 117,
+                new Color32(42, 169, 255, 255), new Color32(37, 68, 205, 255), Violet, CloseDetails);
+            Label(back, T("Назад", "Back", "Geri"), 0, 0, 460, 84, 54);
+        }
+    }
+}

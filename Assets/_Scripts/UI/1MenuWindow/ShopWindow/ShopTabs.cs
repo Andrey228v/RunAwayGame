@@ -10,7 +10,7 @@ using Assets._Scripts.UI;
 
 namespace Assets._Scripts.GameControllers.GameShop.Views
 {
-    public sealed class ShopTabs : MonoBehaviour, IWalletView
+    public sealed partial class ShopTabs : MonoBehaviour, IWalletView
     {
         [Serializable]
         private class Card
@@ -109,13 +109,19 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
             Refresh();
         }
 
-        private void OnDisable() => Dismiss();
+        private void OnDisable()
+        {
+            Dismiss();
+            if (_premium && _premium.gameObject.activeSelf) ShowGold();
+        }
 
         private void Update()
         {
             Arrange();
             if (Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
-            if (_pending >= 0) Dismiss();
+            if (_popup) CloseDetails();
+            else if (_premium && _premium.gameObject.activeSelf) ShowGold();
+            else if (_pending >= 0) Dismiss();
             else _close.onClick.Invoke();
         }
 
@@ -174,7 +180,12 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
         private void Refresh()
         {
             if (_shop == null || !isActiveAndEnabled) return;
-            _title.text = T("Магазин", "Shop", "Mağaza");
+            if (_premiumName)
+            {
+                _premiumName.text = PremiumText;
+                _goldName.text = GoldText;
+            }
+            if (_premium && _premium.gameObject.activeSelf && _builtLanguage != Lang) BuildPremium();
             _balance.text = _coins.ToString();
             _video?.Localize(_language.CurrentLanguage);
             _tabs[0].GetComponentInChildren<TMP_Text>().text = T("Персонажи", "Characters", "Karakterler");
@@ -232,13 +243,14 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
             float height = narrow ? 1540 : 910;
             Place((RectTransform)transform, 0, 0, width, height);
             Place(_header, 0, height / 2 - 74, width, 148);
+            _builtLanguage = -1;
             if (_video)
             {
-                _title.gameObject.SetActive(!narrow);
                 var video = (RectTransform)_video.transform;
                 video.anchorMin = video.anchorMax = new Vector2(1, .5f);
                 Place(video, -660, 0, 414, 116);
             }
+            ArrangeEntry(narrow);
             for (int i = 0; i < _tabs.Length; i++)
             {
                 float step = (width - 48) / _tabs.Length;

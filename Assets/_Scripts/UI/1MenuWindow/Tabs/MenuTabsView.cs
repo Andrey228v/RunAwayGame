@@ -125,6 +125,7 @@ namespace Assets._Scripts.UI._1MenuWindow
         {
             _coins = new WalletGain(_goldsTextAmount, new Color32(255, 224, 52, 255));
             _cups = new WalletGain(_gobeletsTextAmount, new Color32(103, 255, 238, 255));
+            ShopHighlights.Attach(_shopButton);
             foreach (var button in new[] { _shopButton, _settingsButton, _soundControllButton, _achievementsButton, _exitButton })
                 button.gameObject.AddComponent<HudPress>();
         }

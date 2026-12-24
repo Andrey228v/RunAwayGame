@@ -75,7 +75,7 @@ namespace Assets._Scripts.ObjectsScripts.Points.CheckPoint
         private void Display()
         {
             if (!_water) return;
-            bool high = _settings.Graphics == GraphicsMode.High;
+            var mode = _settings.Graphics;
             if (!_ocean)
             {
                 // Expand only the drawn plane. Keep the death collider and texture density unchanged.
@@ -87,7 +87,7 @@ namespace Assets._Scripts.ObjectsScripts.Points.CheckPoint
                 _ocean = Visual("Open water", _water.GetComponent<MeshFilter>().sharedMesh, _sea);
                 _ocean.SetPositionAndRotation(_water.transform.position, _water.transform.rotation);
             }
-            float scale = high ? 4f : 1f;
+            float scale = mode == GraphicsMode.High ? 4f : mode == GraphicsMode.Medium ? 2f : 1f;
             _ocean.localScale = _water.transform.lossyScale * scale;
             _sea.mainTextureScale = _water.sharedMaterial.mainTextureScale * scale;
             _water.enabled = false;
@@ -178,8 +178,6 @@ namespace Assets._Scripts.ObjectsScripts.Points.CheckPoint
             Layer(2.13f,5.12f,-.4f,5.42f,-6.97f,.16f,gold);
             shape.Quad(new(0,-6.97f,.22f),new(5.42f,-.4f,.22f),new(0,-3.3f,.22f),new(-5.42f,-.4f,.22f),orange);
             Bar(2.13f,5.12f,4.35f,.22f,new Color(1,.86f,.14f,0));
-            Bar(2.55f,8.35f,6.58f,0,ink);
-            Bar(2.15f,7.97f,6.96f,.12f,gold);
             return shape.Build();
         }
 

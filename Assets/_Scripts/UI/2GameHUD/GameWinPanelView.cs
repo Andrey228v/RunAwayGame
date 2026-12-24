@@ -40,7 +40,7 @@ namespace Assets._Scripts.UI._2GameHUD
                 LanguageType.Turkish => ("Hız", "Zıplama"),
                 _ => ("Speed", "Jump")
             };
-            _bonus.text = $"{speed} +{_rank * PlayerData.SpeedPercent}%   •   {jump} +{_rank * PlayerData.HeightPercent}%   ({_rank}/{PlayerData.MaxBoost})";
+            _bonus.text = $"{speed} +{(long)_rank * PlayerData.SpeedPercent}%   •   {jump} +{(long)_rank * PlayerData.HeightPercent}%";
             (_title.text, _prize.text, _again.text) = language switch
             {
                 LanguageType.Russian => ("Финиш!", "Кубок получен", "Ещё раз"),

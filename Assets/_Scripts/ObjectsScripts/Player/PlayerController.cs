@@ -76,7 +76,7 @@ namespace Assets._Scripts.ObjectsScripts.Player
         public void Finish(LevelData levelData)
         {
             Reset();
-            levelData.PlayerData.FinishBoost = Mathf.Min(PlayerData.MaxBoost, levelData.PlayerData.FinishBoost + 1);
+            levelData.PlayerData.FinishBoost = levelData.PlayerData.NextBoost;
             _character.Pause(true);
             _character.transform.SetLocalPositionAndRotation(levelData.LastCheckPointPosition.position, levelData.LastCheckPointPosition.rotation);
         }
@@ -96,7 +96,7 @@ namespace Assets._Scripts.ObjectsScripts.Player
         public void Load(LevelData levelData)
         {
             Initialization(levelData);
-            int rank = Mathf.Clamp(levelData.PlayerData.FinishBoost, 0, PlayerData.MaxBoost);
+            int rank = Mathf.Max(0, levelData.PlayerData.FinishBoost);
             _character.maxWalkSpeed = _baseSpeed * (1 + rank * PlayerData.SpeedPercent * .01f);
             // Ballistic height scales with the square of the launch speed.
             _character.jumpImpulse = _baseJump * Mathf.Sqrt(1 + rank * PlayerData.HeightPercent * .01f);

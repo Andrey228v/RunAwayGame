@@ -20,6 +20,13 @@ namespace Assets._Scripts.UI._2GameHUD
         [SerializeField] private float _degreesPerScreen = 180f;
 
         private MobileInput _input;
+        private TouchControlGraphic _padArt, _jumpArt;
+
+        private void Awake()
+        {
+            _padArt = _stick.GetComponent<TouchControlGraphic>();
+            _jumpArt = _jump.GetComponent<TouchControlGraphic>();
+        }
         private int? _moveId;
         private int? _lookId, _pinchId;
         private Vector2 _lookPoint, _pinchPoint;
@@ -82,7 +89,7 @@ namespace Assets._Scripts.UI._2GameHUD
             {
                 if (_jumpId.HasValue) return;
                 _jumpId = data.pointerId;
-                _jump.GetComponent<Image>().color = new Color(0.65f, 1f, 0.85f);
+                _jumpArt.Pressed = true;
                 _input.Jump();
             }
             else if (RectTransformUtility.RectangleContainsScreenPoint(_stick, data.position, data.pressEventCamera))
@@ -133,6 +140,7 @@ namespace Assets._Scripts.UI._2GameHUD
             float radius = (_stick.rect.width - _knob.rect.width) * 0.5f;
             var direction = Vector2.ClampMagnitude(point / radius, 1f);
             _knob.anchoredPosition = direction * radius;
+            _padArt.Direction = direction;
             _input.Move(direction.normalized * Mathf.InverseLerp(_deadZone, 1f, direction.magnitude));
         }
 
@@ -142,12 +150,13 @@ namespace Assets._Scripts.UI._2GameHUD
             {
                 _moveId = null;
                 _knob.anchoredPosition = Vector2.zero;
+                _padArt.Direction = Vector2.zero;
                 _input.Move(Vector2.zero);
             }
             if (data.pointerId == _jumpId)
             {
                 _jumpId = null;
-                _jump.GetComponent<Image>().color = Color.white;
+                _jumpArt.Pressed = false;
             }
             if (data.pointerId == _lookId)
             {
@@ -172,7 +181,8 @@ namespace Assets._Scripts.UI._2GameHUD
         {
             _moveId = _lookId = _pinchId = _jumpId = null;
             _knob.anchoredPosition = Vector2.zero;
-            _jump.GetComponent<Image>().color = Color.white;
+            _padArt.Direction = Vector2.zero;
+            _jumpArt.Pressed = false;
             _input?.Release();
         }
     }

@@ -1474,7 +1474,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5316036857719581206}
   - component: {fileID: 4979094910591518434}
-  - component: {fileID: 2532362343742967434}
+  - component: {fileID: 1070590543451359183}
   m_Layer: 0
   m_Name: Jump
   m_TagString: Untagged
@@ -1510,7 +1510,7 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3834443155624486260}
   m_CullTransparentMesh: 1
---- !u!114 &2532362343742967434
+--- !u!114 &1070590543451359183
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1519,9 +1519,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 3834443155624486260}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Script: {fileID: 11500000, guid: 5532f7cd810b1d64ba70b9ea1e5ae67f, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_EditorClassIdentifier: Assembly-CSharp::Assets._Scripts.UI._2GameHUD.TouchControlGraphic
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 0
@@ -1530,16 +1530,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 4bd847471acef654890f15b37bad52ea, type: 3}
-  m_Type: 0
-  m_PreserveAspect: 0
-  m_FillCenter: 1
-  m_FillMethod: 4
-  m_FillAmount: 1
-  m_FillClockwise: 1
-  m_FillOrigin: 0
-  m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 1
+  _part: 2
 --- !u!1 &4116973335154633554
 GameObject:
   m_ObjectHideFlags: 0
@@ -1550,7 +1541,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6902927652632189683}
   - component: {fileID: 6863354040863573932}
-  - component: {fileID: 5447583142154167491}
+  - component: {fileID: 1974710804821145271}
   m_Layer: 0
   m_Name: Joystick
   m_TagString: Untagged
@@ -1587,7 +1578,7 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4116973335154633554}
   m_CullTransparentMesh: 1
---- !u!114 &5447583142154167491
+--- !u!114 &1974710804821145271
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1596,9 +1587,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 4116973335154633554}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Script: {fileID: 11500000, guid: 5532f7cd810b1d64ba70b9ea1e5ae67f, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_EditorClassIdentifier: Assembly-CSharp::Assets._Scripts.UI._2GameHUD.TouchControlGraphic
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 0
@@ -1607,16 +1598,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 274dc436a996ea64983ec999aaae50f7, type: 3}
-  m_Type: 0
-  m_PreserveAspect: 0
-  m_FillCenter: 1
-  m_FillMethod: 4
-  m_FillAmount: 1
-  m_FillClockwise: 1
-  m_FillOrigin: 0
-  m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 1
+  _part: 0
 --- !u!1 &4131740531228093257
 GameObject:
   m_ObjectHideFlags: 0
@@ -3355,7 +3337,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6526675325846796364}
   - component: {fileID: 1616633696801807138}
-  - component: {fileID: 7844118652869314645}
+  - component: {fileID: 8626709204347115477}
   m_Layer: 0
   m_Name: Thumb
   m_TagString: Untagged
@@ -3391,7 +3373,7 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8889130850141922953}
   m_CullTransparentMesh: 1
---- !u!114 &7844118652869314645
+--- !u!114 &8626709204347115477
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3400,9 +3382,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 8889130850141922953}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Script: {fileID: 11500000, guid: 5532f7cd810b1d64ba70b9ea1e5ae67f, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_EditorClassIdentifier: Assembly-CSharp::Assets._Scripts.UI._2GameHUD.TouchControlGraphic
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 0
@@ -3411,16 +3393,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: d42bc2341d0d35748a1b92b743f593f0, type: 3}
-  m_Type: 0
-  m_PreserveAspect: 0
-  m_FillCenter: 1
-  m_FillMethod: 4
-  m_FillAmount: 1
-  m_FillClockwise: 1
-  m_FillOrigin: 0
-  m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 1
+  _part: 1
 --- !u!1 &8945558486663978160
 GameObject:
   m_ObjectHideFlags: 0

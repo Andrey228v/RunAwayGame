@@ -90,7 +90,7 @@ namespace Assets._Scripts.EnteryPoints
         {
             if (_levelLoopService.State != LevelState.Playing) return;
             _windows.CaptureFinish(_coinController.Collected, _coinController.Total,
-                Mathf.Min(Assets.Scripts.SaveLoad.PlayerData.MaxBoost, _levelData.PlayerData.FinishBoost + 1));
+                _levelData.PlayerData.NextBoost);
             _levelLoopService.TryFinish();
         }
     }

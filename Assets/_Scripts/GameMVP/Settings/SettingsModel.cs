@@ -24,6 +24,7 @@ namespace Assets._Scripts.GameControllers.Settings
         public int MousePercent => _settingsData?.MousePercent > 0 ? Math.Clamp(_settingsData.MousePercent, 25, 200) : 100;
         public GraphicsMode Graphics => _settingsData?.ExtendedView == true ? GraphicsMode.High :
             _settingsData?.HighGraphics == true ? GraphicsMode.Medium : GraphicsMode.Low;
+        public const float MediumDistance = 620f;
         public event Action DisplayChanged;
 
         public void SetDisplay(int percent, GraphicsMode graphics)
@@ -40,7 +41,8 @@ namespace Assets._Scripts.GameControllers.Settings
         private void ApplyDisplay()
         {
             UnityEngine.RenderSettings.fog = Graphics != GraphicsMode.High;
-            UnityEngine.RenderSettings.fogStartDistance = Graphics == GraphicsMode.Medium ? 200f : 140f;
+            UnityEngine.RenderSettings.fogStartDistance = Graphics == GraphicsMode.Medium ? 300f : 140f;
+            UnityEngine.RenderSettings.fogEndDistance = Graphics == GraphicsMode.Medium ? MediumDistance - 15f : 296f;
             DisplayChanged?.Invoke();
         }
 

@@ -19,7 +19,12 @@ namespace Assets._Scripts.ObjectsScripts.Camera
         private void ApplyDistance()
         {
             var lens = _cameraCinemachine.Lens;
-            lens.FarClipPlane = _settings.Graphics == GraphicsMode.High ? 1800f : _normalFar;
+            lens.FarClipPlane = _settings.Graphics switch
+            {
+                GraphicsMode.High => 1800f,
+                GraphicsMode.Medium => SettingsModel.MediumDistance,
+                _ => _normalFar
+            };
             _cameraCinemachine.Lens = lens;
         }
 

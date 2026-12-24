@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 
@@ -11,6 +11,7 @@ namespace Assets._Scripts.SaveLoad.Data
         public string Character = "classic";
         public string Wings = "";
         public string Trail = "";
+        public string Aura = "";
 
     }
 }

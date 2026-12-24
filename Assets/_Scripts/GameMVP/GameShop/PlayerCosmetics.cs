@@ -13,8 +13,8 @@ namespace Assets._Scripts.GameControllers.GameShop
         private readonly Mesh _originalMesh;
         private readonly Material[] _originalMaterials;
         private readonly Bounds _originalBounds;
-        private readonly GameObject[] _objects = new GameObject[3];
-        private readonly string[] _ids = new string[3];
+        private readonly GameObject[] _objects = new GameObject[4];
+        private readonly string[] _ids = new string[4];
 
         public PlayerCosmetics(ShopController shop, Transform player)
         {
@@ -25,7 +25,7 @@ namespace Assets._Scripts.GameControllers.GameShop
             _originalBounds = _body.localBounds;
             _skeleton = _body.bones;
             _anchors = new[] { Array.Find(_skeleton, b => b.name == "mixamorig:Head"),
-                Array.Find(_skeleton, b => b.name == "mixamorig:Spine2"), player };
+                Array.Find(_skeleton, b => b.name == "mixamorig:Spine2"), player, player };
             _shop.Changed += Refresh;
             Refresh();
         }

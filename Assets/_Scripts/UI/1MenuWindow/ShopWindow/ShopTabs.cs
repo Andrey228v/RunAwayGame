@@ -81,10 +81,14 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
 
         private void Awake()
         {
-            for (int i = 0; i < _cards.Length; i++)
+            for (int i = 0; i < _tabs.Length; i++)
             {
                 int slot = i;
                 _tabs[i].onClick.AddListener(() => SelectTab(slot));
+            }
+            for (int i = 0; i < _cards.Length; i++)
+            {
+                int slot = i;
                 _cards[i].Action.onClick.AddListener(() => Choose(slot));
             }
             _accept.onClick.AddListener(Confirm);
@@ -167,9 +171,11 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
             _tabs[0].GetComponentInChildren<TMP_Text>().text = T("Персонажи", "Characters", "Karakterler");
             _tabs[1].GetComponentInChildren<TMP_Text>().text = T("Крылья", "Wings", "Kanatlar");
             _tabs[2].GetComponentInChildren<TMP_Text>().text = T("Следы", "Trails", "İzler");
+            _tabs[3].GetComponentInChildren<TMP_Text>().text = T("Ауры", "Auras", "Auralar");
+            for (int i = 0; i < _tabs.Length; i++)
+                _tabs[i].image.sprite = i == _category ? _activeTab : _idleTab;
             for (int i = 0; i < _cards.Length; i++)
             {
-                _tabs[i].image.sprite = i == _category ? _activeTab : _idleTab;
                 int index = _category * 3 + i;
                 var card = _cards[i];
                 var item = ShopController.Items[index];
@@ -217,8 +223,13 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
             Place(_header, 0, height / 2 - 74, width, 148);
             for (int i = 0; i < _tabs.Length; i++)
             {
-                float step = narrow ? 326 : 470;
-                Place((RectTransform)_tabs[i].transform, (i - 1) * step, height / 2 - 218, step - 14, 102);
+                float step = (width - 48) / _tabs.Length;
+                Place((RectTransform)_tabs[i].transform, (i - (_tabs.Length - 1) * .5f) * step, height / 2 - 218, step - 12, 102);
+                var label = _tabs[i].GetComponentInChildren<TMP_Text>().rectTransform;
+                label.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, step - 30);
+            }
+            for (int i = 0; i < _cards.Length; i++)
+            {
                 _cards[i].Arrange(narrow, i);
             }
             Refresh();

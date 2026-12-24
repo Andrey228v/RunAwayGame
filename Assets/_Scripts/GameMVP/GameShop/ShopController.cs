@@ -9,7 +9,7 @@ using System.Collections.Generic;
 
 namespace Assets._Scripts.GameControllers.GameShop
 {
-    public enum Category { Character, Wings, Trail }
+    public enum Category { Character, Wings, Trail, Aura }
 
     public sealed class ShopItem
     {
@@ -41,7 +41,10 @@ namespace Assets._Scripts.GameControllers.GameShop
             new ShopItem("blaze", Category.Wings, 160, "Серафим", "Seraph", "Seraf"),
             new ShopItem("stream", Category.Trail, 0, "Молния", "Lightning", "Şimşek"),
             new ShopItem("orbit", Category.Trail, 15, "Глитч", "Glitch", "Glitch"),
-            new ShopItem("flare", Category.Trail, 100, "Радуга", "Rainbow", "Gökkuşağı")
+            new ShopItem("flare", Category.Trail, 100, "Радуга", "Rainbow", "Gökkuşağı"),
+            new ShopItem("inferno", Category.Aura, 400, "Огонь", "Fire", "Ateş"),
+            new ShopItem("neon", Category.Aura, 650, "Неон", "Neon", "Neon"),
+            new ShopItem("eclipse", Category.Aura, 900, "Тёмная энергия", "Dark Energy", "Karanlık Enerji")
         });
 
         private readonly WalletController _wallet;
@@ -86,7 +89,9 @@ namespace Assets._Scripts.GameControllers.GameShop
         {
             Category.Character => _data.Character,
             Category.Wings => _data.Wings,
-            _ => _data.Trail
+            Category.Trail => _data.Trail,
+            Category.Aura => _data.Aura,
+            _ => throw new ArgumentOutOfRangeException(nameof(slot))
         };
 
         private void SetSlot(Category slot, string id)
@@ -96,6 +101,7 @@ namespace Assets._Scripts.GameControllers.GameShop
                 case Category.Character: _data.Character = id; break;
                 case Category.Wings: _data.Wings = id; break;
                 case Category.Trail: _data.Trail = id; break;
+                case Category.Aura: _data.Aura = id; break;
             }
         }
 

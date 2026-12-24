@@ -4,6 +4,8 @@ using System;
 
 namespace Assets._Scripts.GameControllers.Settings
 {
+    public enum GraphicsMode { Low, Medium, High }
+
     public class SettingsModel
     {
         private SettingsData _settingsData;
@@ -20,22 +22,24 @@ namespace Assets._Scripts.GameControllers.Settings
         public bool HoldRightMouse => _settingsData?.HoldRightMouse ?? false;
 
         public int MousePercent => _settingsData?.MousePercent > 0 ? Math.Clamp(_settingsData.MousePercent, 25, 200) : 100;
-        public bool HighGraphics => _settingsData?.HighGraphics ?? false;
+        public GraphicsMode Graphics => _settingsData?.ExtendedView == true ? GraphicsMode.High :
+            _settingsData?.HighGraphics == true ? GraphicsMode.Medium : GraphicsMode.Low;
         public event Action DisplayChanged;
 
-        public void SetDisplay(int percent, bool high)
+        public void SetDisplay(int percent, GraphicsMode graphics)
         {
             percent = Math.Clamp(percent, 25, 200);
-            if (percent == MousePercent && high == HighGraphics) return;
+            if (percent == MousePercent && graphics == Graphics) return;
             _settingsData.MousePercent = percent;
-            _settingsData.HighGraphics = high;
+            _settingsData.HighGraphics = graphics != GraphicsMode.Low;
+            _settingsData.ExtendedView = graphics == GraphicsMode.High;
             ApplyDisplay();
             RaiseChangedForSave();
         }
 
         private void ApplyDisplay()
         {
-            UnityEngine.RenderSettings.fog = !HighGraphics;
+            UnityEngine.RenderSettings.fog = Graphics == GraphicsMode.Low;
             DisplayChanged?.Invoke();
         }
 
@@ -139,7 +143,7 @@ namespace Assets._Scripts.GameControllers.Settings
                 SetEffectsValue(SettingsData.DefaultVolume);
                 SetSoundStatus(true);
                 SetCameraMode(false);
-                SetDisplay(100, false);
+                SetDisplay(100, GraphicsMode.Low);
             }
             finally 
             { 

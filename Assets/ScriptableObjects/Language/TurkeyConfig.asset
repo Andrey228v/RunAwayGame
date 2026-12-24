@@ -26,6 +26,7 @@ MonoBehaviour:
   GraphicsLabel: Grafik
   Sensitivity: Fare hassasiyeti
   Low: "D\xFC\u015F\xFCk"
+  Medium: Orta
   High: "Y\xFCksek"
   FreeCamera: Serbest
   HoldCamera: "Sa\u011F tu\u015Fu tut"

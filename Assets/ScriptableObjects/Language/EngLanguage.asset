@@ -26,6 +26,7 @@ MonoBehaviour:
   GraphicsLabel: Graphics
   Sensitivity: Mouse sensitivity
   Low: Low
+  Medium: Medium
   High: High
   FreeCamera: Free look
   HoldCamera: Hold RMB

@@ -27,7 +27,7 @@ namespace Assets.ScriptableObjects.Language
         [Header("Settings window")]
         public string LanguageLabel;
         public string CameraLabel;
-        public string GraphicsLabel, Sensitivity, Low, High;
+        public string GraphicsLabel, Sensitivity, Low, Medium, High;
         public string FreeCamera;
         public string HoldCamera;
         public string SoundOn;

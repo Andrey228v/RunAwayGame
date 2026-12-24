@@ -13,6 +13,16 @@ namespace Assets._Scripts.ObjectsScripts.Camera
     {
         [SerializeField] private CinemachineCamera _cameraCinemachine;
 
+        private SettingsModel _settings;
+        private float _normalFar;
+
+        private void ApplyDistance()
+        {
+            var lens = _cameraCinemachine.Lens;
+            lens.FarClipPlane = _settings.Graphics == GraphicsMode.High ? 1800f : _normalFar;
+            _cameraCinemachine.Lens = lens;
+        }
+
         private MobileInput _mobile;
         private CinemachineOrbitalFollow _orbit;
         private CinemachineInputAxisController _axes;
@@ -24,6 +34,10 @@ namespace Assets._Scripts.ObjectsScripts.Camera
         [Inject]
         public void Construct(MobileInput mobile, SettingsModel settings, GamePanelModel windows)
         {
+            _settings = settings;
+            _normalFar = _cameraCinemachine.Lens.FarClipPlane;
+            settings.DisplayChanged += ApplyDistance;
+            ApplyDistance();
             _mobile = mobile;
             _orbit = _cameraCinemachine.GetComponent<CinemachineOrbitalFollow>();
             _axes = _cameraCinemachine.GetComponent<CinemachineInputAxisController>();
@@ -44,6 +58,7 @@ namespace Assets._Scripts.ObjectsScripts.Camera
 
         private void OnDestroy()
         {
+            if (_settings != null) _settings.DisplayChanged -= ApplyDistance;
             if (_mobile != null) _mobile.LookDelta -= RotateBySwipe;
             if (_axes != null) _axes.ReadControlValueOverride = null;
         }

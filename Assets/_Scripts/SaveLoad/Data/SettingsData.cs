@@ -15,7 +15,8 @@ namespace Assets._Scripts.SaveLoad.Data
         public bool IsSoundOn;
         public bool HoldRightMouse;
         public int MousePercent = 100;
-        public bool HighGraphics;
+        public bool HighGraphics; // Legacy no-fog setting maps to Medium.
+        public bool ExtendedView;
 
         public SettingsData(int idLanguage = 0, double volumeAudion = DefaultVolume,
             double volumeMusic = DefaultVolume, double volumeEffects = DefaultVolume, bool isSoundOn = true)

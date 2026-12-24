@@ -23,7 +23,7 @@ namespace Assets._Scripts.UI._1MenuWindow
 
         [SerializeField] private Slider _sensitivity;
         [SerializeField] private TMP_Text _mouseLabel, _mouseValue, _graphicsLabel;
-        [SerializeField] private Button _low, _high;
+        [SerializeField] private Button _low, _medium, _high;
         private SettingsModel _display;
         private LanguageConfig _strings;
 
@@ -44,8 +44,9 @@ namespace Assets._Scripts.UI._1MenuWindow
         {
             _sensitivity.SetValueWithoutNotify(_display.MousePercent);
             _mouseValue.text = _display.MousePercent + "%";
-            _low.image.sprite = _display.HighGraphics ? _idle : _selected;
-            _high.image.sprite = _display.HighGraphics ? _selected : _idle;
+            _low.image.sprite = _display.Graphics == GraphicsMode.Low ? _selected : _idle;
+            _medium.image.sprite = _display.Graphics == GraphicsMode.Medium ? _selected : _idle;
+            _high.image.sprite = _display.Graphics == GraphicsMode.High ? _selected : _idle;
         }
         private bool _soundOn;
         private bool? _mobile;
@@ -54,9 +55,10 @@ namespace Assets._Scripts.UI._1MenuWindow
 
         private void Awake()
         {
-            _sensitivity.onValueChanged.AddListener(value => _display.SetDisplay((int)value, _display.HighGraphics));
-            _low.onClick.AddListener(() => _display.SetDisplay(_display.MousePercent, false));
-            _high.onClick.AddListener(() => _display.SetDisplay(_display.MousePercent, true));
+            _sensitivity.onValueChanged.AddListener(value => _display.SetDisplay((int)value, _display.Graphics));
+            _low.onClick.AddListener(() => _display.SetDisplay(_display.MousePercent, GraphicsMode.Low));
+            _medium.onClick.AddListener(() => _display.SetDisplay(_display.MousePercent, GraphicsMode.Medium));
+            _high.onClick.AddListener(() => _display.SetDisplay(_display.MousePercent, GraphicsMode.High));
             _free.onClick.AddListener(() => CameraModeChanged?.Invoke(false));
             _hold.onClick.AddListener(() => CameraModeChanged?.Invoke(true));
             _reset.onClick.AddListener(() => Confirm(true));
@@ -117,6 +119,7 @@ namespace Assets._Scripts.UI._1MenuWindow
             _graphicsLabel.text = language.GraphicsLabel;
             _mouseLabel.text = language.Sensitivity;
             Caption(_low, language.Low);
+            Caption(_medium, language.Medium);
             Caption(_high, language.High);
             _question.text = language.ResetQuestion;
             _warning.text = language.ResetWarning;

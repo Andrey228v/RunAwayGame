@@ -13,7 +13,8 @@ namespace Assets._Scripts.SaveLoad.Data
         public double VolumeMusic;
         public double VolumeEffects;
         public bool IsSoundOn;
-        public bool HoldRightMouse;
+        public const bool DefaultHoldRightMouse = true;
+        public bool HoldRightMouse = DefaultHoldRightMouse;
         public int MousePercent = 100;
         public bool HighGraphics; // Legacy no-fog setting maps to Medium.
         public bool ExtendedView;

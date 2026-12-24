@@ -19,7 +19,7 @@ namespace Assets._Scripts.GameControllers.Settings
         public event Action<bool> OnSoundStatusChanged;
         public event Action OnChangedForSave;
         public event Action<bool> OnCameraChanged;
-        public bool HoldRightMouse => _settingsData?.HoldRightMouse ?? false;
+        public bool HoldRightMouse => _settingsData?.HoldRightMouse ?? SettingsData.DefaultHoldRightMouse;
 
         public int MousePercent => _settingsData?.MousePercent > 0 ? Math.Clamp(_settingsData.MousePercent, 25, 200) : 100;
         public GraphicsMode Graphics => _settingsData?.ExtendedView == true ? GraphicsMode.High :

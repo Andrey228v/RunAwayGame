@@ -21,7 +21,8 @@ namespace Assets._Scripts.UI._2GameHUD
 
         private MobileInput _input;
         private int? _moveId;
-        private int? _lookId;
+        private int? _lookId, _pinchId;
+        private Vector2 _lookPoint, _pinchPoint;
         private int? _jumpId;
         private Rect _safeArea;
         private Vector2 _screen;
@@ -90,9 +91,15 @@ namespace Assets._Scripts.UI._2GameHUD
                 _moveId = data.pointerId;
                 MoveStick(data);
             }
-            else if (!_lookId.HasValue && data.position.x >= _safeArea.center.x)
+            else if (!_lookId.HasValue)
             {
                 _lookId = data.pointerId;
+                _lookPoint = data.position;
+            }
+            else if (!_pinchId.HasValue)
+            {
+                _pinchId = data.pointerId;
+                _pinchPoint = data.position;
             }
         }
 
@@ -102,9 +109,19 @@ namespace Assets._Scripts.UI._2GameHUD
             {
                 MoveStick(data);
             }
+            else if (_pinchId.HasValue && (data.pointerId == _lookId || data.pointerId == _pinchId))
+            {
+                float previous = Vector2.Distance(_lookPoint, _pinchPoint);
+                if (data.pointerId == _lookId) _lookPoint = data.position;
+                else _pinchPoint = data.position;
+                float distance = Vector2.Distance(_lookPoint, _pinchPoint);
+                _input.Zoom((previous - distance) * 64f / Mathf.Min(_safeArea.width, _safeArea.height));
+            }
             else if (data.pointerId == _lookId)
             {
-                _input.Look(data.delta * (_degreesPerScreen / _safeArea.width));
+                _lookPoint = data.position;
+                if (data.pressPosition.x >= _safeArea.center.x)
+                    _input.Look(data.delta * (_degreesPerScreen / _safeArea.width));
             }
         }
 
@@ -132,7 +149,13 @@ namespace Assets._Scripts.UI._2GameHUD
                 _jumpId = null;
                 _jump.GetComponent<Image>().color = Color.white;
             }
-            if (data.pointerId == _lookId) _lookId = null;
+            if (data.pointerId == _lookId)
+            {
+                _lookId = _pinchId;
+                _lookPoint = _pinchPoint;
+                _pinchId = null;
+            }
+            else if (data.pointerId == _pinchId) _pinchId = null;
         }
 
         private void OnApplicationFocus(bool focused)
@@ -147,7 +170,7 @@ namespace Assets._Scripts.UI._2GameHUD
 
         private void Release()
         {
-            _moveId = _lookId = _jumpId = null;
+            _moveId = _lookId = _pinchId = _jumpId = null;
             _knob.anchoredPosition = Vector2.zero;
             _jump.GetComponent<Image>().color = Color.white;
             _input?.Release();

@@ -24,6 +24,9 @@ namespace Assets._Scripts.ObjectsScripts.Camera
         }
 
         private MobileInput _mobile;
+        private GamePanelModel _windows;
+        private float _desiredRadius, _zoomVelocity, _normalFraming;
+        private CinemachineRotationComposer _composer;
         private CinemachineOrbitalFollow _orbit;
         private CinemachineInputAxisController _axes;
 
@@ -53,14 +56,44 @@ namespace Assets._Scripts.ObjectsScripts.Camera
                 float value = read(action, hint, context, null);
                 return device is Mouse ? value * (settings.MousePercent * .01f) : value;
             };
+            _windows = windows;
+            _desiredRadius = _orbit.Radius;
+            _orbit.VerticalAxis.Range = new Vector2(0, 60);
+            _composer = _cameraCinemachine.GetComponent<CinemachineRotationComposer>();
+            _normalFraming = _composer.Composition.ScreenPosition.y;
+            _mobile.ZoomDelta += Zoom;
             _mobile.LookDelta += RotateBySwipe;
         }
 
         private void OnDestroy()
         {
             if (_settings != null) _settings.DisplayChanged -= ApplyDistance;
-            if (_mobile != null) _mobile.LookDelta -= RotateBySwipe;
+            if (_mobile != null)
+            {
+                _mobile.LookDelta -= RotateBySwipe;
+                _mobile.ZoomDelta -= Zoom;
+            }
             if (_axes != null) _axes.ReadControlValueOverride = null;
+        }
+
+        private void Zoom(float change)
+        {
+            if (_windows.Current == WindowType.InterfacePanel)
+                _desiredRadius = Mathf.Clamp(_desiredRadius + change, 14f, 46f);
+        }
+
+        private void Update()
+        {
+            if (_orbit == null || _windows.Current != WindowType.InterfacePanel) return;
+            if (!_windows.FreeCursor && Mouse.current != null)
+            {
+                float wheel = Mouse.current.scroll.ReadValue().y;
+                if (wheel != 0) Zoom(-Mathf.Clamp(wheel, -1f, 1f) * 3f);
+            }
+            // Tilt the view up without orbiting below the floor and triggering the deoccluder.
+            float tilt = Mathf.InverseLerp(15f, 0f, _orbit.VerticalAxis.Value);
+            _composer.Composition.ScreenPosition.y = Mathf.SmoothStep(_normalFraming, .32f, tilt);
+            _orbit.Radius = Mathf.SmoothDamp(_orbit.Radius, _desiredRadius, ref _zoomVelocity, .13f);
         }
 
         private void RotateBySwipe(Vector2 degrees)

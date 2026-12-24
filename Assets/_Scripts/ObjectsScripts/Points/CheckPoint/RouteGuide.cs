@@ -76,21 +76,21 @@ namespace Assets._Scripts.ObjectsScripts.Points.CheckPoint
         {
             if (!_water) return;
             bool high = _settings.Graphics == GraphicsMode.High;
-            if (high && !_ocean)
+            if (!_ocean)
             {
                 // Expand only the drawn plane. Keep the death collider and texture density unchanged.
                 var source = _water.sharedMaterial;
                 _sea = new Material(Resources.Load<Shader>("OpenWater"))
                 {
-                    mainTexture = source.mainTexture,
-                    mainTextureScale = source.mainTextureScale * 4
+                    mainTexture = source.mainTexture
                 };
                 _ocean = Visual("Open water", _water.GetComponent<MeshFilter>().sharedMesh, _sea);
                 _ocean.SetPositionAndRotation(_water.transform.position, _water.transform.rotation);
-                _ocean.localScale = _water.transform.lossyScale * 4;
             }
-            _water.enabled = !high;
-            if (_ocean) _ocean.gameObject.SetActive(high);
+            float scale = high ? 4f : 1f;
+            _ocean.localScale = _water.transform.lossyScale * scale;
+            _sea.mainTextureScale = _water.sharedMaterial.mainTextureScale * scale;
+            _water.enabled = false;
         }
 
         private Transform Visual(string name, Mesh mesh, Material material)
@@ -160,14 +160,26 @@ namespace Assets._Scripts.ObjectsScripts.Points.CheckPoint
         private static Mesh ArrowMesh()
         {
             var shape = new Shape();
-            void Layer(float w, float y, float tip, float z, Color color)
+            var ink = new Color(.008f,.018f,.06f,0);
+            var gold = new Color(1,.63f,.015f,0);
+            var orange = new Color(1,.225f,.002f,0);
+            var shine = new Color(1,.97f,.61f,0);
+            void Bar(float width, float top, float bottom, float z, Color tint) =>
+                shape.Quad(new(-width,top,z),new(-width,bottom,z),new(width,bottom,z),new(width,top,z),tint);
+
+            void Layer(float stem, float top, float shoulder, float width, float tip, float z, Color tint)
             {
-                shape.Quad(new(-w,y,z), new(-w,-2,z), new(w,-2,z), new(w,y,z), color);
-                shape.Quad(new(-w*2.7f,-2,z),new(0,tip,z),new(w*2.7f,-2,z),new(0,-2,z),color);
+                Bar(stem,top,shoulder,z,tint);
+                shape.Quad(new(-width,shoulder,z),new(0,tip,z),new(width,shoulder,z),new(0,shoulder,z),tint);
             }
-            Layer(2.35f,8.4f,-8.4f,0,new Color(0,.15f,.4f,0));
-            Layer(2.13f,8,-7.8f,.14f,Color.white);
-            Layer(1.7f,7.5f,-6.8f,.28f,new Color(0,.86f,1,0));
+
+            Layer(2.95f,6,.45f,7.3f,-8.6f,0,ink);
+            Layer(2.42f,5.46f,-.08f,6.17f,-7.55f,.08f,shine);
+            Layer(2.13f,5.12f,-.4f,5.42f,-6.97f,.16f,gold);
+            shape.Quad(new(0,-6.97f,.22f),new(5.42f,-.4f,.22f),new(0,-3.3f,.22f),new(-5.42f,-.4f,.22f),orange);
+            Bar(2.13f,5.12f,4.35f,.22f,new Color(1,.86f,.14f,0));
+            Bar(2.55f,8.35f,6.58f,0,ink);
+            Bar(2.15f,7.97f,6.96f,.12f,gold);
             return shape.Build();
         }
 

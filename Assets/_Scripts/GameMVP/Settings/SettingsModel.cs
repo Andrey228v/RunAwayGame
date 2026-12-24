@@ -39,7 +39,8 @@ namespace Assets._Scripts.GameControllers.Settings
 
         private void ApplyDisplay()
         {
-            UnityEngine.RenderSettings.fog = Graphics == GraphicsMode.Low;
+            UnityEngine.RenderSettings.fog = Graphics != GraphicsMode.High;
+            UnityEngine.RenderSettings.fogStartDistance = Graphics == GraphicsMode.Medium ? 200f : 140f;
             DisplayChanged?.Invoke();
         }
 

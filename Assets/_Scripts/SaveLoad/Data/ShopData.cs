@@ -11,6 +11,7 @@ namespace Assets._Scripts.SaveLoad.Data
         public string Character = "classic";
         public string Wings = "";
         public string Trail = "";
+        public string Jump = "";
         public string Aura = "";
 
     }

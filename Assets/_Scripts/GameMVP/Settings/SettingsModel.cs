@@ -19,6 +19,26 @@ namespace Assets._Scripts.GameControllers.Settings
         public event Action<bool> OnCameraChanged;
         public bool HoldRightMouse => _settingsData?.HoldRightMouse ?? false;
 
+        public int MousePercent => _settingsData?.MousePercent > 0 ? Math.Clamp(_settingsData.MousePercent, 25, 200) : 100;
+        public bool HighGraphics => _settingsData?.HighGraphics ?? false;
+        public event Action DisplayChanged;
+
+        public void SetDisplay(int percent, bool high)
+        {
+            percent = Math.Clamp(percent, 25, 200);
+            if (percent == MousePercent && high == HighGraphics) return;
+            _settingsData.MousePercent = percent;
+            _settingsData.HighGraphics = high;
+            ApplyDisplay();
+            RaiseChangedForSave();
+        }
+
+        private void ApplyDisplay()
+        {
+            UnityEngine.RenderSettings.fog = !HighGraphics;
+            DisplayChanged?.Invoke();
+        }
+
         public void SetCameraMode(bool hold)
         {
             if (hold == HoldRightMouse) return;
@@ -55,6 +75,7 @@ namespace Assets._Scripts.GameControllers.Settings
                 SetEffectsValue(_settingsData.VolumeEffects);
                 OnSoundStatusChanged?.Invoke(_settingsData.IsSoundOn);
                 OnCameraChanged?.Invoke(HoldRightMouse);
+                ApplyDisplay();
             }
             finally
             {
@@ -118,6 +139,7 @@ namespace Assets._Scripts.GameControllers.Settings
                 SetEffectsValue(SettingsData.DefaultVolume);
                 SetSoundStatus(true);
                 SetCameraMode(false);
+                SetDisplay(100, false);
             }
             finally 
             { 

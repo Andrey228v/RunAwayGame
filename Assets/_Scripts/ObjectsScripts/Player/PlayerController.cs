@@ -1,4 +1,4 @@
-﻿using Assets._Scripts.ObjectsScripts.StateMachines.Player;
+using Assets._Scripts.ObjectsScripts.StateMachines.Player;
 using Assets._Scripts.SaveLoad.Data.Interfaces;
 using Assets.Scripts.SaveLoad;
 using Assets.Scripts.SaveLoad.Data;
@@ -13,6 +13,7 @@ namespace Assets._Scripts.ObjectsScripts.Player
     {
         private UnitStateMachine _playerStateMachine;
         private Character _character;
+        private float _baseSpeed, _baseJump;
         private PlayerMB _playerMB; //view
         private bool _isDisposed = false;
 
@@ -66,6 +67,8 @@ namespace Assets._Scripts.ObjectsScripts.Player
         internal void Bind(Character character, PlayerMB player, UnitStateMachine stateMachine)
         {
             _character = character;
+            _baseSpeed = character.maxWalkSpeed;
+            _baseJump = character.jumpImpulse;
             _playerMB = player;
             _playerStateMachine = stateMachine;
         }
@@ -73,6 +76,7 @@ namespace Assets._Scripts.ObjectsScripts.Player
         public void Finish(LevelData levelData)
         {
             Reset();
+            levelData.PlayerData.FinishBoost = Mathf.Min(PlayerData.MaxBoost, levelData.PlayerData.FinishBoost + 1);
             _character.Pause(true);
             _character.transform.SetLocalPositionAndRotation(levelData.LastCheckPointPosition.position, levelData.LastCheckPointPosition.rotation);
         }
@@ -92,6 +96,10 @@ namespace Assets._Scripts.ObjectsScripts.Player
         public void Load(LevelData levelData)
         {
             Initialization(levelData);
+            int rank = Mathf.Clamp(levelData.PlayerData.FinishBoost, 0, PlayerData.MaxBoost);
+            _character.maxWalkSpeed = _baseSpeed * (1 + rank * PlayerData.SpeedPercent * .01f);
+            // Ballistic height scales with the square of the launch speed.
+            _character.jumpImpulse = _baseJump * Mathf.Sqrt(1 + rank * PlayerData.HeightPercent * .01f);
             _character.transform.SetLocalPositionAndRotation(levelData.LastCheckPointPosition.position, levelData.LastCheckPointPosition.rotation);
             if (_character.isPaused)
             {

@@ -19,8 +19,11 @@ namespace Assets._Scripts.ObjectsScripts.UI.GamePanel
         public int FinishCoins { get; private set; }
         public int TotalCoins { get; private set; }
 
-        public void CaptureFinish(int coins, int totalCoins)
+        public int BoostRank { get; private set; }
+
+        public void CaptureFinish(int coins, int totalCoins, int boostRank)
         {
+            BoostRank = boostRank;
             FinishFlags = Reached;
             FinishCoins = coins;
             TotalCoins = totalCoins;

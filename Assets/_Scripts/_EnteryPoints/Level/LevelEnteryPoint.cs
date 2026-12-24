@@ -44,8 +44,13 @@ namespace Assets._Scripts.EnteryPoints
             _windows = windows;
         }
 
+        private PickupBurst _burst;
+
         public void Initialize()
         {
+            _burst = new PickupBurst();
+            _coinController.PickedAt += _burst.Coin;
+            _checkPointsController.CheckPointReached += _burst.Flag;
             _coinController.CoinCollected += OnCoinCollected;
             _checkPointsController.ProgressChanged += _windows.SetProgress;
             _checkPointsController.CheckPointReached += OnCheckPointReached;
@@ -61,6 +66,9 @@ namespace Assets._Scripts.EnteryPoints
         public void Dispose()
         {
             _finishModel.OnFinish -= FinishLevel;
+            _coinController.PickedAt -= _burst.Coin;
+            _checkPointsController.CheckPointReached -= _burst.Flag;
+            _burst.Dispose();
             _coinController.CoinCollected -= OnCoinCollected;
             _checkPointsController.ProgressChanged -= _windows.SetProgress;
             _checkPointsController.CheckPointReached -= OnCheckPointReached;
@@ -81,7 +89,8 @@ namespace Assets._Scripts.EnteryPoints
         private void FinishLevel()
         {
             if (_levelLoopService.State != LevelState.Playing) return;
-            _windows.CaptureFinish(_coinController.Collected, _coinController.Total);
+            _windows.CaptureFinish(_coinController.Collected, _coinController.Total,
+                Mathf.Min(Assets.Scripts.SaveLoad.PlayerData.MaxBoost, _levelData.PlayerData.FinishBoost + 1));
             _levelLoopService.TryFinish();
         }
     }

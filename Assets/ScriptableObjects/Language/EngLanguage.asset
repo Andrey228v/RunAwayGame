@@ -23,6 +23,10 @@ MonoBehaviour:
   _newPersonalBest: New best
   LanguageLabel: Language
   CameraLabel: Camera
+  GraphicsLabel: Graphics
+  Sensitivity: Mouse sensitivity
+  Low: Low
+  High: High
   FreeCamera: Free look
   HoldCamera: Hold RMB
   SoundOn: ON

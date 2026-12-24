@@ -1,4 +1,4 @@
-﻿using Assets._Scripts.SaveLoad.Data;
+using Assets._Scripts.SaveLoad.Data;
 using Assets._Scripts.SaveLoad.Data.Interfaces.Game;
 using Assets._Scripts.UI._1MenuWindow;
 using Assets.Scripts.SaveLoad.Data;
@@ -60,6 +60,7 @@ namespace Assets._Scripts.GameControllers.Settings
             view.SetMusicValue(_model.VolumeMusic);
             view.SetEffectValue(_model.VolumeEffects);
             view.SetSoundStatus(_model.IsSoundOn);
+            view.DisplayOptions.BindDisplay(_model);
             view.SetCameraMode(_model.HoldRightMouse);
             view.CameraModeChanged += _model.SetCameraMode;
             _model.OnCameraChanged += view.SetCameraMode;
@@ -87,6 +88,7 @@ namespace Assets._Scripts.GameControllers.Settings
             view.OnEffectValueChanged -= _model.SetEffectsValue;
             view.OnSoundStatusChanged -= _model.SetSoundStatus;
 
+            view.DisplayOptions.UnbindDisplay();
             view.CameraModeChanged -= _model.SetCameraMode;
             _model.OnCameraChanged -= view.SetCameraMode;
             _views.Remove(view);

@@ -20,6 +20,7 @@ namespace Assets._Scripts.UI._1MenuWindow
 
     public interface ISettingsView
     {
+        SettingsWindow DisplayOptions { get; }
         public void UpdateSettingsDisplay();
         public void SetAudioValue(double value);
         public void SetMusicValue(double value);
@@ -44,6 +45,7 @@ namespace Assets._Scripts.UI._1MenuWindow
     public class MenuTabsView : MonoBehaviour, ILanguageFlip, ISettingsView, IWalletView
     {
         [SerializeField] private SettingsWindow _settingsWindow;
+        public SettingsWindow DisplayOptions => _settingsWindow;
         public event Action<bool> CameraModeChanged
         {
             add => _settingsWindow.CameraModeChanged += value;

@@ -16,6 +16,7 @@ namespace Assets._Scripts.ObjectsScripts.Coins
 
         public event Action<int> CoinCollected;
         public event Action PickupRegistered;
+        public event Action<Vector3> PickedAt;
         public int Total => _dictinaryView.Count;
         public int Collected
         {
@@ -101,6 +102,7 @@ namespace Assets._Scripts.ObjectsScripts.Coins
                 if (!status || model.IsActivate) return;
                 model.SetActivateStatus(true);
                 model.Take();
+                PickedAt?.Invoke(coords);
             }
             else
             {

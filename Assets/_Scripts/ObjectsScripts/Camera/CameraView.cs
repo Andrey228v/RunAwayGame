@@ -36,7 +36,8 @@ namespace Assets._Scripts.ObjectsScripts.Camera
                     (windows.FreeCursor && device is Mouse)) return 0f;
                 if (device is Mouse mouse && settings.HoldRightMouse && !mouse.rightButton.isPressed)
                     return 0f;
-                return read(action, hint, context, null);
+                float value = read(action, hint, context, null);
+                return device is Mouse ? value * (settings.MousePercent * .01f) : value;
             };
             _mobile.LookDelta += RotateBySwipe;
         }

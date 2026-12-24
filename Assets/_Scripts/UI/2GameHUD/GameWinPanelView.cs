@@ -1,4 +1,5 @@
 using Assets._Scripts.GameMVP.Language;
+using Assets.Scripts.SaveLoad;
 using Assets._Scripts.ObjectsScripts.UI.GamePanel;
 using System;
 using TMPro;
@@ -13,10 +14,16 @@ namespace Assets._Scripts.UI._2GameHUD
         [SerializeField] private RectTransform _card;
         [SerializeField] private TMP_Text _title, _prize, _again;
         [SerializeField] private TMP_Text _flags, _coins;
+        [SerializeField] private TMP_Text _bonus;
+        private int _rank;
+        private LanguageType _language;
         private float _opened;
+        private FinishConfetti _confetti;
 
         public void SetResults(GamePanelModel model)
         {
+            _rank = model.BoostRank;
+            Localize(_language);
             _flags.text = model.FinishFlags + " / " + model.Total;
             _coins.text = model.FinishCoins + " / " + model.TotalCoins;
         }
@@ -26,6 +33,14 @@ namespace Assets._Scripts.UI._2GameHUD
 
         public void Localize(LanguageType language)
         {
+            _language = language;
+            var (speed, jump) = language switch
+            {
+                LanguageType.Russian => ("Скорость", "Прыжок"),
+                LanguageType.Turkish => ("Hız", "Zıplama"),
+                _ => ("Speed", "Jump")
+            };
+            _bonus.text = $"{speed} +{_rank * PlayerData.SpeedPercent}%   •   {jump} +{_rank * PlayerData.HeightPercent}%   ({_rank}/{PlayerData.MaxBoost})";
             (_title.text, _prize.text, _again.text) = language switch
             {
                 LanguageType.Russian => ("Финиш!", "Кубок получен", "Ещё раз"),
@@ -37,6 +52,18 @@ namespace Assets._Scripts.UI._2GameHUD
         private void OnEnable()
         {
             _opened = Time.unscaledTime;
+            if (!_confetti)
+            {
+                _confetti = new GameObject("Finish confetti", typeof(RectTransform), typeof(CanvasRenderer)).AddComponent<FinishConfetti>();
+                _confetti.raycastTarget = false;
+                var layer = _confetti.rectTransform;
+                layer.SetParent(_card.parent, false);
+                layer.SetSiblingIndex(_card.GetSiblingIndex());
+                layer.anchorMin = Vector2.zero;
+                layer.anchorMax = Vector2.one;
+                layer.offsetMin = layer.offsetMax = Vector2.zero;
+            }
+            _confetti.gameObject.SetActive(true);
             _reloudButton.onClick.AddListener(ClickBackToGame);
             LateUpdate();
         }

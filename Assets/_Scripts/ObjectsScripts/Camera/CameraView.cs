@@ -78,7 +78,7 @@ namespace Assets._Scripts.ObjectsScripts.Camera
         private void FaceStart()
         {
             _orbit.HorizontalAxis.Value = -90;
-            _orbit.VerticalAxis.Value = 10;
+            _orbit.VerticalAxis.Value = 8.5f;
         }
 
         private void OnDestroy()

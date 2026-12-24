@@ -1,8 +1,10 @@
 mergeInto(LibraryManager.library, {
+  RunAwayAccount__deps: ['$stringToNewUTF8'],
   RunAwayAccount: function() {
     var p = window.runAwayProfile;
     return p ? stringToNewUTF8(p.id) : 0;
   },
+  RunAwayLoad__deps: ['$stringToNewUTF8'],
   RunAwayLoad: function() {
     var p = window.runAwayProfile;
     return p && p.save ? stringToNewUTF8(p.save) : 0;

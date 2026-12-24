@@ -173,6 +173,7 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
             _tabs[2].GetComponentInChildren<TMP_Text>().text = T("Следы", "Trails", "İzler");
             _tabs[3].GetComponentInChildren<TMP_Text>().text = T("Ауры", "Auras", "Auralar");
             _tabs[4].GetComponentInChildren<TMP_Text>().text = T("Прыжки", "Jumps", "Zıplama");
+            _tabs[5].GetComponentInChildren<TMP_Text>().text = T("Возврат", "Respawn", "Dönüş");
             for (int i = 0; i < _tabs.Length; i++)
                 _tabs[i].image.sprite = i == _category ? _activeTab : _idleTab;
             for (int i = 0; i < _cards.Length; i++)

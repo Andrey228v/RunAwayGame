@@ -9,7 +9,7 @@ using System.Collections.Generic;
 
 namespace Assets._Scripts.GameControllers.GameShop
 {
-    public enum Category { Character, Wings, Trail, Aura, Jump }
+    public enum Category { Character, Wings, Trail, Aura, Jump, Respawn }
 
     public sealed class ShopItem
     {
@@ -47,7 +47,10 @@ namespace Assets._Scripts.GameControllers.GameShop
             new ShopItem("eclipse", Category.Aura, 900, "Тёмная энергия", "Dark Energy", "Karanlık Enerji"),
             new ShopItem("blast", Category.Jump, 500, "Огненный взрыв", "Fire Blast", "Alev Patlaması"),
             new ShopItem("voltage", Category.Jump, 750, "Электрический разряд", "Electric Surge", "Elektrik Deşarjı"),
-            new ShopItem("starwave", Category.Jump, 1000, "Звёздная волна", "Star Wave", "Yıldız Dalgası")
+            new ShopItem("starwave", Category.Jump, 1000, "Звёздная волна", "Star Wave", "Yıldız Dalgası"),
+            new ShopItem("lifeCubes", Category.Respawn, 600, "Цветные кубики", "Color Cubes", "Renkli Küpler"),
+            new ShopItem("lifePortal", Category.Respawn, 900, "Телепортация", "Teleport", "Işınlanma"),
+            new ShopItem("lifeGhost", Category.Respawn, 1200, "Призрачное исчезновение", "Ghost Fade", "Hayalet")
         });
 
         private readonly WalletController _wallet;
@@ -95,6 +98,7 @@ namespace Assets._Scripts.GameControllers.GameShop
             Category.Trail => _data.Trail,
             Category.Aura => _data.Aura,
             Category.Jump => _data.Jump,
+            Category.Respawn => _data.Respawn,
             _ => throw new ArgumentOutOfRangeException(nameof(slot))
         };
 
@@ -107,6 +111,7 @@ namespace Assets._Scripts.GameControllers.GameShop
                 case Category.Trail: _data.Trail = id; break;
                 case Category.Aura: _data.Aura = id; break;
                 case Category.Jump: _data.Jump = id; break;
+                case Category.Respawn: _data.Respawn = id; break;
             }
         }
 

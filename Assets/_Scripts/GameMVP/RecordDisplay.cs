@@ -75,7 +75,9 @@ namespace Assets._Scripts.GameMVP
         {
             _cups = Attach(GameObject.Find("LiderBoardTable").transform, -1, 0xffbd29);
             _time = Attach(GameObject.Find("LiderBoardTable (1)").transform, 1, 0x28ebff);
-            BuildFlag(GameObject.Find("StartFlag").transform);
+            var gate = GameObject.Find("StartFlag").transform;
+            BuildFlag(gate);
+            GameControllers.GameShop.Views.PremiumFittingRoom.BuildRoadside(gate, transform);
         }
 
         private void LateUpdate()

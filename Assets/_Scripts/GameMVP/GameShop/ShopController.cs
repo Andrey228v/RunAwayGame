@@ -58,6 +58,13 @@ namespace Assets._Scripts.GameControllers.GameShop
         private ShopData _data;
         private readonly AchievmentsController _goals;
         public event Action Changed;
+        public event Action<int> PreviewRequested;
+
+        // A fitting never changes ShopData, item ownership or achievements.
+        public void PreviewKit(int slot)
+        {
+            if ((uint)slot < 3) PreviewRequested?.Invoke(slot);
+        }
 
         public ShopController(WalletController wallet, GameSaveLoadService storage, AchievmentsController goals)
         {

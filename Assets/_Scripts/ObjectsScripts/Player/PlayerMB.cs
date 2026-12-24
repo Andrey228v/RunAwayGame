@@ -42,6 +42,7 @@ namespace Assets._Scripts.ObjectsScripts.Player
             if (!_paused || Time.time < _restartAt) return;
             Restore();
             OnDie?.Invoke();
+            GetComponentInChildren<PremiumTrail>()?.Clear();
             var effect = GetComponentInChildren<RespawnBurst>();
             if (effect) effect.Play(true);
         }

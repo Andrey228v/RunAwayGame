@@ -7,6 +7,13 @@ namespace Assets._Scripts.GameControllers.GameShop
     public sealed class PlayerCosmetics : IDisposable
     {
         private readonly ShopController _shop;
+        private float _endPreview;
+        private static readonly string[][] Kits =
+        {
+            new[] { null, null, "dashArrows", null, "dashBurst", null },
+            new[] { "solarKnight", "solarRays", null, "solarEclipse", null, null },
+            new[] { "cosmicRift", "riftCrystals", "riftShards", "riftOrbit", "riftWave", "riftPortal" }
+        };
         private readonly Transform[] _anchors;
         private readonly SkinnedMeshRenderer _body;
         private readonly Transform[] _skeleton;
@@ -27,14 +34,32 @@ namespace Assets._Scripts.GameControllers.GameShop
             _anchors = new[] { Array.Find(_skeleton, b => b.name == "mixamorig:Head"),
                 Array.Find(_skeleton, b => b.name == "mixamorig:Spine2"), player, player, player, player };
             _shop.Changed += Refresh;
+            _shop.PreviewRequested += Preview;
             Refresh();
+        }
+
+        private void Preview(int slot)
+        {
+            _endPreview = Time.time + 30f;
+            Apply(Kits[slot]);
+        }
+
+        public void Tick()
+        {
+            if (_endPreview > 0 && Time.time >= _endPreview) Refresh();
         }
 
         private void Refresh()
         {
+            _endPreview = 0;
+            Apply(null);
+        }
+
+        private void Apply(string[] preview)
+        {
             for (int i = 0; i < _objects.Length; i++)
             {
-                var id = _shop.Equipped((Category)i);
+                var id = preview?[i] ?? _shop.Equipped((Category)i);
                 if (_ids[i] == id) continue;
                 Remove(_objects[i]);
                 _ids[i] = id;
@@ -90,6 +115,7 @@ namespace Assets._Scripts.GameControllers.GameShop
         public void Dispose()
         {
             _shop.Changed -= Refresh;
+            _shop.PreviewRequested -= Preview;
             foreach (var instance in _objects)
                 Remove(instance);
             RestoreBody();

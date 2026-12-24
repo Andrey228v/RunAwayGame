@@ -9,7 +9,7 @@ using VContainer.Unity;
 
 namespace Assets._Scripts.EnteryPoints
 {
-    public sealed class PlayerEnteryPoint : IStartable, IDisposable
+    public sealed class PlayerEnteryPoint : IStartable, ITickable, IDisposable
     {
         private readonly PlayerFactory _factory;
         private readonly LevelData _levelData;
@@ -38,6 +38,8 @@ namespace Assets._Scripts.EnteryPoints
             _registration = _registry.Register(_player.Controller);
             _player.View.OnDie += _levelLoop.DieRestart;
         }
+
+        public void Tick() => _cosmetics?.Tick();
 
         public void Dispose()
         {

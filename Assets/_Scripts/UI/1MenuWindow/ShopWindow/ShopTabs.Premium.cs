@@ -12,7 +12,7 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
         private static readonly Color32 Plum = new(48, 19, 84, 255);
         private static readonly Color32 Night = new(20, 13, 49, 255);
         private static readonly Color32[] Accents = { new(36, 228, 255, 255), Gold, new(223, 101, 255, 255) };
-        private static readonly string[] Names = { "Neon Dash", "Solar Knight", "Cosmic Rift" };
+        internal static readonly string[] Names = { "Neon Dash", "Solar Knight", "Cosmic Rift" };
         // Preview only. Live prices and ownership will come from the platform catalogue.
         private static readonly int[] PreviewPrices = { 19, 49, 99 };
         private RectTransform _premium, _popup, _premiumEntry, _goldEntry;
@@ -200,7 +200,10 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
             Label(dialog, restore ? RestoreText : Names[slot], 0, restore ? 155 : 305, 880, 104, 68);
             if (!restore)
             {
-                Portrait(dialog, slot, -241, 53, 390);
+                var stage = Box(dialog, "Fitting room", -226, 44, 392, 392);
+                stage.gameObject.AddComponent<RawImage>();
+                stage.gameObject.AddComponent<PremiumFittingRoom>().Open(slot);
+                Label(dialog, T("Вращайте модель", "Drag to rotate", "Döndürmek için sürükle"), 211, -119, 436, 56, 35).color = Accents[slot];
                 var items = slot switch
                 {
                     0 => T("Неоновый след\nВспышка при прыжке", "Neon trail\nDiamond jump burst", "Neon iz\nZıplama parıltısı"),
@@ -214,9 +217,16 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
                 ? T("Восстановление станет доступно\nпосле подключения покупок.", "Restore will be available\nwhen purchases are enabled.", "Satın alma açıldığında\ngeri yükleme kullanılabilir.")
                 : T("Предпросмотр. Покупки пока недоступны.", "Preview only. Purchases are not available yet.", "Ön izleme. Satın alma henüz açık değil.");
             Label(dialog, message, 0, restore ? 19 : -189, 877, 129, 40);
-            var back = Plate(dialog, "Back", 0, restore ? -147 : -292, 510, 117,
+            if (!restore)
+            {
+                var fit = Plate(dialog, "Try on", 212, -292, 448, 117,
+                    new Color32(172, 245, 23, 255), new Color32(44, 153, 5, 255), new Color32(136, 221, 12, 255),
+                    () => { _shop.PreviewKit(slot); _close.onClick.Invoke(); });
+                Label(fit, T("Примерить · 30 с", "Try on · 30 s", "Dene · 30 sn"), 0, 0, 405, 86, 47);
+            }
+            var back = Plate(dialog, "Back", restore ? 0 : -231, restore ? -147 : -292, restore ? 510 : 394, 117,
                 new Color32(42, 169, 255, 255), new Color32(37, 68, 205, 255), Violet, CloseDetails);
-            Label(back, T("Назад", "Back", "Geri"), 0, 0, 460, 84, 54);
+            Label(back, T("Назад", "Back", "Geri"), 0, 0, 350, 84, 54);
         }
     }
 }

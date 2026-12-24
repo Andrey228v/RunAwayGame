@@ -3,23 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
-<title>RunAway</title>
+<title>Лёгкий обби — скорость и прыжок за каждый финиш</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%239229de'/%3E%3Cpath fill='%23ffcb27' d='M16 2l4 9 10 1-7.5 7 2 10L16 24l-8.5 5 2-10L2 12l10-1z'/%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 html,body,canvas{margin:0;width:100%;height:100%;display:block;overflow:hidden;touch-action:none;overscroll-behavior:none;background:#d3ecfa}
-#loading{position:absolute;inset:0;display:grid;place-content:center;background:linear-gradient(#83cdfc,#e8faff);text-align:center;color:#fff;font:900 clamp(32px,8vw,82px) system-ui;text-shadow:0 4px #16355f;-webkit-text-stroke:2px #16355f;pointer-events:none}
+#loading{position:absolute;inset:0;display:grid;place-content:center;background:linear-gradient(#83cdfc,#e8faff);text-align:center;color:#fff;font:900 clamp(20px,4vw,48px) system-ui;text-shadow:0 4px #16355f;-webkit-text-stroke:2px #16355f;pointer-events:none}
 progress{margin:24px auto;width:100%;height:18px;accent-color:#ffc52c}
 </style>
 </head>
 <body>
 <canvas id="game" tabindex="0"></canvas>
-<div id="loading">RunAway<progress value="0" max="1"></progress></div>
+<div id="loading"><span id="title"></span><progress value="0" max="1"></progress></div>
 <script>
 const local = ["localhost","127.0.0.1","[::1]"].includes(location.hostname);
 const canvas = document.querySelector("canvas");
 const loader = document.querySelector("#loading");
 function fail(e) { console.error(e); loader.style.fontSize="20px"; loader.textContent="Не удалось загрузить игру"; }
+function setLocale(locale) {
+  const code = (locale || "en").toLowerCase().split("-")[0];
+  const lang = code === "ru" || code === "tr" ? code : "en";
+  window.runAwayLanguage = document.documentElement.lang = lang;
+  document.title = document.querySelector("#title").textContent = {
+    ru:"Лёгкий обби — скорость и прыжок за каждый финиш",
+    tr:"Kolay Obby — Her bitişte hız ve zıplama bonusu",
+    en:"Easy Obby — Speed and Jump Boosts Every Finish"
+  }[lang];
+}
+setLocale(navigator.language);
 const platform = local ? Promise.resolve(null) : new Promise((resolve,reject)=>{
   const sdk=document.createElement("script");
   sdk.src="/sdk.js";
@@ -38,6 +49,7 @@ window.addEventListener("runaway-ready",async()=>{
 async function readProfile() {
   const sdk = await platform;
   if (!sdk) return null;
+  setLocale(sdk.environment?.i18n?.lang);
   const player = await sdk.getPlayer();
   if (!player.isAuthorized()) return null;
   const id = player.getUniqueID();

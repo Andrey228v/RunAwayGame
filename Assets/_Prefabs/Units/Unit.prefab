@@ -782,7 +782,7 @@ MonoBehaviour:
   _crouchedHeight: 1.25
   _unCrouchedHeight: 2
   _maxWalkSpeedCrouched: 3
-  _maxFallSpeed: 40
+  _maxFallSpeed: 115
   _brakingDecelerationFalling: 0
   _fallingLateralFriction: 1
   _airControl: 0.74

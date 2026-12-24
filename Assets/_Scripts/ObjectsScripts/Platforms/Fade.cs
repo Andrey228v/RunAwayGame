@@ -3,7 +3,7 @@ using Assets._Scripts.ObjectsScripts.Player;
 using DG.Tweening;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.Rendering;
+
 
 namespace Assets._Scripts.ObjectsScripts.Platforms
 {
@@ -24,14 +24,17 @@ namespace Assets._Scripts.ObjectsScripts.Platforms
 
             public FadeMaterial(Material source)
             {
-                Transparent = new Material(source) { name = source.name + " (Fade)" };
-                Transparent.SetFloat("_Surface", 1f);
-                Transparent.SetFloat("_Blend", 0f);
-                Transparent.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
-                Transparent.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
-                Transparent.SetInt("_ZWrite", 0);
-                Transparent.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-                Transparent.renderQueue = (int)RenderQueue.Transparent;
+                // A serialized Lit material keeps its transparent shader variant in WebGL.
+                Transparent = new Material(Resources.Load<Material>("FadingStep"))
+                {
+                    name = source.name + " (Fade)",
+                    mainTexture = source.mainTexture,
+                    mainTextureScale = source.mainTextureScale,
+                    mainTextureOffset = source.mainTextureOffset,
+                    color = source.color
+                };
+                Transparent.SetFloat("_Smoothness", source.GetFloat("_Smoothness"));
+                Transparent.SetFloat("_Metallic", source.GetFloat("_Metallic"));
             }
         }
 

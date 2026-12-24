@@ -1,4 +1,7 @@
 mergeInto(LibraryManager.library, {
+  RunAwayLanguage: function() {
+    return window.runAwayLanguage === "ru" ? 0 : window.runAwayLanguage === "tr" ? 2 : 1;
+  },
   RunAwayAccount__deps: ['$stringToNewUTF8'],
   RunAwayAccount: function() {
     var p = window.runAwayProfile;

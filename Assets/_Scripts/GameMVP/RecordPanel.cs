@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 namespace Assets._Scripts.GameMVP
 {
-    // One static UI mesh per stand, including the frame, studs and rank badges.
+    // One static UI mesh per stand, including the rows and rank badges.
     [RequireComponent(typeof(CanvasRenderer))]
     public sealed class RecordPanel : MaskableGraphic
     {
@@ -44,39 +44,16 @@ namespace Assets._Scripts.GameMVP
             }
         }
 
-        private static void Block(VertexHelper v,float x,float y,int cols,int rows,bool corner)
-        {
-            float w=cols*34,h=rows*34;
-            Box(v,x,y,w,h,0x231e40);
-            Box(v,x,y,w-6,h-6,corner?0x9b96ddu:0xaf8db1u,corner?0x484572u:0x624669u);
-            Box(v,x,y+h/2-6,w-8,5,0xd1b7df);
-            for(int i=0;i<cols;i++)
-            for(int j=0;j<rows;j++)
-            {
-                float u=x+(i-(cols-1)*.5f)*34, t=y+(j-(rows-1)*.5f)*34;
-                Box(v,u,t-2,17,18,0x423551);
-                Box(v,u,t+1,17,16,corner?0xc0bdf4u:0xceaac8u,corner?0x7471aau:0x936b91u);
-            }
-        }
-
         protected override void OnPopulateMesh(VertexHelper v)
         {
             v.Clear();
-            Box(v,0,0,838,958,0x291e46);
+            Box(v,0,0,728,826,0x291e46);
             Box(v,0,0,708,812,0xeaf4ff);
             Box(v,0,352,700,98,0x36104d);
             Box(v,0,352,690,88,0xe136ff,0x8121cf);
             Box(v,0,391,676,5,0xff99ff);
             Box(v,0,-353,700,97,0x101b43);
             Box(v,0,-350,682,74,0x244385,0x1b2b61);
-            Block(v,0,445,20,2,false);
-            Block(v,0,-445,20,2,false);
-            for(int sign=-1;sign<=1;sign+=2)
-            {
-                Block(v,sign*387,0,2,22,false);
-                Block(v,sign*387,427,3,3,true);
-                Block(v,sign*387,-427,3,3,true);
-            }
             for(int i=0;i<Count;i++)
             {
                 float y=Row(i);

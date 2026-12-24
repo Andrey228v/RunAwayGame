@@ -18,10 +18,64 @@ namespace Assets._Scripts.GameMVP
         private Camera _camera;
 
 
+        private readonly System.Collections.Generic.List<Material> _finishes = new();
+        private TMP_Text _flag;
+
+        private void Finish(Transform model, int slot, uint tint, bool checks = false)
+        {
+            var renderer = model.GetComponent<Renderer>();
+            var materials = renderer.sharedMaterials;
+            var surface = new Material(Resources.Load<Shader>("CourseTrim"));
+            surface.SetColor("_Tint",new Color32((byte)(tint>>16),(byte)(tint>>8),(byte)tint,255));
+            surface.SetFloat("_Checks", checks ? 1 : 0);
+            materials[slot] = surface;
+            renderer.sharedMaterials = materials;
+            _finishes.Add(surface);
+        }
+
+        private void OnDestroy()
+        {
+            foreach (var material in _finishes) Destroy(material);
+        }
+
+        private Board Attach(Transform model, int side, uint accent)
+        {
+            Finish(model,0,0x443290);
+            Finish(model,1,accent);
+            Finish(model,2,accent);
+            Finish(model,3,0x22194d);
+            return new Board(transform, model, side, accent);
+        }
+
+        private void BuildFlag(Transform gate)
+        {
+            Finish(gate,2,0xff8420);
+            Finish(gate,3,0xffcd28);
+            Finish(gate,4,0x6034ce,true);
+            var banner = new GameObject("Start lettering",typeof(Canvas));
+            banner.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
+            var rect = (RectTransform)banner.transform;
+            rect.SetParent(transform,false);
+            rect.position = gate.position + Vector3.up*26.34f - gate.forward*.58f;
+            rect.rotation = gate.rotation;
+            rect.localScale = Vector3.one*.02f;
+            rect.sizeDelta = new Vector2(940,320);
+            _flag = banner.AddComponent<TextMeshProUGUI>();
+            _flag.fontStyle = FontStyles.Bold;
+            _flag.fontSize = 212;
+            _flag.alignment = TextAlignmentOptions.Center;
+            _flag.textWrappingMode = TextWrappingModes.NoWrap;
+            _flag.enableAutoSizing = true;
+            _flag.fontSizeMin = 100;
+            _flag.fontSizeMax = 212;
+            _flag.raycastTarget = false;
+        }
+
         public void Build()
         {
-            _cups = new Board(transform, -1, 0xffbd29);
-            _time = new Board(transform, 1, 0x28ebff);
+            _cups = Attach(GameObject.Find("LiderBoardTable").transform, -1, 0xffbd29);
+            _time = Attach(GameObject.Find("LiderBoardTable (1)").transform, 1, 0x28ebff);
+            BuildFlag(GameObject.Find("StartFlag").transform);
         }
 
         private void LateUpdate()
@@ -47,6 +101,7 @@ namespace Assets._Scripts.GameMVP
             _best = best;
             string T(string ru, string en, string tr) => language == LanguageType.Russian ? ru :
                 language == LanguageType.Turkish ? tr : en;
+            _flag.text = T("СТАРТ", "START", "BAŞLA");
             string personal = T("Ваш результат", "Your score", "Skorun");
             string guest = T("Игрок", "Player", "Oyuncu");
             _cups.Show(T("КУБКИ", "TROPHIES", "KUPALAR"), personal, guest, total, _scores.cups, false, T("Кубок за каждый финиш", "A trophy for each finish", "Her bitişte bir kupa"));
@@ -56,22 +111,23 @@ namespace Assets._Scripts.GameMVP
         private sealed class Board
         {
             private readonly Transform _face;
-            private readonly Vector3 _normal;
+            private readonly Vector3 _normal, _center;
             private readonly RecordPanel _panel;
             private readonly TMP_Text _title, _shadow, _personal, _score, _tip;
             private readonly TMP_Text[] _names = new TMP_Text[RecordPanel.Count], _values = new TMP_Text[RecordPanel.Count];
             private bool _back;
             private const uint Ink=0x102046, White=0xffffff;
 
-            public Board(Transform parent,int side,uint accent)
+            public Board(Transform parent,Transform model,int side,uint accent)
             {
                 var root = new GameObject(side<0 ? "Trophies" : "Best time", typeof(Canvas));
                 _face=root.transform;
-                _normal=new Vector3(-1,0,side*.56f).normalized;
+                _normal=-model.forward;
+                _center=model.position+model.up*7.52f;
                 _face.SetParent(parent,false);
-                _face.position=new Vector3(3,13.4f,side*24);
+                _face.position=_center-_normal*.74f;
                 _face.rotation=Quaternion.LookRotation(_normal);
-                _face.localScale=Vector3.one*.028f;
+                _face.localScale=Vector3.one*.0149f;
                 root.GetComponent<Canvas>().renderMode=RenderMode.WorldSpace;
                 ((RectTransform)_face).sizeDelta=new Vector2(880,960);
                 _panel=Element("Block frame",0,0,880,960).gameObject.AddComponent<RecordPanel>();
@@ -94,9 +150,10 @@ namespace Assets._Scripts.GameMVP
             // Turn the printed face over at the edge so the text never reads backwards.
             public void Face(Vector3 eye)
             {
-                float distance=Vector3.Dot(_normal,_face.position-eye);
+                float distance=Vector3.Dot(_normal,_center-eye);
                 if (Mathf.Abs(distance)<.05f || (distance<0)==_back) return;
                 _back=distance<0;
+                _face.position=_center+_normal*(_back?.74f:-.74f);
                 _face.rotation=Quaternion.LookRotation(_back ? -_normal : _normal);
             }
 

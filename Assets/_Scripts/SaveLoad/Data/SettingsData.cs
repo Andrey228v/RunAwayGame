@@ -9,6 +9,7 @@ namespace Assets._Scripts.SaveLoad.Data
     {
         public const double DefaultVolume = 0.15;
         public int IdLanguage;
+        public bool LanguageSelected, AutoLocale;
         public double VolumeAudio;
         public double VolumeMusic;
         public double VolumeEffects;

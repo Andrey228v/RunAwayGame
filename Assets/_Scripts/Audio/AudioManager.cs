@@ -31,6 +31,13 @@ namespace Assets._Scripts.Audio
 
         public void Start()
         {
+            // All three buses are screen-relative, including on mobile Web Audio.
+            foreach (var source in new[] { _audio.Music, _audio.Effects, _audio.Steps })
+            {
+                source.spatialBlend = 0f;
+                source.dopplerLevel = 0f;
+                source.panStereo = 0f;
+            }
             _settings.OnAudioValueChanged += ApplyVolume;
             _settings.OnMusicValueChanged += ApplyVolume;
             _settings.OnEffectsValueChanged += ApplyVolume;
@@ -69,7 +76,7 @@ namespace Assets._Scripts.Audio
                 return;
             }
 
-            _audio.Steps.PlayOneShot(_audio.Footsteps[_nextStep], 0.68f);
+            _audio.Steps.PlayOneShot(_audio.Footsteps[_nextStep], 0.48f);
             _nextStep = (_nextStep + 1) % _audio.Footsteps.Length;
         }
 
@@ -101,7 +108,8 @@ namespace Assets._Scripts.Audio
 
         private void ApplyVolume(double _)
         {
-            double master = _settings.IsSoundOn ? _settings.VolumeAudio : 0d;
+            // Two linear sliders at 15% otherwise yield only 2.25% gain.
+            double master = _settings.IsSoundOn ? System.Math.Sqrt(Mathf.Clamp01((float)_settings.VolumeAudio)) : 0d;
             _audio.Music.volume = (float)(master * _settings.VolumeMusic * 0.62);
             _audio.Effects.volume = (float)(master * _settings.VolumeEffects);
             _audio.Steps.volume = _audio.Effects.volume;

@@ -19,6 +19,30 @@ namespace Assets._Scripts.SceneLoading
             host.AddComponent<WebGameReady>();
         }
 
+        private bool _paused, _previousAudio;
+        private float _previousScale;
+
+        [UnityEngine.Scripting.Preserve]
+        public void SetPlatformPause(string value)
+        {
+            bool pause = value == "1";
+            if (_paused == pause) return;
+            _paused = pause;
+            if (pause)
+            {
+                _previousScale = Time.timeScale;
+                _previousAudio = AudioListener.pause;
+                Time.timeScale = 0;
+                AudioListener.pause = true;
+                PlayerPrefs.Save();
+            }
+            else
+            {
+                Time.timeScale = _previousScale;
+                AudioListener.pause = _previousAudio;
+            }
+        }
+
         private IEnumerator Start()
         {
             while (SceneManager.loadedSceneCount < SceneManager.sceneCountInBuildSettings ||
@@ -27,10 +51,7 @@ namespace Assets._Scripts.SceneLoading
             yield return new WaitForEndOfFrame();
             RunAwayReady();
 #if RUNAWAY_WEB_TEST
-            if (RunAwayMeasure() == 0) { Destroy(gameObject); yield break; }
-            _ready = true;
-#else
-            Destroy(gameObject);
+            _ready = RunAwayMeasure() != 0;
 #endif
         }
 

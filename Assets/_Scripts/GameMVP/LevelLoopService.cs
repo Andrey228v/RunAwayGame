@@ -18,6 +18,7 @@ namespace Assets._Scripts.GameMVP
 
         public LevelState State { get; private set; } = LevelState.Initializing;
         public event Action LevelFinished;
+        public event Action<LevelData> PlayerPlaced;
 
         public LevelLoopService(
             IGameLoopService gameLoopService,
@@ -40,6 +41,7 @@ namespace Assets._Scripts.GameMVP
             }
 
             _operations.LoadAll(_levelData);
+            PlayerPlaced?.Invoke(_levelData);
             bool resumed = _levelData.HasActiveCheckpoint();
             State = LevelState.Playing;
         }
@@ -63,6 +65,7 @@ namespace Assets._Scripts.GameMVP
             try
             {
                 _operations.DieRestartAll(_levelData);
+                PlayerPlaced?.Invoke(_levelData);
                 _gameLoopService.NotifyPlayerDied();
                 _operations.SaveAll(_levelData);
                 _gameLoopService.CollectProfileData();
@@ -120,6 +123,7 @@ namespace Assets._Scripts.GameMVP
 
             // FinishAll already reset the level. Reload that snapshot without awarding another finish.
             _operations.LoadAll(_levelData);
+            PlayerPlaced?.Invoke(_levelData);
             IsNewPersonalBest = false;
             State = LevelState.Playing;
             return true;
@@ -147,6 +151,7 @@ namespace Assets._Scripts.GameMVP
             IsNewPersonalBest = false;
             _operations.SaveAll(_levelData);
             _operations.LoadAll(_levelData);
+            PlayerPlaced?.Invoke(_levelData);
             _operations.SaveAll(_levelData);
             profile.LevelsData[_levelData.Id] = _levelData;
         }
@@ -156,6 +161,7 @@ namespace Assets._Scripts.GameMVP
             _gameLoopService.ProfileResetting -= ResetProfileLevel;
             State = LevelState.Disposing;
             LevelFinished = null;
+            PlayerPlaced = null;
         }
 
         private void SaveSnapshot()

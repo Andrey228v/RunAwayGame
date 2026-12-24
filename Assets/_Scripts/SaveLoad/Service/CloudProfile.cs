@@ -9,6 +9,7 @@ namespace Assets._Scripts.SaveLoad.Service
 #if UNITY_WEBGL && !UNITY_EDITOR
         [DllImport("__Internal")] internal static extern string RunAwayAccount();
         [DllImport("__Internal")] internal static extern string RunAwayLoad();
+        [DllImport("__Internal")] internal static extern int RunAwayPreferCloud();
         [DllImport("__Internal")] internal static extern void RunAwaySave(string value);
 #endif
         internal static GameSaveData Choose(GameSaveData local, string remote)

@@ -10,10 +10,15 @@
 html,body,canvas{margin:0;width:100%;height:100%;display:block;overflow:hidden;touch-action:none;overscroll-behavior:none;background:#d3ecfa}
 #loading{position:absolute;inset:0;display:grid;place-content:center;background:linear-gradient(#83cdfc,#e8faff);text-align:center;color:#fff;font:900 clamp(20px,4vw,48px) system-ui;text-shadow:0 4px #16355f;-webkit-text-stroke:2px #16355f;pointer-events:none}
 progress{margin:24px auto;width:100%;height:18px;accent-color:#ffc52c}
+#sync{position:absolute;bottom:11%;max-width:52%;text-align:center;left:50%;transform:translateX(-50%);background:#173159df;color:white;font:600 13px system-ui;padding:5px 12px;border-radius:12px;pointer-events:none}
+#loading{pointer-events:auto;}
+#loading:has(button){pointer-events:auto;text-align:center;font-size:clamp(18px,3vw,32px);-webkit-text-stroke:0;text-shadow:0 2px 3px #15365a}
+#loading button{background:#1768bc;color:white;border:2px solid white;border-radius:16px;margin:6px;padding:12px;font:bold 17px system-ui;cursor:pointer}
 </style>
 </head>
 <body>
 <canvas id="game" tabindex="0"></canvas>
+<div id="sync" role="status" hidden></div>
 <div id="loading"><span id="title"></span><progress value="0" max="1"></progress></div>
 <script>
 const local = ["localhost","127.0.0.1","[::1]"].includes(location.hostname);
@@ -40,54 +45,178 @@ const platform = local ? Promise.resolve(null) : new Promise((resolve,reject)=>{
 }).catch(e=>{ console.error("SDK",e); return null; });
 window.addEventListener("runaway-ready",async()=>{
   loader.remove();
+  ready=true;
+  updatePause();
+  if (window.runAwayProfile?.online && window.runAwayProfile.pending) syncProfile();
   canvas.focus();
   const ysdk=await platform;
   if(ysdk) ysdk.features.LoadingAPI.ready();
 },{once:true});
-// Read the signed-in profile before Unity constructs GameSaveLoadService.
-// A failed or timed-out read must never replace a remote save with a blank one.
-async function readProfile() {
-  const sdk = await platform;
-  if (!sdk) return null;
-  setLocale(sdk.environment?.i18n?.lang);
-  const player = await sdk.getPlayer();
-  if (!player.isAuthorized()) return null;
-  const id = player.getUniqueID();
-  if (!id) return null;
-  const data = await player.getData(["runAwayV1"]);
-  if (data.runAwayV1 != null && typeof data.runAwayV1 !== "string") return null;
-  return {player,id,save:data.runAwayV1 || ""};
+// The SDK overlay, page visibility and focus are independent reasons to pause.
+let overlay=false, blurred=!document.hasFocus(), ready=false, paused=false;
+const keys=new Map();
+let touches=[];
+window.addEventListener("keydown",e=>{ if (!paused) keys.set(e.code,e); },true);
+window.addEventListener("keyup",e=>keys.delete(e.code),true);
+for (const type of ["touchstart","touchend","touchcancel"])
+  window.addEventListener(type,e=>{ touches=Array.from(e.touches); },true);
+function releaseControls() {
+  for (const e of keys.values()) {
+    canvas.dispatchEvent(new KeyboardEvent("keyup",{
+      key:e.key,code:e.code,keyCode:e.keyCode,which:e.which,bubbles:true
+    }));
+  }
+  keys.clear();
+  if (touches.length && typeof TouchEvent==="function") {
+    try { canvas.dispatchEvent(new TouchEvent("touchcancel",{changedTouches:touches,bubbles:true})); }
+    catch { /* Older browsers only expose native touch events. */ }
+  }
 }
-const profileReady = Promise.race([
-  readProfile().catch(()=>null),
-  new Promise(resolve=>setTimeout(()=>resolve(null),5000))
-]).then(profile=>{ window.runAwayProfile=profile; });
-let queuedSave=null, writing=false, nextSave=0;
-window.runAwaySave = async value => {
-  const profile=window.runAwayProfile;
-  if (!profile || !value || value.length>195000) return;
-  queuedSave=value;
-  if (writing) return;
+function updatePause() {
+  const stop=overlay || document.hidden || blurred;
+  if (!ready || !game || stop===paused) return;
+  paused=stop;
+  if (stop) releaseControls();
+  game.SendMessage("WebGameReady","SetPlatformPause",stop?"1":"0");
+}
+window.addEventListener("blur",()=>{ blurred=true; updatePause(); });
+window.addEventListener("focus",()=>{ blurred=false; updatePause(); });
+document.addEventListener("visibilitychange",updatePause);
+window.addEventListener("pagehide",()=>{ blurred=true; updatePause(); });
+window.addEventListener("pageshow",()=>{ blurred=!document.hasFocus(); updatePause(); });
+for (const type of ["keydown","mousedown","touchstart","pointerdown","wheel","mousemove","touchmove"]) {
+  window.addEventListener(type,e=>{
+    if (paused && (overlay || document.hidden || type==="keydown")) e.stopImmediatePropagation();
+  },true);
+}
+platform.then(sdk=>{
+  if (!sdk) return;
+  setLocale(sdk.environment?.i18n?.lang);
+  sdk.on("game_api_pause",()=>{ overlay=true; updatePause(); });
+  sdk.on("game_api_resume",()=>{ overlay=false; updatePause(); });
+});
+
+// Cache the last acknowledged base and the unacknowledged snapshot per verified ID.
+// Never infer an account from the last browser session.
+const words={
+  ru:["Сохранено на устройстве","Две версии прогресса. Какую оставить?","На устройстве","В облаке","Для выбора сохранения перезагрузите игру"],
+  en:["Saved on device","Which progress should we keep?","On device","In cloud","Reload to choose a save"],
+  tr:["Cihaza kaydedildi","Hangi kayıt kalsın?","Cihaz","Bulut","Kayıt seçmek için yeniden yükle"]
+};
+function notice(index) {
+  const el=document.getElementById("sync");
+  el.textContent=index==null?"":words[window.runAwayLanguage][index];
+  el.hidden=index==null;
+}
+function chooseSave() {
+  const label=document.getElementById("title"), row=document.createElement("div");
+  const t=words[window.runAwayLanguage];
+  label.textContent=t[1];
+  loader.appendChild(row);
+  return new Promise(resolve=>{
+    for (const i of [2,3]) {
+      const button=document.createElement("button");
+      button.textContent=t[i];
+      button.onclick=()=>{ row.remove(); label.textContent=document.title; resolve(i===2); };
+      row.appendChild(button);
+    }
+  });
+}
+function remember(p) {
+  try { localStorage.setItem(p.key,JSON.stringify({base:p.base,pending:p.pending})); }
+  catch { console.warn("Snapshot cache unavailable"); }
+}
+const matches=p=>p.player.isAuthorized() && p.player.getUniqueID()===p.id;
+const bounded=(promise,ms)=>Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(Error("timeout")),ms))]);
+async function readCloud(p) {
+  if (!matches(p)) throw Error("Account changed");
+  const data=await bounded(p.player.getData(["runAwayV1"]),5000);
+  const remote=data.runAwayV1 ?? "";
+  if (typeof remote!=="string" || !matches(p)) throw Error("Invalid profile");
+  return remote;
+}
+async function loadProfile() {
+  const player=await bounded(platform.then(s=>s?.getPlayer()),5000);
+  if (!player?.isAuthorized()) return null;
+  const id=player.getUniqueID();
+  if (!id) return null;
+  const key="runAwayV1:"+id;
+  let cache;
+  try { cache=JSON.parse(localStorage.getItem(key)); } catch {}
+  const p={player,id,key,base:cache?.base || "",pending:cache?.pending || "",preference:0,online:false};
+  let remote;
+  try { remote=await readCloud(p); }
+  catch {
+    p.save=p.pending || p.base;
+    notice(0);
+    return p;
+  }
+  if (remote===p.pending) p.pending="";
+  if (p.pending && remote && remote!==p.base) {
+    if (await chooseSave()) p.preference=2;
+    else { p.preference=1; p.pending=""; }
+  }
+  p.online=true;
+  p.base=remote;
+  p.save=p.pending || remote;
+  remember(p);
+  return p;
+}
+let writing=false, retryTimer, nextSave=0, delay=5000;
+function retryLater() {
+  clearTimeout(retryTimer);
+  retryTimer=setTimeout(syncProfile,delay);
+  delay=Math.min(delay*2,60000);
+}
+async function syncProfile() {
+  const p=window.runAwayProfile;
+  if (!p || writing || p.conflict || !matches(p)) return;
   writing=true;
   try {
-    let attempts=0;
-    while (queuedSave) {
-      await waitUntil(nextSave);
-      if (!profile.player.isAuthorized() || profile.player.getUniqueID()!==profile.id) break;
-      const snapshot=queuedSave;
-      queuedSave=null;
-      nextSave=Date.now()+4000;
-      try {
-        await profile.player.setData({runAwayV1:snapshot},true);
-        attempts=0;
-      } catch(e) {
-        console.warn("Cloud save unavailable");
-        if (++attempts>=3) break;
-        if (!queuedSave) queuedSave=snapshot;
+    if (!p.online) {
+      const remote=await readCloud(p);
+      if (remote && remote!==p.base && remote!==p.pending) {
+        // Live Unity models must not be replaced under an active run.
+        p.conflict=true;
+        notice(4);
+        return;
       }
+      p.base=remote;
+      p.online=true;
     }
+    while (p.pending) {
+      await waitUntil(nextSave);
+      if (!matches(p)) return;
+      const snapshot=p.pending;
+      if (snapshot!==p.base) {
+        nextSave=Date.now()+4000;
+        await p.player.setData({runAwayV1:snapshot},true);
+      }
+      p.base=snapshot;
+      if (p.pending===snapshot) p.pending="";
+      remember(p);
+    }
+    delay=5000;
+    notice(null);
+  } catch {
+    p.online=false;
+    notice(0);
+    retryLater();
   } finally { writing=false; }
+}
+window.runAwaySave=value=>{
+  const p=window.runAwayProfile;
+  if (!p || !value || value.length>195000) return;
+  p.pending=value;
+  remember(p);
+  if (p.online) syncProfile();
 };
+window.addEventListener("online",syncProfile);
+const profileReady=loadProfile().catch(()=>{ notice(0); return null; }).then(p=>{
+  window.runAwayProfile=p;
+  if (p && !p.online) retryLater();
+});
+
 // Board IDs in the Yandex Games console: cups (descending), time (ascending, ms).
 const records = {cups: [], time: []};
 let game, pendingScores, syncing = false, nextWrite = 0, nextRead = 0;
@@ -151,7 +280,7 @@ profileReady.then(()=>createUnityInstance(canvas,{
   streamingAssetsUrl:"StreamingAssets",
   companyName:"{{{ COMPANY_NAME }}}",productName:"{{{ PRODUCT_NAME }}}",productVersion:"{{{ PRODUCT_VERSION }}}",
   devicePixelRatio:Math.min(window.devicePixelRatio || 1,1.5)
-},p=>loader.querySelector("progress").value=p)).then(instance=>{ game=instance; if(records.cups.length || records.time.length) displayRecords(); }).catch(fail);
+},p=>loader.querySelector("progress").value=p)).then(instance=>{ game=instance; updatePause(); if(records.cups.length || records.time.length) displayRecords(); }).catch(fail);
 </script>
 </body>
 </html>

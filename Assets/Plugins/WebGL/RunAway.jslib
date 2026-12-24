@@ -12,6 +12,9 @@ mergeInto(LibraryManager.library, {
     var p = window.runAwayProfile;
     return p && p.save ? stringToNewUTF8(p.save) : 0;
   },
+  RunAwayPreferCloud: function() {
+    return window.runAwayProfile && window.runAwayProfile.preference || 0;
+  },
   RunAwaySave: function(value) {
     if (window.runAwaySave) window.runAwaySave(UTF8ToString(value));
   },

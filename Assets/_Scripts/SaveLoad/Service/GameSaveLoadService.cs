@@ -85,7 +85,17 @@ namespace Assets._Scripts.SaveLoad.Service
 #if UNITY_WEBGL && !UNITY_EDITOR
             if (_sync)
             {
-                try { _gameSaveData = CloudProfile.Choose(local, CloudProfile.RunAwayLoad()); }
+                try
+                {
+                    var remote = CloudProfile.RunAwayLoad();
+                    int preference = CloudProfile.RunAwayPreferCloud();
+                    _gameSaveData = CloudProfile.Choose(preference != 0 ? null : local, remote);
+                    if (preference == 2 || (local != null && ReferenceEquals(local, _gameSaveData)))
+                    {
+                        var snapshot = Convert.ToBase64String(ES3.Serialize(_gameSaveData));
+                        if (snapshot != remote || preference == 2) CloudProfile.RunAwaySave(snapshot);
+                    }
+                }
                 catch (Exception)
                 {
                     _sync = false;

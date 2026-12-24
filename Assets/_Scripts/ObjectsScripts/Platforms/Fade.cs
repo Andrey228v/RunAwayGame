@@ -97,7 +97,7 @@ namespace Assets._Scripts.ObjectsScripts.Platforms
             _renderer.enabled = false;
             _renderer.SetPropertyBlock(null, 0);
             _renderer.sharedMaterial = _original;
-            _timer = DOVirtual.DelayedCall(respawnDelay, RespawnStep, true);
+            _timer = DOVirtual.DelayedCall(respawnDelay, RespawnStep, false);
         }
 
         private void RespawnStep()

@@ -3,6 +3,10 @@ using Assets._Scripts.ObjectsScripts.UI.GamePanel;
 using Assets.Input;
 using System;
 using Unity.Cinemachine;
+using Assets.Scripts.SaveLoad.Data;
+using Assets._Scripts.ObjectsScripts.Points.CheckPoint;
+using Assets._Scripts.ObjectsScripts.Points.Finish;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using VContainer;
@@ -16,6 +20,8 @@ namespace Assets._Scripts.ObjectsScripts.Camera
         private SettingsModel _settings;
         private Assets._Scripts.GameMVP.LevelLoopService _loop;
         private float _normalFar;
+        private Dictionary<string, CheckPointView> _points;
+        private FinishPointView _finish;
 
         private void ApplyDistance()
         {
@@ -42,7 +48,8 @@ namespace Assets._Scripts.ObjectsScripts.Camera
 
         [Inject]
         public void Construct(MobileInput mobile, SettingsModel settings, GamePanelModel windows,
-            Assets.Scripts.SaveLoad.Data.LevelData data, Assets._Scripts.GameMVP.LevelLoopService loop)
+            Assets.Scripts.SaveLoad.Data.LevelData data, Assets._Scripts.GameMVP.LevelLoopService loop,
+            Dictionary<string, CheckPointView> points, FinishPointView finish)
         {
             _settings = settings;
             _normalFar = _cameraCinemachine.Lens.FarClipPlane;
@@ -70,20 +77,44 @@ namespace Assets._Scripts.ObjectsScripts.Camera
             _normalFraming = _composer.Composition.ScreenPosition.y;
             _loop = loop;
             _loop.LevelFinished += FaceStart;
-            if (!data.HasActiveCheckpoint()) FaceStart();
+            _points = points;
+            _finish = finish;
+            _loop.PlayerPlaced += FaceRoute;
+            FaceRoute(data);
             _mobile.ZoomDelta += Zoom;
             _mobile.LookDelta += RotateBySwipe;
         }
 
-        private void FaceStart()
+        private void FaceRoute(LevelData data)
         {
-            _orbit.HorizontalAxis.Value = -90;
+            if (!data.HasActiveCheckpoint()) { FaceStart(); return; }
+            int last = 0;
+            foreach (var pair in data.CheckPoints)
+                if (pair.Value?.IsActivated == true && _points.ContainsKey(pair.Key) &&
+                    int.TryParse(pair.Key.Substring(2), out int n)) last = Mathf.Max(last, n);
+            var target = _points.TryGetValue("Ch" + (last + 1), out var next)
+                ? next.transform : _finish.transform;
+            var direction = target.position - data.LastCheckPointPosition.position;
+            if (direction.x * direction.x + direction.z * direction.z < .01f) return;
+            SetYaw(Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg);
+        }
+
+        private void FaceStart() => SetYaw(-90);
+
+        private void SetYaw(float yaw)
+        {
+            _cameraCinemachine.PreviousStateIsValid = false;
+            _orbit.HorizontalAxis.Value = yaw;
             _orbit.VerticalAxis.Value = 8.5f;
         }
 
         private void OnDestroy()
         {
-            if (_loop != null) _loop.LevelFinished -= FaceStart;
+            if (_loop != null)
+            {
+                _loop.LevelFinished -= FaceStart;
+                _loop.PlayerPlaced -= FaceRoute;
+            }
             if (_settings != null) _settings.DisplayChanged -= ApplyDistance;
             if (_mobile != null)
             {
@@ -101,7 +132,7 @@ namespace Assets._Scripts.ObjectsScripts.Camera
 
         private void Update()
         {
-            if (_orbit == null || _windows.Current != WindowType.InterfacePanel) return;
+            if (Time.timeScale == 0 || _orbit == null || _windows.Current != WindowType.InterfacePanel) return;
             if (!_windows.FreeCursor && Mouse.current != null)
             {
                 float wheel = Mouse.current.scroll.ReadValue().y;

@@ -118,6 +118,8 @@ namespace Assets._Scripts.GameControllers.Wallets
         //from Entery =>
         public bool SpendCoins(int amount) => _model.SpendCoins(amount);
 
+        public bool CanReceiveCoins(int amount) => _model.CanReceiveCoins(amount);
+
         public void AddConis(int count)
         {
             _model.AddCoins(count);

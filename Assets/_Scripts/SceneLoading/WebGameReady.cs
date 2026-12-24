@@ -43,6 +43,9 @@ namespace Assets._Scripts.SceneLoading
             }
         }
 
+        [UnityEngine.Scripting.Preserve]
+        public void VideoResult(string result) => Assets._Scripts.UI.RewardedVideoButton.Receive(result);
+
         private IEnumerator Start()
         {
             while (SceneManager.loadedSceneCount < SceneManager.sceneCountInBuildSettings ||

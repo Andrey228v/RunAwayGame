@@ -19,9 +19,24 @@ namespace Assets._Scripts.UI._2GameHUD
         private LanguageType _language;
         private float _opened;
         private FinishConfetti _confetti;
+        private RewardedVideoButton _video;
+
+        public void BindVideo(GameControllers.Wallets.WalletController wallet, GameControllers.IGameLoopService profile)
+        {
+            if (!RewardedVideoButton.Available || _video) return;
+            var restart = (RectTransform)_reloudButton.transform;
+            restart.anchoredPosition = new Vector2(-198, -272);
+            restart.sizeDelta = new Vector2(370, 126);
+            _again.rectTransform.sizeDelta = new Vector2(332, 88);
+            _video = RewardedVideoButton.Create(_card, _reloudButton.image.sprite, _again, wallet, profile, true);
+            var video = (RectTransform)_video.transform;
+            video.sizeDelta = new Vector2(380, 126);
+            video.anchoredPosition = new Vector2(198, -272);
+        }
 
         public void SetResults(GamePanelModel model)
         {
+            _video?.NewFinish();
             _rank = model.BoostRank;
             Localize(_language);
             _flags.text = model.FinishFlags + " / " + model.Total;
@@ -34,6 +49,7 @@ namespace Assets._Scripts.UI._2GameHUD
         public void Localize(LanguageType language)
         {
             _language = language;
+            _video?.Localize(language);
             var (speed, jump) = language switch
             {
                 LanguageType.Russian => ("Скорость", "Прыжок"),

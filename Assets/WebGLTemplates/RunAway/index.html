@@ -73,7 +73,7 @@ function releaseControls() {
   }
 }
 function updatePause() {
-  const stop=overlay || document.hidden || blurred;
+  const stop=videoActive || overlay || document.hidden || blurred;
   if (!ready || !game || stop===paused) return;
   paused=stop;
   if (stop) releaseControls();
@@ -86,12 +86,53 @@ window.addEventListener("pagehide",()=>{ blurred=true; updatePause(); });
 window.addEventListener("pageshow",()=>{ blurred=!document.hasFocus(); updatePause(); });
 for (const type of ["keydown","mousedown","touchstart","pointerdown","wheel","mousemove","touchmove"]) {
   window.addEventListener(type,e=>{
-    if (paused && (overlay || document.hidden || type==="keydown")) e.stopImmediatePropagation();
+    if (paused && (videoActive || overlay || document.hidden || type==="keydown")) e.stopImmediatePropagation();
   },true);
+}
+// A placement owns its pause independently of SDK overlays and browser focus.
+// Never infer a reward from onClose, elapsed time or the return value.
+let videoActive=false;
+function requestVideo(sdk) {
+  if (videoActive) return;
+  const send=result=>game.SendMessage("WebGameReady","VideoResult",result);
+  if (!ready || !game || paused) {
+    if (game) send("error");
+    return;
+  }
+  videoActive=true;
+  updatePause();
+  let finished=false, earned=false;
+  const finish=result=>{
+    if (finished) return;
+    finished=true;
+    clearTimeout(watchdog);
+    try { send(result); }
+    finally {
+      videoActive=false;
+      updatePause();
+    }
+  };
+  // Recover from a request that never opens, even if the SDK supplies no callback.
+  const watchdog=setTimeout(()=>finish("error"),30000);
+  try {
+    const pending=sdk.adv.showRewardedVideo({callbacks:{
+      onOpen:()=>clearTimeout(watchdog),
+      onRewarded:()=>{
+        if (finished || earned) return;
+        earned=true;
+        send("reward");
+      },
+      onClose:()=>finish("cancel"),
+      onError:()=>finish("error")
+    }});
+    pending?.catch?.(()=>finish("error"));
+  } catch { finish("error"); }
 }
 platform.then(sdk=>{
   if (!sdk) return;
   setLocale(sdk.environment?.i18n?.lang);
+  if (typeof sdk.adv?.showRewardedVideo==="function")
+    window.runAwayVideo=()=>queueMicrotask(()=>requestVideo(sdk));
   sdk.on("game_api_pause",()=>{ overlay=true; updatePause(); });
   sdk.on("game_api_resume",()=>{ overlay=false; updatePause(); });
 });

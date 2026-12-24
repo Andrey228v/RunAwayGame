@@ -9,7 +9,8 @@ namespace Assets._Scripts.GameControllers.Wallets
     public class WalletModel
     {
         private WalletData _data;
-        private readonly int _maxCoins = 999999;
+        private const int _maxCoins = 999999;
+        public bool CanReceiveCoins(int amount) => amount > 0 && _data.Coins <= _maxCoins - amount;
         //private readonly int _minCoins = 0;
         private IGameLogger _gameLogger;
 

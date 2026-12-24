@@ -1,4 +1,6 @@
 mergeInto(LibraryManager.library, {
+  RunAwayHasVideo: function() { return window.runAwayVideo ? 1 : 0; },
+  RunAwayShowVideo: function() { window.runAwayVideo(); },
   RunAwayLanguage: function() {
     return window.runAwayLanguage === "ru" ? 0 : window.runAwayLanguage === "tr" ? 2 : 1;
   },

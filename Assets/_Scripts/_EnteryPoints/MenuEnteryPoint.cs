@@ -65,7 +65,7 @@ namespace Assets._Scripts.EnteryPoints
         public void Initialize()
         {
             _walletController.AddView(_menuTabsView);
-            _shopView.Bind(_shop, _walletController, _language);
+            _shopView.Bind(_shop, _walletController, _language, _gameLoopController);
 
             _rewards.Bind(_achievmentsController, _language);
             _menuTabsView.GetComponent<RunFeedback>().Bind(_achievmentsController, _rewards, _language, _windows);

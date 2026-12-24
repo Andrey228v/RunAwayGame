@@ -1,4 +1,4 @@
-﻿using Assets.Scripts.SaveLoad;
+using Assets.Scripts.SaveLoad;
 using Assets._Scripts.GameControllers;
 using Assets._Scripts.GameMVP.LevelLoop.Participants;
 using Assets.Scripts.SaveLoad.Data;
@@ -84,7 +84,9 @@ namespace Assets._Scripts.GameMVP
             }
 
             State = LevelState.Finishing;
+            int previous = _levelData.BestRunMs;
             _operations.FinishAll(_levelData);
+            IsNewPersonalBest = _levelData.BestRunMs > 0 && (previous == 0 || _levelData.BestRunMs < previous);
             _gameLoopService.NotifyLevelFinished();
             // A failed write must not replay finish handlers or leave the player paused without a HUD.
             _finishSavePending = true;
@@ -135,6 +137,7 @@ namespace Assets._Scripts.GameMVP
         {
             // Controllers hold this LevelData for the lifetime of the loaded scene.
             ResetLevel(_config);
+            _levelData.BestRunMs = _levelData.ActiveRunMs = 0;
             _levelData.CheckPoints.Clear();
             _levelData.Coins.Clear();
             _levelData.PlayerData = new PlayerData();

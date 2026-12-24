@@ -14,6 +14,7 @@ namespace Assets._Scripts.ObjectsScripts.Camera
         [SerializeField] private CinemachineCamera _cameraCinemachine;
 
         private SettingsModel _settings;
+        private Assets._Scripts.GameMVP.LevelLoopService _loop;
         private float _normalFar;
 
         private void ApplyDistance()
@@ -40,7 +41,8 @@ namespace Assets._Scripts.ObjectsScripts.Camera
         public CinemachineCamera CameraCinemachine => _cameraCinemachine;
 
         [Inject]
-        public void Construct(MobileInput mobile, SettingsModel settings, GamePanelModel windows)
+        public void Construct(MobileInput mobile, SettingsModel settings, GamePanelModel windows,
+            Assets.Scripts.SaveLoad.Data.LevelData data, Assets._Scripts.GameMVP.LevelLoopService loop)
         {
             _settings = settings;
             _normalFar = _cameraCinemachine.Lens.FarClipPlane;
@@ -66,12 +68,22 @@ namespace Assets._Scripts.ObjectsScripts.Camera
             _orbit.VerticalAxis.Range = new Vector2(0, 60);
             _composer = _cameraCinemachine.GetComponent<CinemachineRotationComposer>();
             _normalFraming = _composer.Composition.ScreenPosition.y;
+            _loop = loop;
+            _loop.LevelFinished += FaceStart;
+            if (!data.HasActiveCheckpoint()) FaceStart();
             _mobile.ZoomDelta += Zoom;
             _mobile.LookDelta += RotateBySwipe;
         }
 
+        private void FaceStart()
+        {
+            _orbit.HorizontalAxis.Value = -90;
+            _orbit.VerticalAxis.Value = 10;
+        }
+
         private void OnDestroy()
         {
+            if (_loop != null) _loop.LevelFinished -= FaceStart;
             if (_settings != null) _settings.DisplayChanged -= ApplyDistance;
             if (_mobile != null)
             {

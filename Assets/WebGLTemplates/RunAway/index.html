@@ -32,6 +32,96 @@ window.addEventListener("runaway-ready",async()=>{
   const ysdk=await platform;
   if(ysdk) ysdk.features.LoadingAPI.ready();
 },{once:true});
+// Read the signed-in profile before Unity constructs GameSaveLoadService.
+// A failed or timed-out read must never replace a remote save with a blank one.
+async function readProfile() {
+  const sdk = await platform;
+  if (!sdk) return null;
+  const player = await sdk.getPlayer();
+  if (!player.isAuthorized()) return null;
+  const id = player.getUniqueID();
+  if (!id) return null;
+  const data = await player.getData(["runAwayV1"]);
+  if (data.runAwayV1 != null && typeof data.runAwayV1 !== "string") return null;
+  return {player,id,save:data.runAwayV1 || ""};
+}
+const profileReady = Promise.race([
+  readProfile().catch(()=>null),
+  new Promise(resolve=>setTimeout(()=>resolve(null),5000))
+]).then(profile=>{ window.runAwayProfile=profile; });
+let queuedSave=null, writing=false, nextSave=0;
+window.runAwaySave = async value => {
+  const profile=window.runAwayProfile;
+  if (!profile || !value || value.length>195000) return;
+  queuedSave=value;
+  if (writing) return;
+  writing=true;
+  try {
+    let attempts=0;
+    while (queuedSave) {
+      await waitUntil(nextSave);
+      if (!profile.player.isAuthorized() || profile.player.getUniqueID()!==profile.id) break;
+      const snapshot=queuedSave;
+      queuedSave=null;
+      nextSave=Date.now()+4000;
+      try {
+        await profile.player.setData({runAwayV1:snapshot},true);
+        attempts=0;
+      } catch(e) {
+        console.warn("Cloud save unavailable");
+        if (++attempts>=3) break;
+        if (!queuedSave) queuedSave=snapshot;
+      }
+    }
+  } finally { writing=false; }
+};
+// Board IDs in the Yandex Games console: cups (descending), time (ascending, ms).
+const records = {cups: [], time: []};
+let game, pendingScores, syncing = false, nextWrite = 0, nextRead = 0;
+const waitUntil = t => new Promise(resolve => setTimeout(resolve, Math.max(0, t-Date.now())));
+function displayRecords() {
+  if (game) game.SendMessage("StartRecords","SetRecords",JSON.stringify(records));
+}
+async function improve(sdk, id, score) {
+  if (!window.runAwayProfile || !(score > 0) || !await sdk.isAvailableMethod("leaderboards.setScore") ||
+      !await sdk.isAvailableMethod("leaderboards.getPlayerEntry")) return;
+  try {
+    const old = await sdk.leaderboards.getPlayerEntry(id);
+    if (id === "time" ? old.score <= score : old.score >= score) return;
+  } catch (e) {
+    if (e.code !== "LEADERBOARD_PLAYER_NOT_PRESENT") throw e;
+  }
+  await waitUntil(nextWrite);
+  nextWrite = Date.now()+1100;
+  await sdk.leaderboards.setScore(id,score);
+}
+window.runAwayRecords = async (cups,time) => {
+  pendingScores = {cups,time};
+  if (syncing) return;
+  syncing = true;
+  try {
+    const sdk = await platform;
+    if (!sdk) return;
+    while (pendingScores) {
+      await waitUntil(nextRead);
+      const scores = pendingScores;
+      pendingScores = null;
+      for (const id of ["cups","time"]) {
+        try { await improve(sdk,id,scores[id]); }
+        catch(e) { console.warn("Record update",id,e.code); }
+        try {
+          const result = await sdk.leaderboards.getEntries(id,{quantityTop:3,includeUser:false});
+          records[id] = result.entries.slice(0,3).map(e=>({
+            rank:e.rank, score:e.score,
+            player:Array.from(e.player.publicName||"").slice(0,24).join("").replace(/[\x00-\x1f\x7f]/g," ")
+          }));
+          displayRecords();
+        } catch(e) { console.warn("Record list",id,e.code); }
+      }
+      nextRead=Date.now()+32000;
+    }
+  } finally { syncing=false; }
+};
 // Keep Tab in the game while it controls the pointer.
 window.addEventListener("keydown", e => {
   if (e.key === "Tab" && document.activeElement === canvas) e.preventDefault();
@@ -41,14 +131,14 @@ document.addEventListener("dragstart",e=>e.preventDefault());
 </script>
 <script src="Build/{{{ LOADER_FILENAME }}}"></script>
 <script>
-createUnityInstance(canvas,{
+profileReady.then(()=>createUnityInstance(canvas,{
   dataUrl:"Build/{{{ DATA_FILENAME }}}",
   frameworkUrl:"Build/{{{ FRAMEWORK_FILENAME }}}",
   codeUrl:"Build/{{{ CODE_FILENAME }}}",
   streamingAssetsUrl:"StreamingAssets",
   companyName:"{{{ COMPANY_NAME }}}",productName:"{{{ PRODUCT_NAME }}}",productVersion:"{{{ PRODUCT_VERSION }}}",
   devicePixelRatio:Math.min(window.devicePixelRatio || 1,1.5)
-},p=>loader.querySelector("progress").value=p).catch(fail);
+},p=>loader.querySelector("progress").value=p)).then(instance=>{ game=instance; if(records.cups.length || records.time.length) displayRecords(); }).catch(fail);
 </script>
 </body>
 </html>

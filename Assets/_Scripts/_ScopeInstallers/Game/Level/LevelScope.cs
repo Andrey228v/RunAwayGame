@@ -59,6 +59,7 @@ namespace Assets._Scripts.Installers
             builder.RegisterEntryPoint<LevelEnteryPoint>();
             builder.RegisterEntryPoint<LevelAudio>();
             builder.RegisterEntryPoint<RouteGuide>();
+            builder.RegisterEntryPoint<StartRecords>();
             builder.RegisterEntryPoint<LevelAchievementTracker>();
 
             var start = _startGate != null

@@ -10,6 +10,10 @@ namespace Assets._Scripts.SaveLoad.Service
     public class GameSaveLoadService : IDisposable
     {
         private readonly EasySaveSystem _saveSystem;
+        private readonly string _key = SaveUtilites.GAME_SAVE_KEY;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        private bool _sync;
+#endif
         private GameSaveData _gameSaveData;
         private readonly IGameLogger _gameLogger;
 
@@ -21,6 +25,11 @@ namespace Assets._Scripts.SaveLoad.Service
             _saveSystem = saveSystem;
             _gameLogger = gameLogger;
 
+#if UNITY_WEBGL && !UNITY_EDITOR
+            var account = CloudProfile.RunAwayAccount();
+            _sync = !string.IsNullOrEmpty(account);
+            if (_sync) _key += "_" + account;
+#endif
             LoadOrCreateSave();
         }
 
@@ -36,8 +45,15 @@ namespace Assets._Scripts.SaveLoad.Service
         public void SaveGame()
         {
             _gameLogger.Log("GameSaveLoadService Save game", "Save");
-            _gameSaveData.LastSaveTime = DateTime.Now;
-            _saveSystem.Save(SaveUtilites.GAME_SAVE_KEY, _gameSaveData);
+            _gameSaveData.LastSaveTime = DateTime.UtcNow;
+            _saveSystem.Save(_key, _gameSaveData);
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if (_sync)
+            {
+                try { CloudProfile.RunAwaySave(Convert.ToBase64String(ES3.Serialize(_gameSaveData))); }
+                catch (Exception) { UnityEngine.Debug.LogWarning("Cloud snapshot unavailable. Saved locally."); }
+            }
+#endif
         }
 
         public void ResetSaveData()
@@ -64,17 +80,22 @@ namespace Assets._Scripts.SaveLoad.Service
         {
             _gameLogger.Log("GameSaveLoadService LoadOrCreateSave", "Service");
 
-            if (_saveSystem.HasKey(SaveUtilites.GAME_SAVE_KEY))
+            var local = _saveSystem.HasKey(_key) ? _saveSystem.Load<GameSaveData>(_key) : null;
+            _gameSaveData = local;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if (_sync)
             {
-                _gameSaveData = _saveSystem.Load<GameSaveData>(SaveUtilites.GAME_SAVE_KEY);
-                LevelSaveMigration.Apply(_gameSaveData);
+                try { _gameSaveData = CloudProfile.Choose(local, CloudProfile.RunAwayLoad()); }
+                catch (Exception)
+                {
+                    _sync = false;
+                    UnityEngine.Debug.LogWarning("Invalid cloud profile. Cloud writes disabled for this session.");
+                }
             }
-            else
-            {
-                _gameSaveData = CreateSaveDataStandart();
-
-                _saveSystem.Save(SaveUtilites.GAME_SAVE_KEY, _gameSaveData);
-            }
+#endif
+            _gameSaveData ??= CreateSaveDataStandart();
+            LevelSaveMigration.Apply(_gameSaveData);
+            if (_gameSaveData != local) _saveSystem.Save(_key, _gameSaveData);
         }
     }
 }

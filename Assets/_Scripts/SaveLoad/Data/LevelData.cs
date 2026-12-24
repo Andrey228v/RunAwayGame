@@ -1,4 +1,4 @@
-﻿using Assets._Scripts.SaveLoad.Data;
+using Assets._Scripts.SaveLoad.Data;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -11,6 +11,8 @@ namespace Assets.Scripts.SaveLoad.Data
         public string Id;
         public bool IsLevelStart; // Был ли уровень запущен до этого запуска ??
         public int ProgressMax;
+        public int BestRunMs;
+        public int ActiveRunMs;
         public int CurrentProgress;
         public LastCheckPointData LastCheckPointPosition;
         public PlayerData PlayerData; // под вопросом. Вроде как не используется...

@@ -1,4 +1,4 @@
-﻿using Assets._Scripts.SaveLoad.Data.Interfaces;
+using Assets._Scripts.SaveLoad.Data.Interfaces;
 using Assets._Scripts.Utilites.Loger;
 using Assets.Scripts.SaveLoad.Data;
 using System;
@@ -12,6 +12,10 @@ namespace Assets._Scripts.ObjectsScripts.Points.CheckPoint
         private readonly IGameLogger _gameLogger;
         private readonly CheckPointDictinaryModel _dictinaryModel;
         private readonly Dictionary<string, CheckPointView> _dictinaryView;
+
+        private double? _startedAt;
+        private int ElapsedMs => _startedAt is double start
+            ? (int)Math.Clamp((Time.timeAsDouble - start) * 1000, 1, int.MaxValue) : 0;
 
         public event Action<Vector3> CheckPointReached;
         public event Action<int, int> ProgressChanged;
@@ -94,6 +98,7 @@ namespace Assets._Scripts.ObjectsScripts.Points.CheckPoint
         {
             if (_dictinaryModel.ObjectModelds.TryGetValue(id, out var model))
             {
+                if (status && id == "Ch1" && !model.IsActivate) _startedAt ??= Time.timeAsDouble;
                 model.SetActivateStatus(status);
                 model.Take(coords);
             }
@@ -114,6 +119,11 @@ namespace Assets._Scripts.ObjectsScripts.Points.CheckPoint
 
         public void Finish(LevelData levelData)
         {
+            int elapsed = ElapsedMs;
+            if (elapsed > 0 && (levelData.BestRunMs == 0 || elapsed < levelData.BestRunMs))
+                levelData.BestRunMs = elapsed;
+            _startedAt = null;
+            levelData.ActiveRunMs = 0;
             foreach (var model in _dictinaryModel.ObjectModelds.Values)
             {
                 model.Reset();
@@ -127,6 +137,7 @@ namespace Assets._Scripts.ObjectsScripts.Points.CheckPoint
 
         public void ResetAllObjects(LevelConfig levelConfig)
         {
+            _startedAt = null;
             foreach (var model in _dictinaryModel.ObjectModelds.Values)
             {
                 model.Reset();
@@ -137,6 +148,7 @@ namespace Assets._Scripts.ObjectsScripts.Points.CheckPoint
         {
             if (levelData == null) return;
 
+            levelData.ActiveRunMs = ElapsedMs;
             // Keep records belonging to objects absent from this version of the scene.
             foreach (var pair in _dictinaryModel.ObjectModelds)
             {
@@ -148,6 +160,8 @@ namespace Assets._Scripts.ObjectsScripts.Points.CheckPoint
 
         public void Load(LevelData levelData)
         {
+            _startedAt = levelData != null && levelData.ActiveRunMs > 0 && levelData.HasActiveCheckpoint()
+                ? Time.timeAsDouble - levelData.ActiveRunMs / 1000d : (double?)null;
             if (levelData?.CheckPoints == null || levelData.CheckPoints.Count == 0)
             {
                 _gameLogger.Log("No check point data to load, using defaults");

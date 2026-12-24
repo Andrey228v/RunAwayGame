@@ -68,6 +68,7 @@ namespace Assets._Scripts.EnteryPoints
             _shopView.Bind(_shop, _walletController, _language);
 
             _rewards.Bind(_achievmentsController, _language);
+            _menuTabsView.GetComponent<RunFeedback>().Bind(_achievmentsController, _rewards, _language, _windows);
             _languageManger.AddLangageFlip(_menuTabsView);
             _languageController.AddView(_viewLanguageMenu);
             _settingsController.AddView(_menuTabsView);

@@ -41,13 +41,39 @@ namespace Assets._Scripts.GameControllers.Achievments
             new AchievementGoal("champion",10,250,0,"Чемпион|Champion|Şampiyon", "Заверши 10 забегов|Finish 10 runs|10 koşu tamamla"),
             new AchievementGoal("ACh_6",10,5,2,"Копилка|Piggy bank|Kumbara", "Заработай 10 монет|Earn 10 coins|10 altın kazan"),
             new AchievementGoal("style",1,15,0,"Модник|Trendsetter|Moda öncüsü", "Купи первый предмет|Buy your first item|İlk eşyanı satın al"),
-            new AchievementGoal("collector",5,100,0,"Коллекционер|Collector|Koleksiyoncu", "Купи 5 разных предметов|Buy 5 different items|5 farklı eşya satın al")
+            new AchievementGoal("collector",5,100,0,"Коллекционер|Collector|Koleksiyoncu", "Купи 5 разных предметов|Buy 5 different items|5 farklı eşya satın al"),
+            new AchievementGoal("flags15",15,15,0,"Разгон|Up to speed|Hızlan", "Пройди 15 точек за забег|Reach 15 flags in a run|Tek koşuda 15 nokta geç"),
+            new AchievementGoal("flags25",25,25,0,"На высоте|High flyer|Zirvede", "Пройди 25 точек за забег|Reach 25 flags in a run|Tek koşuda 25 nokta geç"),
+            new AchievementGoal("flags35",35,40,1,"Без пропусков|Every flag|Eksiksiz", "Пройди все 35 точек за забег|Reach all 35 flags in a run|Tek koşuda 35 nokta geç"),
+            new AchievementGoal("gold30",30,10,0,"Золотая тропа|Gold trail|Altın yol", "Собери 30 монет за забег|Collect 30 coins in one run|Tek koşuda 30 altın topla"),
+            new AchievementGoal("gold75",75,25,0,"Кладоискатель|Treasure hunter|Hazine avcısı", "Собери 75 монет за забег|Collect 75 coins in one run|Tek koşuda 75 altın topla"),
+            new AchievementGoal("gold146",146,60,1,"Всё золото|All the gold|Tüm altınlar", "Собери 146 монет за забег|Collect 146 coins in one run|Tek koşuda 146 altın topla"),
+            new AchievementGoal("wings",1,5,0,"Расправь крылья|Spread your wings|Kanatlan", "Надень любые крылья|Equip any wings|Kanat tak"),
+            new AchievementGoal("trail",1,5,0,"Яркий след|Light it up|Işık izi", "Выбери любой след|Equip any trail|Bir iz seç"),
+            new AchievementGoal("outfit",1,15,0,"Полный комплект|Full outfit|Tam takım", "Надень скин, крылья и след|Equip a skin, wings and a trail|Kostüm, kanat ve iz tak")
         });
 
         private readonly AchievmentDictinaryModel _models;
         private readonly WalletController _wallet;
         private readonly GameSaveLoadService _storage;
         public event Action Changed;
+        private readonly Queue<int> _notices = new();
+        public bool TryGetNotice(out int index) => _notices.TryDequeue(out index);
+
+        private void OnUnlocked(AchievmentData data)
+        {
+            for (int i = 0; i < Goals.Count; i++)
+                if (Goals[i].Id == data.Id) { _notices.Enqueue(i); return; }
+        }
+
+        public void RecordOutfit(string skin, string wings, string trail)
+        {
+            if (!string.IsNullOrEmpty(wings)) RecordBest("wings", 1);
+            if (!string.IsNullOrEmpty(trail)) RecordBest("trail", 1);
+            if (!string.IsNullOrEmpty(skin) && skin != "classic" &&
+                !string.IsNullOrEmpty(wings) && !string.IsNullOrEmpty(trail))
+                RecordBest("outfit", 1);
+        }
 
         public AchievmentsController(AchievmentDictinaryModel models, WalletController wallet, GameSaveLoadService storage)
         {
@@ -58,6 +84,7 @@ namespace Assets._Scripts.GameControllers.Achievments
 
         public void Load(GameSaveData profile)
         {
+            _notices.Clear();
             var entries = profile.AchievmentsData ??= new Dictionary<string, AchievmentData>();
             foreach (var goal in Goals)
             {
@@ -77,6 +104,7 @@ namespace Assets._Scripts.GameControllers.Achievments
                     if (goal.Cups > 0) reward.AddRevard(new GobeletReward(goal.Cups, _wallet));
                     _models.TryAddObject(goal.Id, data, reward);
                     Model(goal).OnAchievementDataChanged += Notify;
+                    Model(goal).OnUnlock += OnUnlocked;
                 }
             }
             RecordPurchases(profile.ShopData?.Owned?.Distinct().Count() ?? 0);
@@ -118,7 +146,10 @@ namespace Assets._Scripts.GameControllers.Achievments
         {
             foreach (var goal in Goals)
                 if (_models.TryGetModel(goal.Id, out var model))
+                {
                     model.OnAchievementDataChanged -= Notify;
+                    model.OnUnlock -= OnUnlocked;
+                }
         }
     }
 }

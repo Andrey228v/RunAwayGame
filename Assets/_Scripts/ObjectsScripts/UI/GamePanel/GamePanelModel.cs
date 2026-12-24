@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 namespace Assets._Scripts.ObjectsScripts.UI.GamePanel
 {
@@ -13,6 +13,18 @@ namespace Assets._Scripts.ObjectsScripts.UI.GamePanel
     public class GamePanelModel
     {
         public WindowType Current { get; private set; } = WindowType.InterfacePanel;
+
+        public bool FreeCursor { get; set; }
+        public int FinishFlags { get; private set; }
+        public int FinishCoins { get; private set; }
+        public int TotalCoins { get; private set; }
+
+        public void CaptureFinish(int coins, int totalCoins)
+        {
+            FinishFlags = Reached;
+            FinishCoins = coins;
+            TotalCoins = totalCoins;
+        }
 
         public int Reached { get; private set; }
         public int Total { get; private set; }

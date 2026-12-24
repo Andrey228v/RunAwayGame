@@ -21,7 +21,7 @@ namespace Assets._Scripts.UI._1MenuWindow.Achievements
 
             public void Layout(bool tall, int i)
             {
-                Place(Panel.rectTransform, 0, tall ? 278 - i * 401 : 86 - i * 209, tall ? 958 : 1380, tall ? 376 : 196);
+                Place(Panel.rectTransform, 0, tall ? 234 - i * 373 : 86 - i * 209, tall ? 958 : 1380, tall ? 358 : 196);
                 Place(Icon.rectTransform, tall ? -350 : -575, tall ? 65 : 0, 164, 164);
                 Place(Title.rectTransform, tall ? 98 : -200, tall ? 120 : 56, tall ? 660 : 550, 64);
                 Place(Task.rectTransform, tall ? 98 : -200, tall ? 55 : -1, tall ? 660 : 550, 54);
@@ -43,7 +43,18 @@ namespace Assets._Scripts.UI._1MenuWindow.Achievements
 
         private AchievmentsController _controller;
         private LanguageModel _language;
+        public Sprite Icon(int index) => _icons[index];
         private int _page;
+        private int _pending;
+        private float _pulse;
+
+        public void AnimateBadge()
+        {
+            if (_pulse <= 0 || !_badge.isActiveAndEnabled) return;
+            _pulse = Mathf.Max(0, _pulse - Time.unscaledDeltaTime);
+            float t = _pulse / .45f;
+            _badge.transform.parent.localScale = Vector3.one * (1 + .24f * t * Mathf.Sin(t * Mathf.PI));
+        }
         private bool? _portrait;
         private Coroutine _animation;
         private int Lang => _language.CurrentLanguage switch
@@ -73,7 +84,7 @@ namespace Assets._Scripts.UI._1MenuWindow.Achievements
             {
                 int slot = i;
                 _tabs[i].onClick.AddListener(() => Select(slot));
-                _rows[i].Claim.onClick.AddListener(() => Claim(slot));
+                if (i < _rows.Length) _rows[i].Claim.onClick.AddListener(() => Claim(slot));
             }
         }
 
@@ -110,7 +121,7 @@ namespace Assets._Scripts.UI._1MenuWindow.Achievements
         private void Refresh()
         {
             int complete = 0, ready = 0;
-            for (int tab = 0; tab < 3; tab++)
+            for (int tab = 0; tab < _tabs.Length; tab++)
             {
                 int pending = 0;
                 for (int i = 0; i < 3; i++)
@@ -123,6 +134,8 @@ namespace Assets._Scripts.UI._1MenuWindow.Achievements
                 _dots[tab].transform.parent.gameObject.SetActive(pending > 0);
                 _dots[tab].text = pending.ToString();
             }
+            if (ready > _pending) _pulse = .45f;
+            _pending = ready;
             _badge.transform.parent.gameObject.SetActive(ready > 0);
             _badge.text = ready.ToString();
             if (!isActiveAndEnabled) return;
@@ -131,9 +144,13 @@ namespace Assets._Scripts.UI._1MenuWindow.Achievements
             _labels[0].text = T("Забег","Run","Koşu");
             _labels[1].text = T("Финиш","Finish","Bitiş");
             _labels[2].text = T("Коллекция","Collection","Koleksiyon");
-            for (int i = 0; i < 3; i++)
-            {
+            _labels[3].text = T("Точки","Flags","Noktalar");
+            _labels[4].text = T("Золото","Gold","Altın");
+            _labels[5].text = T("Стиль","Style","Tarz");
+            for (int i = 0; i < _tabs.Length; i++)
                 _tabs[i].image.sprite = i == _page ? _active : _idle;
+            for (int i = 0; i < _rows.Length; i++)
+            {
                 int index = _page * 3 + i;
                 var row = _rows[i];
                 var goal = AchievmentsController.Goals[index];
@@ -201,12 +218,12 @@ namespace Assets._Scripts.UI._1MenuWindow.Achievements
             float w = tall ? 1020 : 1460, h = tall ? 1540 : 910;
             Place((RectTransform)transform, 0, 0, w, h);
             Place(_header, 0, h/2 - 74, w, 148);
-            for (int i = 0; i < 3; i++)
-            {
-                float step = tall ? 326 : 470;
-                Place((RectTransform)_tabs[i].transform, (i-1)*step, h/2 - 210, step-14, 102);
-                _rows[i].Layout(tall,i);
-            }
+            int columns = tall ? 3 : 6;
+            float step = (w - 48) / columns;
+            for (int i = 0; i < _tabs.Length; i++)
+                Place((RectTransform)_tabs[i].transform, (i % columns - (columns-1)*.5f)*step,
+                    h/2 - (tall ? 195 + i / columns * 82 : 210), step-12, tall ? 74 : 102);
+            for (int i = 0; i < _rows.Length; i++) _rows[i].Layout(tall,i);
         }
     }
 }

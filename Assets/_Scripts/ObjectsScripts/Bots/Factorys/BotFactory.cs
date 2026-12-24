@@ -39,7 +39,35 @@ namespace Assets._Scripts.ObjectsScripts.Bots.Factorys
             if (index % 2 == 0)
                 ApplySkin(agent, Skins[index / 2 % Skins.Length]);
 
+            // A few matching sets, plus runners with a single accessory.
+            switch (index % 12)
+            {
+                case 0: Attach(agent, "frost", "stream"); break;
+                case 1: Attach(agent, null, "orbit"); break;
+                case 2: Attach(agent, "nova", null); break;
+                case 4: Attach(agent, "blaze", "flare"); break;
+                case 7: Attach(agent, "frost", null); break;
+                case 10: Attach(agent, null, "stream"); break;
+            }
+
             return new Bot(agent, _states.Create(agent), progress);
+        }
+
+        private static void Attach(NavMeshCharacter agent, string wings, string trail)
+        {
+            if (wings != null)
+            {
+                var body = agent.GetComponentInChildren<SkinnedMeshRenderer>();
+                var spine = body ? Array.Find(body.bones, b => b && b.name == "mixamorig:Spine2") : null;
+                if (spine) Equip(wings, spine);
+            }
+            if (trail != null) Equip(trail, agent.transform);
+        }
+
+        private static void Equip(string id, Transform anchor)
+        {
+            var prefab = Resources.Load<GameObject>("RunShop/" + id);
+            if (prefab) UnityEngine.Object.Instantiate(prefab, anchor, false);
         }
 
         private static void ApplySkin(NavMeshCharacter agent, string id)

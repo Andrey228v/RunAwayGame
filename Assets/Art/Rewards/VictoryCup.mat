@@ -25,8 +25,8 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _Lift: 0.12
-    - _Speed: 0
+    - _Lift: 0.24
+    - _Speed: 1.15
     m_Colors: []
   m_BuildTextureStacks: []
   m_AllowLocking: 1

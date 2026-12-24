@@ -67,8 +67,11 @@ namespace Assets._Scripts.GameControllers.GameShop
                 if (!HasValidSelection(slot, id))
                     SetSlot(slot, slot == Category.Character ? "classic" : "");
             }
+            RecordOutfit();
             Changed?.Invoke();
         }
+
+        private void RecordOutfit() => _goals.RecordOutfit(_data.Character, _data.Wings, _data.Trail);
 
         private bool HasValidSelection(Category slot, string id)
         {
@@ -123,6 +126,7 @@ namespace Assets._Scripts.GameControllers.GameShop
         private void Apply(Category slot, string id)
         {
             SetSlot(slot, id);
+            RecordOutfit();
             _storage.SaveGame();
             Changed?.Invoke();
         }

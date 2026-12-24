@@ -1,5 +1,7 @@
-﻿using Assets._Scripts.ObjectsScripts.UI.GamePanel;
+using Assets._Scripts.GameMVP.Language;
+using Assets._Scripts.ObjectsScripts.UI.GamePanel;
 using System;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -7,43 +9,53 @@ namespace Assets._Scripts.UI._2GameHUD
 {
     public class GameWinPanelView : MonoBehaviour, IPanel
     {
-        [Header("Buttons")]
-        [SerializeField] private Button _backToMenuButton;
         [SerializeField] private Button _reloudButton;
+        [SerializeField] private RectTransform _card;
+        [SerializeField] private TMP_Text _title, _prize, _again;
+        [SerializeField] private TMP_Text _flags, _coins;
+        private float _opened;
 
-        public event Action OnButtonBackToMenuClick;
-        public event Action<WindowType> OnButtonBackToGameClick;
-
-        public bool IsVisible { get; private set; }
-
-        public string Name {  get;  set; } 
-
-#if UNITY_EDITOR
-        public void OnValidate()
+        public void SetResults(GamePanelModel model)
         {
-            if (_backToMenuButton == null)
-            {
-                Debug.LogError($"{gameObject.name}: _backToMenuButton is not set!", this);
-            }
-
-            if (_reloudButton == null)
-            {
-                Debug.LogError($"{gameObject.name}: _reloudButton is not set!", this);
-            }
+            _flags.text = model.FinishFlags + " / " + model.Total;
+            _coins.text = model.FinishCoins + " / " + model.TotalCoins;
         }
-#endif
+        public event Action<WindowType> OnButtonBackToGameClick;
+        public bool IsVisible { get; private set; }
+        public string Name { get; set; }
+
+        public void Localize(LanguageType language)
+        {
+            (_title.text, _prize.text, _again.text) = language switch
+            {
+                LanguageType.Russian => ("Финиш!", "Кубок получен", "Ещё раз"),
+                LanguageType.Turkish => ("Bitiş!", "Kupa kazandın", "Tekrar oyna"),
+                _ => ("Finish!", "Trophy earned", "Play again")
+            };
+        }
 
         private void OnEnable()
         {
-            _backToMenuButton.onClick.AddListener(ClickBackToMenu);
+            _opened = Time.unscaledTime;
             _reloudButton.onClick.AddListener(ClickBackToGame);
+            LateUpdate();
         }
 
-        private void OnDisable()
+        private void LateUpdate()
         {
-            _backToMenuButton.onClick.RemoveListener(ClickBackToMenu);
-            _reloudButton.onClick.RemoveListener(ClickBackToGame);
+            var area = UnityEngine.Device.Screen.safeArea;
+            var panel = (RectTransform)transform;
+            if (Screen.width == 0 || Screen.height == 0 || area.width <= 0 || area.height <= 0) return;
+            float unit = panel.rect.width / Screen.width;
+            _card.anchoredPosition = (area.center - new Vector2(Screen.width, Screen.height) * .5f) * unit;
+            // Leave the upper strip clear for a finish achievement.
+            _card.anchoredPosition += Vector2.down * (area.height * .045f * unit);
+            float fit = Mathf.Min(area.width / 1020f, area.height / 950f) * unit;
+            float t = Mathf.Clamp01((Time.unscaledTime - _opened) / .32f) - 1f;
+            _card.localScale = Vector3.one * (fit * (1f + .32f * t * t * (2.6f * t + 1.6f)));
         }
+
+        private void OnDisable() => _reloudButton.onClick.RemoveListener(ClickBackToGame);
 
         public void Show()
         {
@@ -57,14 +69,6 @@ namespace Assets._Scripts.UI._2GameHUD
             IsVisible = false;
         }
 
-        private void ClickBackToMenu()
-        {
-            OnButtonBackToMenuClick?.Invoke();
-        }
-
-        private void ClickBackToGame()
-        {
-            OnButtonBackToGameClick?.Invoke(WindowType.InterfacePanel);
-        }
+        private void ClickBackToGame() => OnButtonBackToGameClick?.Invoke(WindowType.InterfacePanel);
     }
 }

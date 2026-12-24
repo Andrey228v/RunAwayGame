@@ -117,7 +117,22 @@ namespace Assets._Scripts.UI._1MenuWindow
 
         private MenuScreenLayout _layout;
 
-        private void LateUpdate() => _layout?.Refresh();
+        private WalletGain _coins, _cups;
+
+        private void Awake()
+        {
+            _coins = new WalletGain(_goldsTextAmount, new Color32(255, 224, 52, 255));
+            _cups = new WalletGain(_gobeletsTextAmount, new Color32(103, 255, 238, 255));
+            foreach (var button in new[] { _shopButton, _settingsButton, _soundControllButton, _achievementsButton, _exitButton })
+                button.gameObject.AddComponent<HudPress>();
+        }
+
+        private void LateUpdate()
+        {
+            _layout?.Refresh();
+            _coins.Tick();
+            _cups.Tick();
+        }
 
         private void OnEnable()
         {
@@ -268,12 +283,14 @@ namespace Assets._Scripts.UI._1MenuWindow
 
         public void SetCoinsCountText(int actualCoin, int addCoin)
         {
-            _goldsTextAmount.text  = actualCoin.ToString();
+            _goldsTextAmount.text = actualCoin.ToString();
+            _coins?.Show(addCoin);
         }
 
         public void SetGobeletsCountText(int actualGobelets, int addGobelets)
         {
             _gobeletsTextAmount.text = actualGobelets.ToString();
+            _cups?.Show(addGobelets);
         }
 
         public void SetLanguage(LanguageConfig languageConfig)

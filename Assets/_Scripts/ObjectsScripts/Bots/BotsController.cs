@@ -39,7 +39,12 @@ namespace Assets._Scripts.ObjectsScripts.Bots
             {
                 _nextCheck = Time.fixedTime + CheckInterval;
                 if (!_player) _player = UnityEngine.Object.FindAnyObjectByType<PlayerMB>();
-                if (_player && _player.isActiveAndEnabled) Distribute(_player.transform.position);
+                if (_player && _player.isActiveAndEnabled)
+                {
+                    var position = _player.transform.position;
+                    Distribute(position);
+                    foreach (var bot in _bots) bot.UpdateCosmetics(position);
+                }
             }
 
             foreach (var bot in _bots)

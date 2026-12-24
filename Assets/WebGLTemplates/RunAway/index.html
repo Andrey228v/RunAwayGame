@@ -32,6 +32,10 @@ window.addEventListener("runaway-ready",async()=>{
   const ysdk=await platform;
   if(ysdk) ysdk.features.LoadingAPI.ready();
 },{once:true});
+// Keep Tab in the game while it controls the pointer.
+window.addEventListener("keydown", e => {
+  if (e.key === "Tab" && document.activeElement === canvas) e.preventDefault();
+});
 document.addEventListener("contextmenu",e=>e.preventDefault());
 document.addEventListener("dragstart",e=>e.preventDefault());
 </script>

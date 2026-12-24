@@ -1,4 +1,3 @@
-﻿using Assets._Scripts.UI._1MenuWindow.Language;
 using Assets.Scripts.UI;
 using System;
 
@@ -7,15 +6,12 @@ namespace Assets._Scripts.ObjectsScripts.UI.GamePanel
     public sealed class GamePanelController : IDisposable
     {
         private readonly GamePanelModel _model;
-        private readonly LanguageManger _language;
         private GamePanelView _view;
 
-        public GamePanelController(GamePanelModel model, 
-            LanguageManger language
+        public GamePanelController(GamePanelModel model
             )
         {
             _model = model;
-            _language = language;
         }
 
         public void AddGamePaneView(GamePanelView view)
@@ -28,7 +24,7 @@ namespace Assets._Scripts.ObjectsScripts.UI.GamePanel
 
         public void ShowVictory()
         {
-            var language = _language.Current;
+            _view.GameWinPanelView.SetResults(_model);
             _model.SetWindow(WindowType.WinPanel);
         }
 

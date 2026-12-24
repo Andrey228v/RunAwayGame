@@ -1,4 +1,4 @@
-﻿using Assets._Scripts.GameControllers.Settings;
+using Assets._Scripts.GameControllers.Settings;
 using Assets._Scripts.ObjectsScripts.UI.GamePanel;
 using Assets.Input;
 using System;
@@ -32,7 +32,8 @@ namespace Assets._Scripts.ObjectsScripts.Camera
             _axes.ReadControlValueOverride = (action, hint, context, read) =>
             {
                 var device = action.activeControl?.device;
-                if (windows.Current != WindowType.InterfacePanel || device is Touchscreen) return 0f;
+                if (windows.Current != WindowType.InterfacePanel || device is Touchscreen ||
+                    (windows.FreeCursor && device is Mouse)) return 0f;
                 if (device is Mouse mouse && settings.HoldRightMouse && !mouse.rightButton.isPressed)
                     return 0f;
                 return read(action, hint, context, null);

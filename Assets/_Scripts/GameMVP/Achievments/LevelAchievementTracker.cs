@@ -1,5 +1,6 @@
 using Assets._Scripts.ObjectsScripts.Points.CheckPoint;
 using System.Linq;
+using Assets._Scripts.ObjectsScripts.Coins;
 using Assets._Scripts.GameControllers.Wallets;
 using Assets._Scripts.SaveLoad.Data.Interfaces;
 using Assets.Scripts.SaveLoad.Data;
@@ -17,12 +18,14 @@ namespace Assets._Scripts.GameMVP.Achievments
         private readonly LevelConfig _config;
         private readonly AchievmentDictinaryModel _achievements;
         private readonly WalletController _wallet;
+        private readonly CoinController _coins;
 
         public LevelAchievementTracker(
-            LevelConfig config,
+            LevelConfig config, CoinController coins,
             AchievmentDictinaryModel achievements,
             WalletController wallet, CheckPointsController points, CheckPointDictinaryModel flags)
         {
+            _coins = coins;
             _points = points;
             _flags = flags;
             _config = config;
@@ -36,6 +39,8 @@ namespace Assets._Scripts.GameMVP.Achievments
             _points.ProgressChanged += OnProgress;
             OnProgress(_flags.ObjectModelds.Values.Count(p => p.IsActivate), _flags.ObjectModelds.Count);
             _wallet.OnAddCoin += OnCoinsEarned;
+            _coins.PickupRegistered += OnPickup;
+            OnPickup();
         }
 
         public void Finish(LevelData levelData)
@@ -49,6 +54,7 @@ namespace Assets._Scripts.GameMVP.Achievments
         {
             _points.ProgressChanged -= OnProgress;
             _wallet.OnAddCoin -= OnCoinsEarned;
+            _coins.PickupRegistered -= OnPickup;
         }
 
         private void OnProgress(int reached, int total)
@@ -57,8 +63,24 @@ namespace Assets._Scripts.GameMVP.Achievments
             // A profile reset can start a fresh run without recreating the level scope.
             Advance(_config.StartAchievementId, 1);
             Advance("first_flag", 1);
-            if (_achievements.TryGetModel("sprint", out var sprint))
-                Advance("sprint", reached - sprint.Data.CurrentValue);
+            Best("sprint", reached);
+            Best("flags15", reached);
+            Best("flags25", reached);
+            Best("flags35", reached);
+        }
+
+        private void OnPickup()
+        {
+            int count = _coins.Collected;
+            Best("gold30", count);
+            Best("gold75", count);
+            Best("gold146", count);
+        }
+
+        private void Best(string id, int value)
+        {
+            if (_achievements.TryGetModel(id, out var model))
+                Advance(id, value - model.Data.CurrentValue);
         }
 
         private void OnCoinsEarned(int amount)

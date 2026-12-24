@@ -15,6 +15,18 @@ namespace Assets._Scripts.ObjectsScripts.Coins
         private readonly Dictionary<string, CoinView> _dictinaryView;
 
         public event Action<int> CoinCollected;
+        public event Action PickupRegistered;
+        public int Total => _dictinaryView.Count;
+        public int Collected
+        {
+            get
+            {
+                int count = 0;
+                foreach (var coin in _dictinaryModel.ObjectModelds.Values)
+                    if (coin.IsActivate) count++;
+                return count;
+            }
+        }
 
         public CoinController(
             CoinDictinaryModel dictinaryModel,
@@ -77,6 +89,7 @@ namespace Assets._Scripts.ObjectsScripts.Coins
 
         private void OnCoinCollected(int amount)
         {
+            PickupRegistered?.Invoke();
             CoinCollected?.Invoke(amount);
         }
 

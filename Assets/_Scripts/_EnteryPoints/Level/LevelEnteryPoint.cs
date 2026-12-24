@@ -1,4 +1,4 @@
-﻿using Assets._Scripts.ObjectsScripts.UI.GamePanel;
+using Assets._Scripts.ObjectsScripts.UI.GamePanel;
 using Assets._Scripts.GameControllers.Wallets;
 using Assets._Scripts.GameMVP;
 using Assets._Scripts.ObjectsScripts.Coins;
@@ -80,6 +80,8 @@ namespace Assets._Scripts.EnteryPoints
 
         private void FinishLevel()
         {
+            if (_levelLoopService.State != LevelState.Playing) return;
+            _windows.CaptureFinish(_coinController.Collected, _coinController.Total);
             _levelLoopService.TryFinish();
         }
     }

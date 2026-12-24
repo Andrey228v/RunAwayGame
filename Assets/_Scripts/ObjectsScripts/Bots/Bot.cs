@@ -23,6 +23,7 @@ namespace Assets._Scripts.ObjectsScripts.Bots
         private int _failures;
         private bool _respawn;
         private bool _disposed;
+        private readonly GameObject _wings, _trail;
 
         public Bot(NavMeshCharacter agent, BotAISM states, RoadPointAIController route)
         {
@@ -31,12 +32,22 @@ namespace Assets._Scripts.ObjectsScripts.Bots
             _roadPointAIController = route;
             _botMB = agent.GetComponent<BotMB>();
             _botMB.OnDie += OnDeath;
+            _wings = agent.GetComponentInChildren<GameControllers.GameShop.WingMotion>()?.gameObject;
+            _trail = agent.GetComponentInChildren<GameControllers.GameShop.RunnerTrail>()?.gameObject;
             _respawn = true;
         }
 
         public Vector3 Position => _agent.character.GetPosition();
         public bool ReturningToStart => _respawn && Marker == 0;
         public int Marker => _roadPointAIController.Marker;
+
+        public void UpdateCosmetics(Vector3 player)
+        {
+            if (!_wings && !_trail) return;
+            bool show = (Position - player).sqrMagnitude < 220f * 220f;
+            if (_wings && _wings.activeSelf != show) _wings.SetActive(show);
+            if (_trail && _trail.activeSelf != show) _trail.SetActive(show);
+        }
 
         public void Relocate(int marker)
         {

@@ -14,6 +14,7 @@ namespace Assets._Scripts.ObjectsScripts.Points.CheckPoint
         private readonly Dictionary<string, CheckPointView> _dictinaryView;
 
         private readonly GameMVP.RunMetrics _metrics = new();
+        internal void RecordInput() => _metrics.StartPlaying();
         internal void RecordDeath() => _metrics.Death();
         private double? _startedAt;
         private int ElapsedMs => _startedAt is double start

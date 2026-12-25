@@ -54,6 +54,9 @@ namespace Assets._Scripts.UI._1MenuWindow
         private void OnApplicationFocus(bool focused)
         {
             if (!_desktop || _windows == null) return;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            _captured = false;
+#endif
             if (focused) ApplyCursor();
             else Release();
         }
@@ -66,6 +69,9 @@ namespace Assets._Scripts.UI._1MenuWindow
 
         private void WindowChanged(WindowType window)
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            _captured = false;
+#endif
             _free = false;
             ApplyCursor();
         }
@@ -75,7 +81,11 @@ namespace Assets._Scripts.UI._1MenuWindow
             bool play = _windows.Current == WindowType.InterfacePanel;
             _windows.FreeCursor = _desktop && play && _free;
             _hint.gameObject.SetActive(_desktop && play);
-            if (_desktop && play && !_free)
+            bool lockPointer = _desktop && play && !_free;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            lockPointer &= _captured && Time.timeScale > 0;
+#endif
+            if (lockPointer)
             {
                 Cursor.visible = false;
                 Cursor.lockState = CursorLockMode.Locked;
@@ -90,10 +100,15 @@ namespace Assets._Scripts.UI._1MenuWindow
             _heading.text = ru ? "Достижение открыто!" : tr ? "Başarı açıldı!" : "Achievement unlocked!";
             _prompt.text = _free ? (ru ? "Вернуться к игре" : tr ? "Oyuna dön" : "Back to game")
                 : (ru ? "Показать курсор" : tr ? "İmleci göster" : "Show cursor");
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if (!_captured && !_free)
+                _prompt.text = ru ? "ПКМ — камера" : tr ? "Sağ tık — kamera" : "RMB — camera";
+#endif
             if (_notice >= 0) _name.text = AchievmentsController.Goals[_notice].Title(ru ? 0 : tr ? 2 : 1);
         }
 
 #if UNITY_WEBGL && !UNITY_EDITOR
+        private bool _captured;
         [System.Runtime.InteropServices.DllImport("__Internal")]
         private static extern int RunAwayConsumeTab();
         private static bool TabPressed() => RunAwayConsumeTab() != 0;
@@ -111,9 +126,28 @@ namespace Assets._Scripts.UI._1MenuWindow
                 _desktop = desktop;
                 WindowChanged(_windows.Current);
             }
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if (_desktop && _windows.Current == WindowType.InterfacePanel)
+            {
+                if (_captured && (Time.timeScale == 0 || Keyboard.current?.escapeKey.wasPressedThisFrame == true))
+                {
+                    _captured = false;
+                    ApplyCursor();
+                }
+                else if (!_captured && Time.timeScale > 0 && Mouse.current?.rightButton.wasPressedThisFrame == true)
+                {
+                    _captured = true;
+                    _free = false;
+                    ApplyCursor();
+                }
+            }
+#endif
             if (TabPressed() && _desktop && _windows.Current == WindowType.InterfacePanel)
             {
                 _free = !_free;
+#if UNITY_WEBGL && !UNITY_EDITOR
+                _captured = !_free;
+#endif
                 ApplyCursor();
             }
             if (_shine.gameObject.activeInHierarchy && Time.unscaledTime >= _nextShine)

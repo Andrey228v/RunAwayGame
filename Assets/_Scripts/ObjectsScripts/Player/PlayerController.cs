@@ -3,6 +3,8 @@ using Assets._Scripts.SaveLoad.Data.Interfaces;
 using Assets.Scripts.SaveLoad;
 using Assets.Scripts.SaveLoad.Data;
 using ECM2;
+using Assets._Scripts.ObjectsScripts.Points.CheckPoint;
+using Assets._Scripts.ObjectsScripts.UI.GamePanel;
 using System;
 using UnityEngine;
 using VContainer.Unity;
@@ -11,6 +13,15 @@ namespace Assets._Scripts.ObjectsScripts.Player
 {
     public class PlayerController : IFixedTickable, ISave, ILoad, IDieRestart, IFinish, IReset, IDisposable
     {
+        private readonly CheckPointsController _points;
+        private readonly GamePanelModel _windows;
+
+        public PlayerController(CheckPointsController points, GamePanelModel windows)
+        {
+            _points = points;
+            _windows = windows;
+        }
+
         private UnitStateMachine _playerStateMachine;
         private Character _character;
         private float _baseSpeed, _baseJump;
@@ -60,6 +71,8 @@ namespace Assets._Scripts.ObjectsScripts.Player
         {
             if (_character != null && !_character.isPaused)
             {
+                if (_windows.Current == WindowType.InterfacePanel && _playerStateMachine?.HasRunInput == true)
+                    _points.RecordInput();
                 _playerStateMachine?.FixedTick();
             }
         }

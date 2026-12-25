@@ -8,14 +8,23 @@ namespace Assets._Scripts.GameMVP
     {
         private int _from, _deaths;
         private double _started;
-        private bool _skipped, _resumed;
+        private bool _skipped, _resumed, _pending;
 
         public void Begin(int checkpoint)
         {
             _skipped = false;
             _resumed = checkpoint > 0;
             ResetSegment(checkpoint);
-            Send(_resumed ? "runResume" : "runStart", checkpoint);
+            _pending = true;
+        }
+
+        // Loading a save, browsing a shop and coming back from an ad are not runs.
+        public void StartPlaying()
+        {
+            if (!_pending) return;
+            _pending = false;
+            _started = Time.timeAsDouble;
+            Send(_resumed ? "runResume" : "runStart", _from);
         }
 
         private void ResetSegment(int checkpoint)
@@ -28,6 +37,7 @@ namespace Assets._Scripts.GameMVP
         public void Reach(int number, bool skipped)
         {
             if (number <= _from) return;
+            StartPlaying(); // Assisted skips can precede movement on a resumed run.
             _skipped |= skipped;
             Send(skipped ? "stageSkip" : "checkpoint", number);
             ResetSegment(number);
@@ -35,11 +45,16 @@ namespace Assets._Scripts.GameMVP
 
         public void Death()
         {
+            if (_pending) return;
             _deaths++;
             Send("stageDeath", _from + 1);
         }
 
-        public void Finish() => Send("runFinish", _from + 1);
+        public void Finish()
+        {
+            StartPlaying();
+            Send("runFinish", _from + 1);
+        }
 
         private void Send(string action, int target) =>
             Track(action, _from, target, _deaths, (int)((Time.timeAsDouble - _started) * 1000), _skipped ? 1 : 0, _resumed ? 1 : 0, "");

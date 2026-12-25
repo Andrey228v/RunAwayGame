@@ -30,13 +30,14 @@ const sdk={
     })
   })
 };
+let locks=0;
 const page={
   performance:{now:()=>clock},UTF8ToString:value=>value,ym:(...args)=>goals.push(args),
   console,URLSearchParams,location:{hostname:"test.invalid",search:"?payload=hold41"},navigator:{language:"ru"},
   queueMicrotask,setTimeout:(fn,ms)=>setTimeout(fn,ms).unref(),clearTimeout,
   addEventListener:listen,dispatchEvent:event=>emit(event.type),Event,
   YaGames:{init:async()=>sdk}, LibraryManager:{library:lib},mergeInto:Object.assign,
-  document:{querySelector:()=>({remove(){},focus(){}}),documentElement:{},hasFocus:()=>true,
+  document:{querySelector:()=>({remove(){},focus(){},requestPointerLock(){locks++}}),documentElement:{},hasFocus:()=>true,
     addEventListener:listen,createElement:()=>({}),head:{appendChild:s=>s.onload()}},
   createUnityInstance:async()=>({SendMessage:(target,method,data)=>messages.push([target,method,data])})
 };
@@ -58,6 +59,18 @@ const pauses=()=>messages.filter(x=>x[1]==="SetPlatformPause").map(x=>x[2]);
   }
   console.log("PASS SDK Turkish over Russian browser, regional codes, missing locale and fallback");
   const canvas=vm.runInContext("canvas",page);
+  const mouse=(button,isTrusted=true,target=canvas)=>events.pointerdown.forEach(fn=>
+    fn({button,isTrusted,target,pointerType:"mouse",stopImmediatePropagation(){}}));
+  canvas.requestPointerLock();
+  mouse(0);mouse(2,false);mouse(2,true,{});canvas.requestPointerLock();
+  assert.equal(locks,0);
+  mouse(2);canvas.requestPointerLock();canvas.requestPointerLock();
+  assert.equal(locks,1);
+  mouse(2);emit("blur");emit("focus");canvas.requestPointerLock();
+  assert.equal(locks,1);
+  assert.deepEqual(pauses(),["1","0"]);
+  messages.splice(-2);
+  console.log("PASS no auto-lock, trusted canvas RMB, single-use lock, focus reset");
   let prevented=0, mobilePanel;
   for(const cancelable of [true,false])
     page.keepTouch({type:"touchstart",cancelable,preventDefault(){prevented++}});
@@ -81,12 +94,13 @@ const pauses=()=>messages.filter(x=>x[1]==="SetPlatformPause").map(x=>x[2]);
   delete page.runAwayPose;
   console.log("PASS mobile viewport resize, gesture cancellation, diagnostic opt-in, movement and yaw");
   page.document.activeElement=canvas;
-  const tab={key:"Tab",code:"Tab",preventDefault(){this.prevented=true}};
+  const tab={isTrusted:true,key:"Tab",code:"Tab",preventDefault(){this.prevented=true}};
   const keydown=e=>events.keydown.forEach(fn=>fn(e));
   keydown(tab);keydown({...tab,repeat:true});
   assert.equal(tab.prevented,true);
   assert.equal(lib.RunAwayConsumeTab(),1);
   assert.equal(lib.RunAwayConsumeTab(),0);
+  canvas.requestPointerLock();assert.equal(locks,2);
   keydown({...tab,ctrlKey:true});
   assert.equal(lib.RunAwayConsumeTab(),0);
   events.keyup.forEach(fn=>fn(tab));
@@ -182,7 +196,7 @@ const pauses=()=>messages.filter(x=>x[1]==="SetPlatformPause").map(x=>x[2]);
   const sandbox={local:true,window:{ym:()=>assert.fail("local hit")}};
   vm.runInNewContext(tracking,sandbox);sandbox.window.runAwayTrack("runStart");
   const tags=[];
-  const boot={window:{},local:false,location:{origin:"https://test.invalid",pathname:"/game/",search:"?private=1"},
+  const boot={window:{},local:false,URLSearchParams,location:{origin:"https://test.invalid",pathname:"/game/",search:"?private=1"},
     document:{createElement:()=>({}),head:{appendChild:tag=>tags.push(tag)}}};
   vm.runInNewContext(tracking,boot);
   boot.window.runAwayTrack("runStart",0,0,0,0,0,0,"");
@@ -195,6 +209,18 @@ const pauses=()=>messages.filter(x=>x[1]==="SetPlatformPause").map(x=>x[2]);
   assert.equal(boot.window.ym.a[0][2].webvisor,false);
   assert.equal(boot.window.ym.a[0][2].url,"https://test.invalid/game/");
   assert.equal(boot.window.ym.a[1][2],"runStart");
+  const draft={...boot,window:{ym:(...args)=>goals.push(args)},location:{...boot.location,search:"?draft=true"}};
+  vm.runInNewContext(tracking,draft);
+  const debug=vm.runInNewContext("metricsPanel={}",draft);
+  vm.runInNewContext('trackEvent("adReward",{placement:"shop"})',draft);
+  const reward=goals.at(-1);
+  assert.equal(reward[2],"adReward");
+  assert.equal(reward[3].adReward.environment,"draft");
+  assert.equal(reward[3].adReward.placement,"shop");
+  assert.match(debug.textContent,/adReward.shop 0\/1/);
+  reward[4]();
+  assert.match(debug.textContent,/adReward.shop 1\/1/);
+  assert.equal(boot.window.ym.a[1][3].runStart.environment,undefined);
   const panel=vm.runInNewContext("metricsPanel={}",boot);
   boot.window.runAwayTrack("shopOpen",0,0,0,0,0,0,"premium");
   assert.match(panel.textContent,/shopOpen 0\/1/);

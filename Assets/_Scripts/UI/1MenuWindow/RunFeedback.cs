@@ -122,6 +122,12 @@ namespace Assets._Scripts.UI._1MenuWindow
                 _shine.anchoredPosition = new Vector2(Mathf.Lerp(-126,126,t), 0);
                 if (t >= 1) _nextShine = Time.unscaledTime + 5;
             }
+            // Keep the queue and the current animation intact while a dialog or ad is open.
+            if (_windows.Current != WindowType.InterfacePanel || Time.timeScale == 0)
+            {
+                if (_toast.gameObject.activeSelf) _toast.gameObject.SetActive(false);
+                return;
+            }
             if (_notice < 0)
             {
                 if (!_goals.TryGetNotice(out int index)) return;
@@ -129,8 +135,8 @@ namespace Assets._Scripts.UI._1MenuWindow
                 _elapsed = 0;
                 _icon.sprite = _board.Icon(index);
                 Localize(_language.CurrentLanguage);
-                _toast.gameObject.SetActive(true);
             }
+            if (!_toast.gameObject.activeSelf) _toast.gameObject.SetActive(true);
             _elapsed += Time.unscaledDeltaTime;
             var safe = UnityEngine.Device.Screen.safeArea;
             float unit = ((RectTransform)_toast.parent).rect.width / Mathf.Max(Screen.width, 1);
@@ -138,13 +144,10 @@ namespace Assets._Scripts.UI._1MenuWindow
             _toast.localScale = Vector3.one * scale;
             float slide = Mathf.SmoothStep(0, 1, Mathf.Min(_elapsed, 3.4f - _elapsed) / .32f);
             float left = (Screen.width - safe.xMax) * unit + 22;
-            bool victory = _windows.Current == WindowType.WinPanel;
-            if (victory)
-            {
-                scale = Mathf.Min(scale, safe.height * unit * .11f / _toast.rect.height);
-                _toast.localScale = Vector3.one * scale;
-            }
-            float top = (Screen.height - safe.yMax + safe.height * (victory ? .012f : .155f)) * unit;
+            // Leave room for both the skip button and active bonus timers.
+            scale = Mathf.Min(scale, safe.height * unit * .115f / _toast.rect.height);
+            _toast.localScale = Vector3.one * scale;
+            float top = (Screen.height - safe.yMax + safe.height * .39f) * unit;
             _toast.anchoredPosition = new Vector2(Mathf.Lerp(_toast.rect.width * scale, -left, slide), -top);
             if (_elapsed >= 3.4f)
             {

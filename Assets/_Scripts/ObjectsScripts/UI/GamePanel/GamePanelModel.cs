@@ -1,4 +1,5 @@
 using System;
+using Assets._Scripts.SaveLoad.Service;
 
 namespace Assets._Scripts.ObjectsScripts.UI.GamePanel
 {
@@ -17,9 +18,10 @@ namespace Assets._Scripts.ObjectsScripts.UI.GamePanel
         public Func<bool> Skip;
         public int Attempts;
         public bool CanSkip => Attempts >= 3 && Reached > 0 && Reached < Total && Skip != null;
-        private float _goldUntil;
-        public int GoldSeconds => UnityEngine.Mathf.Max(0, UnityEngine.Mathf.CeilToInt(_goldUntil - UnityEngine.Time.time));
-        public void DoubleGold() => _goldUntil = UnityEngine.Time.time + 300f;
+        private readonly GameSaveLoadService _storage;
+        public GamePanelModel(GameSaveLoadService storage) => _storage = storage;
+        public int GoldSeconds => _storage.GoldSeconds;
+        public void DoubleGold() => _storage.DoubleGold();
 
         public bool FreeCursor { get; set; }
         public int FinishFlags { get; private set; }

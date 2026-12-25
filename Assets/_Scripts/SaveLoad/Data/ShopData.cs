@@ -15,5 +15,10 @@ namespace Assets._Scripts.SaveLoad.Data
         public string Jump = "";
         public string Aura = "";
 
+        // Old saves have zero remaining time. Rental does not grant ownership.
+        public float DoubleGoldLeft;
+        public float RentalLeft;
+        public int RentalSlot = -1;
+
     }
 }

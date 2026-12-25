@@ -12,7 +12,7 @@ html,body,canvas{margin:0;width:100%;height:100%;display:block;overflow:hidden;t
 #game{position:fixed;inset:0;width:100vw!important;height:100vh!important;height:100dvh!important;min-width:1px;min-height:1px;outline:none}
 #loading{position:absolute;inset:0;display:grid;place-content:center;background:linear-gradient(#83cdfc,#e8faff);text-align:center;color:#fff;font:900 clamp(20px,4vw,48px) system-ui;text-shadow:0 4px #16355f;-webkit-text-stroke:2px #16355f;pointer-events:none}
 progress{margin:24px auto;width:100%;height:18px;accent-color:#ffc52c}
-#sync{position:absolute;bottom:11%;max-width:52%;text-align:center;left:50%;transform:translateX(-50%);background:#173159df;color:white;font:600 13px system-ui;padding:5px 12px;border-radius:12px;pointer-events:none}
+#sync{position:absolute;bottom:0;max-width:98%;white-space:nowrap;text-align:center;left:50%;transform:translateX(-50%);background:#173159df;color:white;font:600 min(13px,2.1vh,3vw)/1.16 system-ui;padding:0 8px;border-radius:6px 6px 0 0;pointer-events:none}
 #loading{pointer-events:auto;}
 #loading:has(button){pointer-events:auto;text-align:center;font-size:clamp(18px,3vw,32px);-webkit-text-stroke:0;text-shadow:0 2px 3px #15365a}
 #loading button{background:#1768bc;color:white;border:2px solid white;border-radius:16px;margin:6px;padding:12px;font:bold 17px system-ui;cursor:pointer}
@@ -234,6 +234,12 @@ window.addEventListener("pagehide",()=>{ blurred=true; updatePause(); });
 window.addEventListener("pageshow",()=>{ blurred=!document.hasFocus(); updatePause(); });
 for (const type of ["keydown","mousedown","touchstart","pointerdown","wheel","mousemove","touchmove"]) {
   window.addEventListener(type,e=>{
+    if (type==="pointerdown" && openAd && e.isTrusted && e.target===canvas &&
+        !overlay && !document.hidden && performance.now()-openAd.since>=5000) {
+      e.stopImmediatePropagation();
+      openAd.finish("error");
+      return;
+    }
     if (paused && (replayActive || paymentActive || videoActive || overlay || document.hidden || type==="keydown")) e.stopImmediatePropagation();
   },true);
 }
@@ -366,6 +372,30 @@ window.runAwayPremium=slot=>queueMicrotask(()=>slot===-1?refreshKits(true):buyKi
 // Only the "Play again" action can request an interstitial.
 let replayActive=false, nextReplayAd=Infinity;
 function deferReplayAd() { nextReplayAd=performance.now()+180000; }
+// An open ad has no fixed duration. Recover only after the platform returns
+// control, or after a real tap on the uncovered game when no overlay is active.
+let openAd=null;
+function watchOpenAd(finish) {
+  openAd={finish, since:performance.now(), timer:null};
+}
+function stopWatchingAd(finish) {
+  if (openAd?.finish!==finish) return;
+  clearTimeout(openAd.timer);
+  openAd=null;
+}
+function platformResume() {
+  overlay=false;
+  const ad=openAd;
+  if (ad && !ad.timer) {
+    // Let onRewarded and onClose arrive in either SDK event turn.
+    ad.timer=setTimeout(()=>{
+      if (ad!==openAd) return;
+      ad.timer=null;
+      if (!overlay) ad.finish("error");
+    },2000);
+  }
+  updatePause();
+}
 function requestReplay(sdk) {
   if (!ready || !game || paused || replayActive || performance.now()<nextReplayAd) return false;
   replayActive=true;
@@ -376,6 +406,7 @@ function requestReplay(sdk) {
     const finish=(status="error")=>{
       if (done) return;
       done=true;
+      stopWatchingAd(finish);
       trackEvent(status==="error"?"adError":"adClose",{placement,status});
       clearTimeout(timer);
       deferReplayAd();
@@ -392,7 +423,7 @@ function requestReplay(sdk) {
           opened=true;
           trackEvent("adOpen",{placement});
           clearTimeout(timer);
-          timer=setTimeout(finish,120000);
+          watchOpenAd(finish);
         },
         onClose:shown=>finish(shown?"shown":"notShown"),
         onError:()=>finish()
@@ -419,6 +450,7 @@ function requestVideo(sdk,placement) {
   const finish=result=>{
     if (finished) return;
     finished=true;
+    stopWatchingAd(finish);
     trackEvent(result==="error"?"adError":"adClose",{placement,earned:+earned});
     clearTimeout(watchdog);
     try { send(result); }
@@ -436,6 +468,7 @@ function requestVideo(sdk,placement) {
         if (finished || opened) return;
         opened=true;
         clearTimeout(watchdog);
+        watchOpenAd(finish);
         trackEvent("adOpen",{placement});
       },
       onRewarded:()=>{
@@ -468,8 +501,12 @@ platform.then(sdk=>{
     window.runAwayReplay=()=>requestReplay(sdk);
   if (typeof sdk.adv?.showRewardedVideo==="function")
     window.runAwayVideo=placement=>queueMicrotask(()=>requestVideo(sdk,placement));
-  sdk.on("game_api_pause",()=>{ overlay=true; updatePause(); });
-  sdk.on("game_api_resume",()=>{ overlay=false; updatePause(); });
+  sdk.on("game_api_pause",()=>{
+    if (openAd) { clearTimeout(openAd.timer); openAd.timer=null; }
+    overlay=true;
+    updatePause();
+  });
+  sdk.on("game_api_resume",platformResume);
 });
 
 // Cache the last acknowledged base and the unacknowledged snapshot per verified ID.
@@ -479,10 +516,15 @@ const words={
   en:["Saved on device","Which progress should we keep?","On device","In cloud","Reload to choose a save"],
   tr:["Cihaza kaydedildi","Hangi kayıt kalsın?","Cihaz","Bulut","Kayıt seçmek için yeniden yükle"]
 };
+let noticeTimer, localNoticeShown=false;
 function notice(index) {
   const el=document.getElementById("sync");
+  if (index===0 && localNoticeShown) return;
+  clearTimeout(noticeTimer);
+  localNoticeShown=index===0;
   el.textContent=index==null?"":words[window.runAwayLanguage][index];
   el.hidden=index==null;
+  if (index===0) noticeTimer=setTimeout(()=>{ el.hidden=true; },2400);
 }
 function chooseSave() {
   const label=document.getElementById("title"), row=document.createElement("div");

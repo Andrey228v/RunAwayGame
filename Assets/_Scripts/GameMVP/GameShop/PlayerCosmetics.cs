@@ -47,6 +47,7 @@ namespace Assets._Scripts.GameControllers.GameShop
         public void Tick()
         {
             if (_shop.Rental >= 0 && _shop.RentSeconds == 0) _shop.EndRental();
+            _shop.TickBonuses();
             if (_endPreview > 0 && Time.time >= _endPreview) Refresh();
         }
 

@@ -15,6 +15,48 @@ namespace Assets._Scripts.SaveLoad.Service
         private bool _sync;
 #endif
         private GameSaveData _gameSaveData;
+        private double _goldEnd, _rentEnd, _nextSnapshot;
+        private static double Now => UnityEngine.Time.timeAsDouble;
+        public int GoldSeconds => Remaining(_goldEnd);
+        public int RentSeconds => Remaining(_rentEnd);
+        public int Rental => _gameSaveData.ShopData.RentalSlot;
+
+        private static int Remaining(double end) => (int)Math.Ceiling(Math.Max(0, end - Now));
+        private static double Restore(float left) => left > 0 && left <= 300 ? Now + left : 0;
+
+        private void RestoreBonuses()
+        {
+            var data = _gameSaveData.ShopData ??= new ShopData();
+            _goldEnd = Restore(data.DoubleGoldLeft);
+            _rentEnd = (uint)data.RentalSlot < 3 ? Restore(data.RentalLeft) : 0;
+            if (_rentEnd == 0) data.RentalSlot = -1;
+            _nextSnapshot = Now + 15;
+        }
+
+        public void DoubleGold()
+        {
+            if (GoldSeconds > 0) return;
+            _goldEnd = Now + 300;
+            SaveGame();
+        }
+
+        public void SetRental(int slot)
+        {
+            _gameSaveData.ShopData.RentalSlot = slot;
+            _rentEnd = slot < 0 ? 0 : Now + 300;
+            SaveGame();
+        }
+
+        public void TickBonuses()
+        {
+            if (_goldEnd == 0 && _rentEnd == 0) return;
+            if (Now >= _nextSnapshot || (_goldEnd > 0 && Now >= _goldEnd)) SaveGame();
+        }
+
+        private void OnFocus(bool focused)
+        {
+            if (!focused && (_goldEnd > 0 || _rentEnd > 0)) SaveGame();
+        }
         private readonly IGameLogger _gameLogger;
 
         public GameSaveData GameSaveData => _gameSaveData;
@@ -31,10 +73,13 @@ namespace Assets._Scripts.SaveLoad.Service
             if (_sync) _key += "_" + account;
 #endif
             LoadOrCreateSave();
+            RestoreBonuses();
+            UnityEngine.Application.focusChanged += OnFocus;
         }
 
         public void Dispose()
         {
+            UnityEngine.Application.focusChanged -= OnFocus;
             _gameLogger.Log("GameSaveLoadService Dispose", "Service");
 
             SaveGame();
@@ -45,6 +90,12 @@ namespace Assets._Scripts.SaveLoad.Service
         public void SaveGame()
         {
             _gameLogger.Log("GameSaveLoadService Save game", "Save");
+            var shop = _gameSaveData.ShopData;
+            double now = Now;
+            shop.DoubleGoldLeft = (float)Math.Max(0, _goldEnd - now);
+            shop.RentalLeft = (float)Math.Max(0, _rentEnd - now);
+            if (shop.DoubleGoldLeft == 0) _goldEnd = 0;
+            _nextSnapshot = now + 15;
             _gameSaveData.LastSaveTime = DateTime.UtcNow;
             _saveSystem.Save(_key, _gameSaveData);
 #if UNITY_WEBGL && !UNITY_EDITOR
@@ -59,7 +110,7 @@ namespace Assets._Scripts.SaveLoad.Service
         public void ResetSaveData()
         {
             _gameSaveData = CreateSaveDataStandart();
-            //тут должно быть обновление всех элементов ...
+            RestoreBonuses();
         }
 
         private GameSaveData CreateSaveDataStandart()

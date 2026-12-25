@@ -178,6 +178,8 @@ namespace Assets._Scripts.UI._1MenuWindow
             OnDestroyView?.Invoke();
         }
 
+        public bool IsPlaying => isActiveAndEnabled && _panels[0].activeInHierarchy;
+
         public void ShowPage(PageName pageName)
         {
             _currentPanel.SetActive(false);

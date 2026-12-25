@@ -13,8 +13,10 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
         private static readonly Color32 Night = new(20, 13, 49, 255);
         private static readonly Color32[] Accents = { new(36, 228, 255, 255), Gold, new(223, 101, 255, 255) };
         internal static readonly string[] Names = { "Neon Dash", "Solar Knight", "Cosmic Rift" };
-        // Preview only. Live prices and ownership will come from the platform catalogue.
-        private static readonly int[] PreviewPrices = { 19, 49, 99 };
+        private readonly TMP_Text[] _prices = new TMP_Text[3];
+        private TMP_Text _message, _buyLabel;
+        private Button _checkout;
+        private int _offer;
         private RectTransform _premium, _popup, _premiumEntry, _goldEntry;
         private TMP_Text _premiumName, _goldName;
         private Texture2D _artwork;
@@ -67,7 +69,63 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
         private string PremiumText => T("Премиум", "Premium", "Premium");
         private string GoldText => T("За золото", "Gold", "Altın");
         private string RestoreText => T("Восстановить покупки", "Restore purchases", "Satın alımları geri yükle");
-        private string Price(int slot) => PreviewPrices[slot] + T(" Янов", " Yans", " Yan");
+        private string Price(int slot)
+        {
+            var store = _shop.Premium;
+            if (store.Owns(slot)) return T("Куплено", "Owned", "Satın alındı");
+            if (store.Busy) return "…";
+            return string.IsNullOrEmpty(store.Price(slot)) ? T("Подробнее", "Details", "Detaylar") : store.Price(slot);
+        }
+
+        public void OpenOffer(int slot)
+        {
+            OpenPremium();
+            if (_premium && _premium.gameObject.activeSelf) ShowDetails(slot);
+        }
+
+        private void Checkout()
+        {
+            var store = _shop.Premium;
+            if (store.Busy) return;
+            if (store.Owns(_offer))
+            {
+                _shop.Wear(_offer, !_shop.Wearing(_offer));
+                _close.onClick.Invoke();
+            }
+            else store.Request(string.IsNullOrEmpty(store.Price(_offer)) ? -1 : _offer);
+        }
+
+        private void RefreshPremium()
+        {
+            if (!_premium || !_premium.gameObject.activeSelf) return;
+            for (int i = 0; i < 3; i++)
+                if (_prices[i]) _prices[i].text = Price(i) + "  ›";
+            if (!_popup || !_message) return;
+            var store = _shop.Premium;
+            bool owned = store.Owns(_offer);
+            bool available = _offer >= 0 && !string.IsNullOrEmpty(store.Price(_offer));
+            int count = 0;
+            for (int i = 0; i < 3; i++) if (store.Owns(i)) count++;
+            if (_offer >= 0)
+            {
+                _checkout.interactable = !store.Busy;
+                _buyLabel.text = store.Busy ? "…" : owned ? (_shop.Wearing(_offer)
+                    ? T("Снять", "Remove", "Çıkar") : T("Надеть", "Equip", "Kuşan"))
+                    : available ? T("Купить · ", "Buy · ", "Satın al · ") + Price(_offer)
+                    : T("Обновить", "Retry", "Yenile");
+            }
+            _message.text = store.Status switch
+            {
+                "waiting" => T("Ожидаем ответ Яндекса…", "Waiting for Yandex…", "Yandex bekleniyor…"),
+                "offline" => T("Покупки доступны в Яндекс Играх", "Available on Yandex Games", "Yandex Games üzerinde kullanılabilir"),
+                "error" => T("Нет связи. Восстановите покупки.", "Offline. Restore purchases to retry.", "Bağlantı yok. Satın alımları geri yükle."),
+                _ when _offer < 0 => T("Найдено комплектов: ", "Bundles found: ", "Bulunan setler: ") + count + " / 3",
+                _ when owned => T("Комплект куплен навсегда", "You own this bundle", "Bu set senin"),
+                _ when !available => T("Товар пока недоступен", "Currently unavailable", "Şu anda kullanılamıyor"),
+                "cancel" => T("Покупка не завершена", "Purchase not completed", "Satın alma tamamlanmadı"),
+                _ => T("Покупка навсегда", "Yours forever", "Kalıcı satın alma")
+            };
+        }
 
         private void ArrangeEntry(bool narrow)
         {
@@ -94,6 +152,7 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
             if (!_premium || _builtLanguage != Lang) BuildPremium();
             _content.gameObject.SetActive(false);
             _premium.gameObject.SetActive(true);
+            RefreshPremium();
         }
 
         private void ShowGold()
@@ -185,12 +244,13 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
             Label(card, Contents(i), x, narrow ? 15 : -163, width, 61, narrow ? 43 : 37);
             var price = Plate(card, "Preview price", x, narrow ? -101 : -234, width - 12, 99,
                 new Color32(181, 249, 15, 255), new Color32(39, 163, 5, 255), new Color32(126, 223, 22, 255));
-            Label(price, Price(i) + "  ›", 0, 0, width - 48, 80, 51);
+            _prices[i] = Label(price, Price(i) + "  ›", 0, 0, width - 48, 80, 51);
         }
 
         private void ShowDetails(int slot)
         {
             if (_popup) return;
+            _offer = slot;
             bool restore = slot < 0;
             _popup = Box(_premium, "Preview", 0, 0, _premium.sizeDelta.x, _premium.sizeDelta.y);
             var shade = _popup.gameObject.AddComponent<Image>();
@@ -211,12 +271,13 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
                     _ => T("Скин и крылья\nСлед и аура\nПрыжок и возврат", "Skin and wings\nTrail and aura\nJump and respawn", "Kostüm ve kanatlar\nİz ve aura\nZıplama ve dönüş")
                 };
                 Label(dialog, items, 205, 117, 478, 222, 45);
-                Label(dialog, Price(slot), 205, -47, 475, 94, 65).color = Gold;
+                var buy = Plate(dialog, "Checkout", 212, -46, 436, 100, Gold, new Color32(235, 89, 11, 255), Gold, Checkout);
+                _checkout = buy.GetComponent<Button>();
+                _buyLabel = Label(buy, "", 0, 0, 400, 76, 49);
             }
-            string message = restore
-                ? T("Восстановление станет доступно\nпосле подключения покупок.", "Restore will be available\nwhen purchases are enabled.", "Satın alma açıldığında\ngeri yükleme kullanılabilir.")
-                : T("Предпросмотр. Покупки пока недоступны.", "Preview only. Purchases are not available yet.", "Ön izleme. Satın alma henüz açık değil.");
-            Label(dialog, message, 0, restore ? 19 : -189, 877, 129, 40);
+            _message = Label(dialog, "", 0, restore ? 19 : -189, 877, 112, 40);
+            if (restore) _shop.Premium.Request(-1);
+            RefreshPremium();
             if (!restore)
             {
                 var fit = Plate(dialog, "Try on", 212, -292, 448, 117,

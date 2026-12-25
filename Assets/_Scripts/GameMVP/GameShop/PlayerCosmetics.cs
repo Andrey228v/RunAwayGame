@@ -8,7 +8,7 @@ namespace Assets._Scripts.GameControllers.GameShop
     {
         private readonly ShopController _shop;
         private float _endPreview;
-        private static readonly string[][] Kits =
+        internal static readonly string[][] Kits =
         {
             new[] { null, null, "dashArrows", null, "dashBurst", null },
             new[] { "solarKnight", "solarRays", null, "solarEclipse", null, null },

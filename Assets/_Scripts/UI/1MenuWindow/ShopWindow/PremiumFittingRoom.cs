@@ -1,4 +1,7 @@
 using TMPro;
+using Assets._Scripts.UI._1MenuWindow;
+using Assets._Scripts.ObjectsScripts.Player;
+using UnityEngine.InputSystem;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -115,6 +118,75 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
     {
         private Camera _view;
         private bool _visible = true;
+        private MenuTabsView _menu;
+        private Transform _player;
+        private int _near = -1;
+        private Vector2 _press;
+        private bool _tracking;
+        private readonly System.Collections.Generic.List<RaycastResult> _hits = new();
+
+        private bool OverControls(Vector2 point)
+        {
+            var events = EventSystem.current;
+            if (!events) return false;
+            events.RaycastAll(new PointerEventData(events) { position = point }, _hits);
+            // The camera swipe surface covers the entire game view, including the displays.
+            return _hits.Count > 0 && _hits[0].gameObject.name != "TouchArea";
+        }
+
+        private void Update()
+        {
+            if (!_visible || !_view || Time.timeScale <= 0) { _tracking = false; return; }
+            if (!_menu) _menu = FindAnyObjectByType<MenuTabsView>();
+            if (!_player) _player = FindAnyObjectByType<PlayerMB>()?.transform;
+            if (!_player || !_menu || !_menu.IsPlaying) { _tracking = false; return; }
+
+            int hit = -1;
+            for (int i = 0; i < transform.childCount; i++)
+            {
+                var delta = transform.GetChild(i).position - _player.position;
+                if (delta.sqrMagnitude < (i == _near ? 64 : 34)) { hit = i; break; }
+            }
+            if (hit != _near)
+            {
+                _near = hit;
+                if (hit >= 0) { Select(hit); return; }
+            }
+            var pointer = Pointer.current;
+            if (pointer == null) return;
+            Vector2 point = pointer.position.ReadValue();
+            if (pointer.press.wasPressedThisFrame)
+            {
+                _press = point;
+                _tracking = (pointer is Touchscreen || Cursor.lockState != CursorLockMode.Locked)
+                    && !OverControls(point);
+            }
+            if (!_tracking) return;
+            if ((point - _press).sqrMagnitude > 400) { _tracking = false; return; }
+            if (!pointer.press.wasReleasedThisFrame) return;
+            _tracking = false;
+            if (OverControls(point)) return;
+            var ray = _view.ScreenPointToRay(point);
+            float best = 65;
+            int choice = -1;
+            for (int i = 0; i < transform.childCount; i++)
+            {
+                var stand = transform.GetChild(i);
+                var box = new Bounds(stand.position + Vector3.up * 4.7f, new Vector3(7, 9.4f, 7));
+                if (!box.IntersectRay(ray, out float distance) || distance >= best) continue;
+                if (Physics.Raycast(ray, distance, 1 << LayerMask.NameToLayer("Ground"), QueryTriggerInteraction.Ignore)) continue;
+                best = distance;
+                choice = i;
+            }
+            if (choice >= 0) Select(choice);
+        }
+
+        private void Select(int slot)
+        {
+            _tracking = false;
+            _menu.ShowPage(PageName.Shop);
+            _menu.GetComponentInChildren<ShopTabs>(true).OpenOffer(slot);
+        }
 
         private void Start() => InvokeRepeating(nameof(Check), 0, .35f);
         private void Check()

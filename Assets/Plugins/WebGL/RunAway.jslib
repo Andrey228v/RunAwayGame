@@ -1,4 +1,5 @@
 mergeInto(LibraryManager.library, {
+  RunAwayPremium: function(slot) { window.runAwayPremium(slot); },
   RunAwayHasVideo: function() { return window.runAwayVideo ? 1 : 0; },
   RunAwayShowVideo: function() { window.runAwayVideo(); },
   RunAwayLanguage: function() {

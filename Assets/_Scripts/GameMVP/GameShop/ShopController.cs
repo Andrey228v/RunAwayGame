@@ -57,6 +57,7 @@ namespace Assets._Scripts.GameControllers.GameShop
         private readonly GameSaveLoadService _storage;
         private ShopData _data;
         private readonly AchievmentsController _goals;
+        public PremiumStore Premium { get; } = new PremiumStore();
         public event Action Changed;
         public event Action<int> PreviewRequested;
 
@@ -68,6 +69,12 @@ namespace Assets._Scripts.GameControllers.GameShop
 
         public ShopController(WalletController wallet, GameSaveLoadService storage, AchievmentsController goals)
         {
+            Premium.Updated += purchased =>
+            {
+                if (_data == null) return;
+                if (purchased >= 0 && Premium.Owns(purchased)) Wear(purchased, true);
+                else Changed?.Invoke();
+            };
             _goals = goals;
             _wallet = wallet;
             _storage = storage;
@@ -79,8 +86,8 @@ namespace Assets._Scripts.GameControllers.GameShop
             _data.Owned ??= new List<string>();
             foreach (Category slot in Enum.GetValues(typeof(Category)))
             {
-                string id = Equipped(slot);
-                if (!HasValidSelection(slot, id))
+                string id = Selection(slot);
+                if (KitFor(slot, id) < 0 && !HasValidSelection(slot, id))
                     SetSlot(slot, slot == Category.Character ? "classic" : "");
             }
             RecordOutfit();
@@ -98,7 +105,44 @@ namespace Assets._Scripts.GameControllers.GameShop
 
         public bool Owns(ShopItem item) => item.Price == 0 || _data.Owned.Contains(item.Id);
 
-        public string Equipped(Category slot) => slot switch
+        private static int KitFor(Category slot, string id)
+        {
+            if (!string.IsNullOrEmpty(id))
+                for (int i = 0; i < PlayerCosmetics.Kits.Length; i++)
+                    if (PlayerCosmetics.Kits[i][(int)slot] == id) return i;
+            return -1;
+        }
+
+        public string Equipped(Category slot)
+        {
+            string id = Selection(slot);
+            int kit = KitFor(slot, id);
+            if (kit < 0 || Premium.Owns(kit)) return id;
+            return slot == Category.Character ? "classic" : "";
+        }
+
+        public bool Wearing(int kit)
+        {
+            if (!Premium.Owns(kit)) return false;
+            var ids = PlayerCosmetics.Kits[kit];
+            for (int i = 0; i < ids.Length; i++)
+                if (ids[i] != null && Equipped((Category)i) != ids[i]) return false;
+            return true;
+        }
+
+        public void Wear(int kit, bool equip)
+        {
+            if (!Premium.Owns(kit)) return;
+            var ids = PlayerCosmetics.Kits[kit];
+            for (int i = 0; i < ids.Length; i++)
+                if (ids[i] != null && (equip || Selection((Category)i) == ids[i]))
+                    SetSlot((Category)i, equip ? ids[i] : i == 0 ? "classic" : "");
+            RecordOutfit();
+            _storage.SaveGame();
+            Changed?.Invoke();
+        }
+
+        private string Selection(Category slot) => slot switch
         {
             Category.Character => _data.Character,
             Category.Wings => _data.Wings,

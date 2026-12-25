@@ -46,6 +46,9 @@ namespace Assets._Scripts.SceneLoading
         [UnityEngine.Scripting.Preserve]
         public void VideoResult(string result) => Assets._Scripts.UI.RewardedVideoButton.Receive(result);
 
+        [UnityEngine.Scripting.Preserve]
+        public void PremiumResult(string json) => GameControllers.GameShop.PremiumStore.Receive(json);
+
         private IEnumerator Start()
         {
             while (SceneManager.loadedSceneCount < SceneManager.sceneCountInBuildSettings ||

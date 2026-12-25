@@ -76,6 +76,7 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
             }
             _wallet.AddView(this);
             _shop.Changed += Refresh;
+            _shop.Premium.Bind();
             _language.OnLanguageChanged += Localize;
             Refresh();
         }
@@ -83,6 +84,7 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
         public void Unbind()
         {
             _shop.Changed -= Refresh;
+            _shop.Premium.Unbind();
             _wallet.RemoveView(this);
             _language.OnLanguageChanged -= Localize;
         }
@@ -186,6 +188,7 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
                 _goldName.text = GoldText;
             }
             if (_premium && _premium.gameObject.activeSelf && _builtLanguage != Lang) BuildPremium();
+            RefreshPremium();
             _balance.text = _coins.ToString();
             _video?.Localize(_language.CurrentLanguage);
             _tabs[0].GetComponentInChildren<TMP_Text>().text = T("Персонажи", "Characters", "Karakterler");

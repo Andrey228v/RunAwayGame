@@ -46,6 +46,7 @@ const platform = local ? Promise.resolve(null) : new Promise((resolve,reject)=>{
 window.addEventListener("runaway-ready",async()=>{
   loader.remove();
   ready=true;
+  if(game) refreshKits();
   updatePause();
   if (window.runAwayProfile?.online && window.runAwayProfile.pending) syncProfile();
   canvas.focus();
@@ -73,7 +74,7 @@ function releaseControls() {
   }
 }
 function updatePause() {
-  const stop=videoActive || overlay || document.hidden || blurred;
+  const stop=paymentActive || videoActive || overlay || document.hidden || blurred;
   if (!ready || !game || stop===paused) return;
   paused=stop;
   if (stop) releaseControls();
@@ -86,9 +87,68 @@ window.addEventListener("pagehide",()=>{ blurred=true; updatePause(); });
 window.addEventListener("pageshow",()=>{ blurred=!document.hasFocus(); updatePause(); });
 for (const type of ["keydown","mousedown","touchstart","pointerdown","wheel","mousemove","touchmove"]) {
   window.addEventListener(type,e=>{
-    if (paused && (videoActive || overlay || document.hidden || type==="keydown")) e.stopImmediatePropagation();
+    if (paused && (paymentActive || videoActive || overlay || document.hidden || type==="keydown")) e.stopImmediatePropagation();
   },true);
 }
+// Permanent bundles. Never consume a purchase or persist payment tokens in the game save.
+const kitIds=["neon_dash","solar_knight","cosmic_rift"];
+let paymentActive=false, checking=false, payClient=null, kitPrices=[], kitMask=0;
+function paymentReply(status,purchased=-1) {
+  game.SendMessage("WebGameReady","PremiumResult",JSON.stringify({
+    status, purchased, owned:kitMask, prices:kitPrices
+  }));
+}
+function ownedKits(rows) {
+  if(!Array.isArray(rows)) throw Error("No purchase list");
+  return kitIds.reduce((bits,id,i)=>rows.some(p=>p.productID===id)?bits|(1<<i):bits,0);
+}
+async function refreshKits() {
+  if(checking || paymentActive) return;
+  checking=true;
+  let result="error";
+  try {
+    const sdk=await bounded(platform,8000);
+    if(!sdk) throw Error("No SDK");
+    payClient=await bounded(sdk.getPayments({signed:false}),10000);
+    const [orders,products]=await Promise.allSettled([
+      bounded(payClient.getPurchases(),10000),bounded(payClient.getCatalog(),10000)
+    ]);
+    kitPrices=kitIds.map(id=>{
+      const item=products.value?.find(p=>p.id===id);
+      return typeof item?.price==="string"?item.price:"";
+    });
+    kitMask=ownedKits(orders.value);
+    result="ready";
+  } catch {
+    kitPrices=[];
+  } finally { checking=false; paymentReply(result); }
+}
+async function buyKit(slot) {
+  if(paymentActive || checking) return;
+  if(!ready || paused || !payClient || !kitIds[slot] || !kitPrices[slot] || (kitMask&(1<<slot)))
+    return paymentReply("error");
+  paymentActive=true;
+  updatePause();
+  let result="cancel";
+  try {
+    const order=await bounded(payClient.purchase({id:kitIds[slot]}),180000);
+    if(order?.productID!==kitIds[slot] || !order.purchaseToken) throw Error("Unconfirmed");
+    kitMask|=1<<slot;
+    result="bought";
+  } catch {
+    // A disconnected checkout can have succeeded. Reconcile before allowing a retry.
+    try {
+      kitMask=ownedKits(await bounded(payClient.getPurchases(),10000));
+      if(kitMask&(1<<slot)) result="bought";
+    } catch { result="error"; kitPrices=[]; }
+  } finally {
+    paymentActive=false;
+    updatePause();
+    paymentReply(result,result==="bought"?slot:-1);
+  }
+}
+window.runAwayPremium=slot=>queueMicrotask(()=>slot===-1?refreshKits():buyKit(slot));
+
 // A placement owns its pause independently of SDK overlays and browser focus.
 // Never infer a reward from onClose, elapsed time or the return value.
 let videoActive=false;
@@ -321,7 +381,7 @@ profileReady.then(()=>createUnityInstance(canvas,{
   streamingAssetsUrl:"StreamingAssets",
   companyName:"{{{ COMPANY_NAME }}}",productName:"{{{ PRODUCT_NAME }}}",productVersion:"{{{ PRODUCT_VERSION }}}",
   devicePixelRatio:Math.min(window.devicePixelRatio || 1,1.5)
-},p=>loader.querySelector("progress").value=p)).then(instance=>{ game=instance; updatePause(); if(records.cups.length || records.time.length) displayRecords(); }).catch(fail);
+},p=>loader.querySelector("progress").value=p)).then(instance=>{ game=instance; if(ready) refreshKits(); updatePause(); if(records.cups.length || records.time.length) displayRecords(); }).catch(fail);
 </script>
 </body>
 </html>

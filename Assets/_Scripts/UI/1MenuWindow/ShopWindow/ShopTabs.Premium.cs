@@ -1,4 +1,5 @@
 using System;
+using Assets._Scripts.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -16,6 +17,15 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
         private readonly TMP_Text[] _prices = new TMP_Text[3];
         private TMP_Text _message, _buyLabel;
         private Button _checkout;
+        private RewardedVideoButton _rental;
+        private int _lastRentSeconds;
+
+        private string RentalCaption()
+        {
+            int left = _shop.RentSeconds;
+            if (left > 0) return Names[_shop.Rental] + $" · {left / 60}:{left % 60:00}";
+            return T("Аренда на 5 минут", "Rent for 5 min", "5 dk kirala");
+        }
         private int _offer;
         private RectTransform _premium, _popup, _premiumEntry, _goldEntry;
         private TMP_Text _premiumName, _goldName;
@@ -114,6 +124,13 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
                     : available ? T("Купить · ", "Buy · ", "Satın al · ") + Price(_offer)
                     : T("Обновить", "Retry", "Yenile");
             }
+            if (_rental)
+            {
+                bool show = !owned && !store.Busy && store.Status != "cancel" && store.Status != "error";
+                _rental.gameObject.SetActive(show);
+                _rental.Refresh();
+                _message.gameObject.SetActive(!show);
+            }
             _message.text = store.Status switch
             {
                 "waiting" => T("Ожидаем ответ Яндекса…", "Waiting for Yandex…", "Yandex bekleniyor…"),
@@ -169,6 +186,7 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
             _popup.gameObject.SetActive(false);
             Destroy(_popup.gameObject);
             _popup = null;
+            _rental = null;
         }
 
         private void BuildPremium()
@@ -255,12 +273,12 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
             _popup = Box(_premium, "Preview", 0, 0, _premium.sizeDelta.x, _premium.sizeDelta.y);
             var shade = _popup.gameObject.AddComponent<Image>();
             shade.color = new Color32(7, 3, 25, 211);
-            var dialog = Plate(_popup, "Details", 0, 0, 950, restore ? 495 : 784, Plum, Night,
+            var dialog = Plate(_popup, "Details", 0, 0, 950, restore ? 495 : 828, Plum, Night,
                 restore ? Gold : Accents[slot], radius: 42);
-            Label(dialog, restore ? RestoreText : Names[slot], 0, restore ? 155 : 305, 880, 104, 68);
+            Label(dialog, restore ? RestoreText : Names[slot], 0, restore ? 155 : 324, 880, 104, 68);
             if (!restore)
             {
-                var stage = Box(dialog, "Fitting room", -226, 44, 392, 392);
+                var stage = Box(dialog, "Fitting room", -226, 60, 392, 392);
                 stage.gameObject.AddComponent<RawImage>();
                 stage.gameObject.AddComponent<PremiumFittingRoom>().Open(slot);
                 Label(dialog, T("Вращайте модель", "Drag to rotate", "Döndürmek için sürükle"), 211, -119, 436, 56, 35).color = Accents[slot];
@@ -276,16 +294,25 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
                 _buyLabel = Label(buy, "", 0, 0, 400, 76, 49);
             }
             _message = Label(dialog, "", 0, restore ? 19 : -189, 877, 112, 40);
+            if (!restore && RewardedVideoButton.Available)
+            {
+                _rental = RewardedVideoButton.Offer(dialog, _title, "Rental video",
+                    () => _shop.RentSeconds == 0 && !_shop.Premium.Owns(slot),
+                    () => { _shop.Rent(slot); return _shop.Rental == slot; },
+                    RentalCaption, () => _close.onClick.Invoke());
+                Place((RectTransform)_rental.transform, 0, -193, 640, 96);
+                _rental.Localize(_language.CurrentLanguage);
+            }
             if (restore) _shop.Premium.Request(-1);
             RefreshPremium();
             if (!restore)
             {
-                var fit = Plate(dialog, "Try on", 212, -292, 448, 117,
+                var fit = Plate(dialog, "Try on", 212, -320, 448, 117,
                     new Color32(172, 245, 23, 255), new Color32(44, 153, 5, 255), new Color32(136, 221, 12, 255),
                     () => { _shop.PreviewKit(slot); _close.onClick.Invoke(); });
                 Label(fit, T("Примерить · 30 с", "Try on · 30 s", "Dene · 30 sn"), 0, 0, 405, 86, 47);
             }
-            var back = Plate(dialog, "Back", restore ? 0 : -231, restore ? -147 : -292, restore ? 510 : 394, 117,
+            var back = Plate(dialog, "Back", restore ? 0 : -231, restore ? -147 : -320, restore ? 510 : 394, 117,
                 new Color32(42, 169, 255, 255), new Color32(37, 68, 205, 255), Violet, CloseDetails);
             Label(back, T("Назад", "Back", "Geri"), 0, 0, 350, 84, 54);
         }

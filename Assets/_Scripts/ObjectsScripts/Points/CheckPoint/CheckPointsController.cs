@@ -117,6 +117,19 @@ namespace Assets._Scripts.ObjectsScripts.Points.CheckPoint
             }
         }
 
+        public bool SkipNext()
+        {
+            int last = 0;
+            foreach (var pair in _dictinaryModel.ObjectModelds)
+                if (pair.Value.IsActivate && pair.Key.StartsWith("Ch") &&
+                    int.TryParse(pair.Key.Substring(2), out int number)) last = Mathf.Max(last, number);
+            if (last == 0 || !_dictinaryView.TryGetValue("Ch" + (last + 1), out var next)) return false;
+            // Keep the finish and trophy, but exclude assisted runs from the time leaderboard.
+            _startedAt = null;
+            ObjectActivateView(next.Id, true, next.Spawn);
+            return true;
+        }
+
         public void Finish(LevelData levelData)
         {
             int elapsed = ElapsedMs;

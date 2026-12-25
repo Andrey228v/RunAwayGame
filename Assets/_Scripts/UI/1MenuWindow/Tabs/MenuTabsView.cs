@@ -130,6 +130,13 @@ namespace Assets._Scripts.UI._1MenuWindow
                 button.gameObject.AddComponent<HudPress>();
         }
 
+        internal void BindRewards(ObjectsScripts.UI.GamePanel.GamePanelModel windows,
+            GameControllers.GameShop.ShopController shop, LanguageModel language)
+        {
+            if (RewardedVideoButton.Available)
+                _panels[0].AddComponent<RunOffers>().Bind(windows, shop, language, _progressCount);
+        }
+
         private void LateUpdate()
         {
             _layout?.Refresh();

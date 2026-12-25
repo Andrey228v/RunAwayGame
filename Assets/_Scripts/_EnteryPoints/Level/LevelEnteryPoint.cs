@@ -48,6 +48,8 @@ namespace Assets._Scripts.EnteryPoints
 
         public void Initialize()
         {
+            _windows.Skip = Skip;
+            _levelLoopService.Died += OnDeath;
             _burst = new PickupBurst();
             _coinController.PickedAt += _burst.Coin;
             _checkPointsController.CheckPointReached += _burst.Flag;
@@ -65,6 +67,8 @@ namespace Assets._Scripts.EnteryPoints
 
         public void Dispose()
         {
+            _windows.Skip = null;
+            _levelLoopService.Died -= OnDeath;
             _finishModel.OnFinish -= FinishLevel;
             _coinController.PickedAt -= _burst.Coin;
             _checkPointsController.CheckPointReached -= _burst.Flag;
@@ -74,9 +78,20 @@ namespace Assets._Scripts.EnteryPoints
             _checkPointsController.CheckPointReached -= OnCheckPointReached;
         }
 
+        private void OnDeath() => _windows.Attempts++;
+
+        private bool Skip()
+        {
+            if (!_windows.CanSkip || _levelLoopService.State != LevelState.Playing ||
+                !_checkPointsController.SkipNext()) return false;
+            _levelLoopService.PlaceAtCheckpoint();
+            _levelLoopService.SaveProgress();
+            return true;
+        }
+
         private void OnCoinCollected(int amount)
         {
-            _walletController.AddConis(amount);
+            _walletController.AddConis(_windows.GoldSeconds > 0 ? amount * 2 : amount);
             _levelLoopService.SaveProgress();
         }
 

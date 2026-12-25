@@ -1,6 +1,8 @@
 using Assets._Scripts.GameControllers;
+using Assets._Scripts.GameControllers.GameShop.Views;
 using Assets._Scripts.GameControllers.Wallets;
 using Assets._Scripts.GameMVP.Language;
+using System;
 using System.Runtime.InteropServices;
 using TMPro;
 using UnityEngine;
@@ -12,52 +14,83 @@ namespace Assets._Scripts.UI
     {
         private const int Coins = 50;
         private static RewardedVideoButton _active;
-        private WalletController _wallet;
-        private IGameLoopService _profile;
         private Button _button;
         private TMP_Text _label;
         private LanguageType _language;
-        private bool _finish, _claimed;
+        private bool _finish, _claimed, _coins, _blocked;
         private float _until;
         private string _status;
+        private Func<bool> _canClaim, _grant;
+        private Func<string> _offer;
+        private Action _afterClose;
 
 #if UNITY_WEBGL && !UNITY_EDITOR
         [DllImport("__Internal")] private static extern int RunAwayHasVideo();
         [DllImport("__Internal")] private static extern void RunAwayShowVideo();
         internal static bool Available => RunAwayHasVideo() != 0;
+#elif UNITY_EDITOR
+        // Explicit editor-only opt-in for callback tests. No simulated grants in builds.
+        internal static bool Available => UnityEditor.SessionState.GetBool("RunAway.TestAds", false);
 #else
         internal static bool Available => false;
 #endif
 
-        internal static RewardedVideoButton Create(RectTransform parent, Sprite background, TMP_Text style,
+        internal static RewardedVideoButton Create(RectTransform parent, TMP_Text style,
             WalletController wallet, IGameLoopService profile, bool finish)
         {
-            var obj = new GameObject(finish ? "Finish video" : "Shop video", typeof(RectTransform), typeof(Image), typeof(Button));
+            var view = Offer(parent, style, finish ? "Finish video" : "Shop video",
+                () => wallet.CanReceiveCoins(Coins), () =>
+                {
+                    if (!wallet.CanReceiveCoins(Coins)) return false;
+                    wallet.AddConis(Coins);
+                    profile.SaveNow();
+                    return true;
+                });
+            view._coins = true;
+            view._finish = finish;
+            view._offer = () => $"+{Coins} " + view.T("монет", "coins", "altın");
+            return view;
+        }
+
+        internal static RewardedVideoButton Offer(RectTransform parent, TMP_Text style, string name,
+            Func<bool> canClaim, Func<bool> grant, Func<string> offer = null, Action afterClose = null)
+        {
+            var obj = new GameObject(name, typeof(RectTransform), typeof(ShopPlate), typeof(Button));
             obj.transform.SetParent(parent, false);
             var view = obj.AddComponent<RewardedVideoButton>();
-            view._wallet = wallet;
-            view._profile = profile;
-            view._finish = finish;
+            view._canClaim = canClaim;
+            view._grant = grant;
+            view._offer = offer;
+            view._afterClose = afterClose;
             view._button = obj.GetComponent<Button>();
-            var image = obj.GetComponent<Image>();
-            image.sprite = background;
-            view._button.targetGraphic = image;
+            var plate = obj.GetComponent<ShopPlate>();
+            plate.Style(new Color32(139, 76, 254, 255), new Color32(59, 31, 166, 255),
+                new Color32(62, 241, 255, 255), 27);
+            view._button.targetGraphic = plate;
             view._button.onClick.AddListener(view.Request);
-            view._label = Instantiate(style, obj.transform, false);
-            view._label.gameObject.SetActive(true);
-            view._label.raycastTarget = false;
-            view._label.enableAutoSizing = true;
-            view._label.fontSizeMin = 18;
-            view._label.fontSizeMax = finish ? 40 : 39;
-            view._label.alignment = TextAlignmentOptions.Center;
-            view._label.lineSpacing = -8;
-            view._label.margin = Vector4.zero;
-            view._label.richText = true;
-            var text = view._label.rectTransform;
+            var icon = new GameObject("Play", typeof(RectTransform), typeof(CanvasRenderer), typeof(PlayBadge)).GetComponent<PlayBadge>();
+            icon.raycastTarget = false;
+            icon.rectTransform.SetParent(obj.transform, false);
+            icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0, .5f);
+            icon.rectTransform.anchoredPosition = new Vector2(46, 0);
+            icon.rectTransform.sizeDelta = new Vector2(52, 52);
+            var label = view._label = Instantiate(style, obj.transform, false);
+            label.gameObject.SetActive(true);
+            label.raycastTarget = false;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 16;
+            label.fontSizeMax = 41;
+            label.color = Color.white;
+            label.alignment = TextAlignmentOptions.Center;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.lineSpacing = -9;
+            label.margin = Vector4.zero;
+            label.richText = true;
+            var text = label.rectTransform;
             text.anchorMin = Vector2.zero;
             text.anchorMax = Vector2.one;
-            text.offsetMin = new Vector2(16, 10);
-            text.offsetMax = new Vector2(-16, -6);
+            text.offsetMin = new Vector2(76, 10);
+            text.offsetMax = new Vector2(-14, -8);
             return view;
         }
 
@@ -78,25 +111,26 @@ namespace Assets._Scripts.UI
         private string T(string ru, string en, string tr) =>
             _language == LanguageType.Russian ? ru : _language == LanguageType.Turkish ? tr : en;
 
-        private void Refresh()
+        internal void Refresh()
         {
-            bool full = !_wallet.CanReceiveCoins(Coins);
-            _button.interactable = !_active && !_claimed && !full && _status == null;
-            string amount = $"<color=#FFEC73>+{Coins} " + T("монет", "coins", "altın") + "</color>";
+            _blocked = _active;
+            bool allowed = _canClaim();
+            _button.interactable = !_active && !_claimed && allowed && _status == null;
+            string offer = _offer();
             _label.text = _active == this ? T("Загрузка…", "Loading…", "Yükleniyor…") :
-                _claimed ? T("Получено", "Claimed", "Alındı") + "\n" + amount :
+                _claimed ? T("Получено!", "Claimed!", "Alındı!") :
                 _status == "error" ? T("Нет рекламы", "Ad unavailable", "Reklam yok") :
                 _status == "cancel" ? T("Без награды", "No reward", "Ödül yok") :
-                full ? T("Кошелёк полон", "Wallet full", "Cüzdan dolu") :
-                T("Смотреть рекламу", "Watch ad", "Reklam izle") + "\n" + amount;
+                !allowed ? (_coins ? T("Кошелёк полон", "Wallet full", "Cüzdan dolu") : offer) :
+                T("За рекламу", "Watch ad", "Reklam izle") + "\n<color=#FFED65>" + offer + "</color>";
         }
 
         private void Request()
         {
-#if UNITY_WEBGL && !UNITY_EDITOR
-            if (_active || _claimed || _status != null || !_wallet.CanReceiveCoins(Coins)) return;
+            if (!Available || _active || _claimed || _status != null || !_canClaim()) return;
             _active = this;
             Refresh();
+#if UNITY_WEBGL && !UNITY_EDITOR
             RunAwayShowVideo();
 #endif
         }
@@ -109,22 +143,42 @@ namespace Assets._Scripts.UI
             {
                 if (view._claimed) return;
                 view._claimed = true;
-                view._wallet.AddConis(Coins);
-                view._profile.SaveNow();
+                if (!view._grant()) view._status = "error";
                 return;
             }
             _active = null;
-            view._status = view._claimed ? "reward" : result;
+            bool granted = view._claimed && view._status != "error";
+            view._claimed = granted;
+            view._status = granted ? "reward" : view._status ?? result;
             view._until = Time.unscaledTime + 2;
             view.Refresh();
+            if (granted) view._afterClose?.Invoke();
         }
 
         private void Update()
         {
-            if (_status == null || Time.unscaledTime < _until) return;
+            if (_blocked && !_active) Refresh();
+            if (_status == null || Time.unscaledTime < _until || _active == this) return;
             _status = null;
             if (!_finish) _claimed = false;
             Refresh();
+        }
+    }
+
+    internal sealed class PlayBadge : MaskableGraphic
+    {
+        protected override void OnPopulateMesh(VertexHelper mesh)
+        {
+            mesh.Clear();
+            for (int i = 0; i < 2; i++)
+            {
+                var p = new Vector2(3, i == 0 ? -4 : 1);
+                var c = i == 0 ? new Color32(30, 12, 75, 255) : new Color32(255, 226, 59, 255);
+                mesh.AddVert(p + new Vector2(-20, 24), c, Vector2.zero);
+                mesh.AddVert(p + new Vector2(21, 0), c, Vector2.zero);
+                mesh.AddVert(p + new Vector2(-20, -24), c, Vector2.zero);
+                mesh.AddTriangle(i * 3, i * 3 + 1, i * 3 + 2);
+            }
         }
     }
 }

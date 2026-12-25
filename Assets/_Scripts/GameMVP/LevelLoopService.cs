@@ -54,6 +54,14 @@ namespace Assets._Scripts.GameMVP
             }
         }
 
+        public event Action Died;
+
+        public void PlaceAtCheckpoint()
+        {
+            _operations.DieRestartAll(_levelData);
+            PlayerPlaced?.Invoke(_levelData);
+        }
+
         public void DieRestart()
         {
             if (State != LevelState.Playing)
@@ -64,8 +72,8 @@ namespace Assets._Scripts.GameMVP
             State = LevelState.Respawning;
             try
             {
-                _operations.DieRestartAll(_levelData);
-                PlayerPlaced?.Invoke(_levelData);
+                PlaceAtCheckpoint();
+                Died?.Invoke();
                 _gameLoopService.NotifyPlayerDied();
                 _operations.SaveAll(_levelData);
                 _gameLoopService.CollectProfileData();

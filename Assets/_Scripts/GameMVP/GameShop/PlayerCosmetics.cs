@@ -46,13 +46,14 @@ namespace Assets._Scripts.GameControllers.GameShop
 
         public void Tick()
         {
+            if (_shop.Rental >= 0 && _shop.RentSeconds == 0) _shop.EndRental();
             if (_endPreview > 0 && Time.time >= _endPreview) Refresh();
         }
 
         private void Refresh()
         {
             _endPreview = 0;
-            Apply(null);
+            Apply(_shop.Rental >= 0 ? Kits[_shop.Rental] : null);
         }
 
         private void Apply(string[] preview)

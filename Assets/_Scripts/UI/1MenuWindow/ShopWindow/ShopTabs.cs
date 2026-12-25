@@ -71,7 +71,7 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
             _wallet = wallet;
             if (RewardedVideoButton.Available && !_video)
             {
-                _video = RewardedVideoButton.Create(_header, _buy, _cards[0].Caption, wallet, profile, false);
+                _video = RewardedVideoButton.Create(_header, _cards[0].Caption, wallet, profile, false);
                 _portrait = null;
             }
             _wallet.AddView(this);
@@ -120,6 +120,11 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
         private void Update()
         {
             Arrange();
+            if (_rental && _lastRentSeconds != _shop.RentSeconds)
+            {
+                _lastRentSeconds = _shop.RentSeconds;
+                _rental.Refresh();
+            }
             if (Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
             if (_popup) CloseDetails();
             else if (_premium && _premium.gameObject.activeSelf) ShowGold();

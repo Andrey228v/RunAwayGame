@@ -61,6 +61,25 @@ namespace Assets._Scripts.GameControllers.GameShop
         public event Action Changed;
         public event Action<int> PreviewRequested;
 
+        private float _rentUntil;
+        public int Rental { get; private set; } = -1;
+        public int RentSeconds => UnityEngine.Mathf.Max(0, UnityEngine.Mathf.CeilToInt(_rentUntil - UnityEngine.Time.time));
+        public void Rent(int kit)
+        {
+            if ((uint)kit >= 3 || Premium.Owns(kit) || RentSeconds > 0) return;
+            Rental = kit;
+            _rentUntil = UnityEngine.Time.time + 300;
+            Changed?.Invoke();
+        }
+
+        public void EndRental()
+        {
+            if (Rental < 0) return;
+            Rental = -1;
+            _rentUntil = 0;
+            Changed?.Invoke();
+        }
+
         // A fitting never changes ShopData, item ownership or achievements.
         public void PreviewKit(int slot)
         {
@@ -82,6 +101,8 @@ namespace Assets._Scripts.GameControllers.GameShop
 
         public void Load(GameSaveData profile)
         {
+            Rental = -1;
+            _rentUntil = 0;
             _data = profile.ShopData ??= new ShopData();
             _data.Owned ??= new List<string>();
             foreach (Category slot in Enum.GetValues(typeof(Category)))
@@ -133,6 +154,7 @@ namespace Assets._Scripts.GameControllers.GameShop
         public void Wear(int kit, bool equip)
         {
             if (!Premium.Owns(kit)) return;
+            if (equip) EndRental();
             var ids = PlayerCosmetics.Kits[kit];
             for (int i = 0; i < ids.Length; i++)
                 if (ids[i] != null && (equip || Selection((Category)i) == ids[i]))

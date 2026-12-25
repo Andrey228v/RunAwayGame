@@ -16,6 +16,7 @@ namespace Assets._Scripts.ObjectsScripts.Points.CheckPoint
         public event Action<string, bool, Vector3> OnActivateObject;
 
         public string Id => _id;
+        internal Vector3 Spawn => _savePointPlayerPosition.position;
 
         private bool _isActivated = false;
 

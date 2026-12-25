@@ -14,6 +14,13 @@ namespace Assets._Scripts.ObjectsScripts.UI.GamePanel
     {
         public WindowType Current { get; private set; } = WindowType.InterfacePanel;
 
+        public Func<bool> Skip;
+        public int Attempts;
+        public bool CanSkip => Attempts >= 3 && Reached > 0 && Reached < Total && Skip != null;
+        private float _goldUntil;
+        public int GoldSeconds => UnityEngine.Mathf.Max(0, UnityEngine.Mathf.CeilToInt(_goldUntil - UnityEngine.Time.time));
+        public void DoubleGold() => _goldUntil = UnityEngine.Time.time + 300f;
+
         public bool FreeCursor { get; set; }
         public int FinishFlags { get; private set; }
         public int FinishCoins { get; private set; }
@@ -36,6 +43,7 @@ namespace Assets._Scripts.ObjectsScripts.UI.GamePanel
         public void SetProgress(int reached, int total)
         {
             if (Reached == reached && Total == total) return;
+            Attempts = 0;
             Reached = reached;
             Total = total;
             ProgressChanged?.Invoke(reached, total);

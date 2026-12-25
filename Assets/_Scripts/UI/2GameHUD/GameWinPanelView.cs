@@ -28,7 +28,7 @@ namespace Assets._Scripts.UI._2GameHUD
             restart.anchoredPosition = new Vector2(-198, -272);
             restart.sizeDelta = new Vector2(370, 126);
             _again.rectTransform.sizeDelta = new Vector2(332, 88);
-            _video = RewardedVideoButton.Create(_card, _again, wallet, profile, true);
+            _video = RewardedVideoButton.Create(_card, _again, wallet, profile, null);
             var video = (RectTransform)_video.transform;
             video.sizeDelta = new Vector2(380, 126);
             video.anchoredPosition = new Vector2(198, -272);

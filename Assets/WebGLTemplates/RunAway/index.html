@@ -197,9 +197,16 @@ function inspectMobile(hold=false) {
   };
 }
 const loader = document.querySelector("#loading");
-function fail(e) { console.error(e); loader.style.fontSize="20px"; loader.textContent="Не удалось загрузить игру"; }
+function fail(e) {
+  console.error(e);
+  loader.style.fontSize="20px";
+  loader.textContent={
+    ru:"Не удалось загрузить игру", tr:"Oyun yüklenemedi", en:"Could not load the game"
+  }[window.runAwayLanguage];
+}
 function setLocale(locale) {
-  const code = (locale || "en").toLowerCase().split("-")[0];
+  const code = (locale || "").trim().toLowerCase().split(/[-_]/)[0];
+  if (!code && window.runAwayLanguage) return; // Keep browser fallback when SDK has no locale.
   const lang = code === "ru" || code === "tr" ? code : "en";
   window.runAwayLanguage = document.documentElement.lang = lang;
   document.title = document.querySelector("#title").textContent = {
@@ -571,6 +578,7 @@ function requestVideo(sdk,placement) {
 }
 platform.then(sdk=>{
   if (!sdk) return;
+  setLocale(sdk.environment?.i18n?.lang);
   if (location.search && new URLSearchParams(location.search).get("draft")==="true") {
     const mode=sdk.environment?.payload;
     if (mode==="layout41" || mode==="hold41") inspectMobile(mode==="hold41");
@@ -587,7 +595,6 @@ platform.then(sdk=>{
     metricsPanel.textContent="YM "+runCounterId;
     document.body.appendChild(metricsPanel);
   }
-  setLocale(sdk.environment?.i18n?.lang);
   if (typeof sdk.adv?.showFullscreenAdv==="function")
     window.runAwayReplay=()=>requestReplay(sdk);
   if (typeof sdk.adv?.showRewardedVideo==="function")

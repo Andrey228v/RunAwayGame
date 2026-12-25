@@ -33,24 +33,24 @@ namespace Assets._Scripts.GameControllers.GameShop
     {
         public static readonly IReadOnlyList<ShopItem> Items = Array.AsReadOnly(new[]
         {
-            new ShopItem("street", Category.Character, 15, "Стритраннер", "Street Runner", "Sokak Koşucusu"),
-            new ShopItem("pulse", Category.Character, 25, "Ниндзя тени", "Shadow Ninja", "Gölge Ninja"),
-            new ShopItem("royal", Category.Character, 120, "Золотой король", "Golden King", "Altın Kral"),
+            new ShopItem("street", Category.Character, 60, "Стритраннер", "Street Runner", "Sokak Koşucusu"),
+            new ShopItem("pulse", Category.Character, 150, "Ниндзя тени", "Shadow Ninja", "Gölge Ninja"),
+            new ShopItem("royal", Category.Character, 420, "Золотой король", "Golden King", "Altın Kral"),
             new ShopItem("frost", Category.Wings, 0, "Кибер", "Cyber", "Siber"),
-            new ShopItem("nova", Category.Wings, 35, "Пустота", "Void", "Boşluk"),
-            new ShopItem("blaze", Category.Wings, 160, "Серафим", "Seraph", "Seraf"),
+            new ShopItem("nova", Category.Wings, 110, "Пустота", "Void", "Boşluk"),
+            new ShopItem("blaze", Category.Wings, 360, "Серафим", "Seraph", "Seraf"),
             new ShopItem("stream", Category.Trail, 0, "Молния", "Lightning", "Şimşek"),
-            new ShopItem("orbit", Category.Trail, 15, "Глитч", "Glitch", "Glitch"),
-            new ShopItem("flare", Category.Trail, 100, "Радуга", "Rainbow", "Gökkuşağı"),
-            new ShopItem("inferno", Category.Aura, 400, "Огонь", "Fire", "Ateş"),
-            new ShopItem("neon", Category.Aura, 650, "Неон", "Neon", "Neon"),
-            new ShopItem("eclipse", Category.Aura, 900, "Тёмная энергия", "Dark Energy", "Karanlık Enerji"),
-            new ShopItem("blast", Category.Jump, 500, "Огненный взрыв", "Fire Blast", "Alev Patlaması"),
-            new ShopItem("voltage", Category.Jump, 750, "Электрический разряд", "Electric Surge", "Elektrik Deşarjı"),
-            new ShopItem("starwave", Category.Jump, 1000, "Звёздная волна", "Star Wave", "Yıldız Dalgası"),
-            new ShopItem("lifeCubes", Category.Respawn, 600, "Цветные кубики", "Color Cubes", "Renkli Küpler"),
-            new ShopItem("lifePortal", Category.Respawn, 900, "Телепортация", "Teleport", "Işınlanma"),
-            new ShopItem("lifeGhost", Category.Respawn, 1200, "Призрачное исчезновение", "Ghost Fade", "Hayalet")
+            new ShopItem("orbit", Category.Trail, 50, "Глитч", "Glitch", "Glitch"),
+            new ShopItem("flare", Category.Trail, 210, "Радуга", "Rainbow", "Gökkuşağı"),
+            new ShopItem("inferno", Category.Aura, 130, "Огонь", "Fire", "Ateş"),
+            new ShopItem("neon", Category.Aura, 270, "Неон", "Neon", "Neon"),
+            new ShopItem("eclipse", Category.Aura, 540, "Тёмная энергия", "Dark Energy", "Karanlık Enerji"),
+            new ShopItem("blast", Category.Jump, 100, "Огненный взрыв", "Fire Blast", "Alev Patlaması"),
+            new ShopItem("voltage", Category.Jump, 240, "Электрический разряд", "Electric Surge", "Elektrik Deşarjı"),
+            new ShopItem("starwave", Category.Jump, 480, "Звёздная волна", "Star Wave", "Yıldız Dalgası"),
+            new ShopItem("lifeCubes", Category.Respawn, 140, "Цветные кубики", "Color Cubes", "Renkli Küpler"),
+            new ShopItem("lifePortal", Category.Respawn, 320, "Телепортация", "Teleport", "Işınlanma"),
+            new ShopItem("lifeGhost", Category.Respawn, 640, "Призрачное исчезновение", "Ghost Fade", "Hayalet")
         });
 
         private readonly WalletController _wallet;
@@ -60,6 +60,29 @@ namespace Assets._Scripts.GameControllers.GameShop
         public PremiumStore Premium { get; } = new PremiumStore();
         public event Action Changed;
         public event Action<int> PreviewRequested;
+
+        internal const int ShopAdCoins = 15;
+        internal const int FinishAdCoins = 60;
+        private const int ShopAdInterval = 90;
+
+        // Only successful shop grants start a wait. Closing the shop or reloading cannot bypass it.
+        internal int ShopAdSeconds
+        {
+            get
+            {
+                if (_data == null || _data.NextShopAdUtc <= 0) return 0;
+                long left = _data.NextShopAdUtc - DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                return left > 0 && left <= ShopAdInterval ? (int)left : 0;
+            }
+        }
+
+        internal bool ClaimShopAd()
+        {
+            if (_data == null || ShopAdSeconds > 0 || !_wallet.CanReceiveCoins(ShopAdCoins)) return false;
+            _data.NextShopAdUtc = DateTimeOffset.UtcNow.ToUnixTimeSeconds() + ShopAdInterval;
+            _wallet.AddConis(ShopAdCoins);
+            return true;
+        }
 
         public int Rental => _storage.Rental;
         public int RentSeconds => _storage.RentSeconds;

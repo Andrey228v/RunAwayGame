@@ -1,4 +1,5 @@
 using Assets._Scripts.GameControllers;
+using Assets._Scripts.GameControllers.GameShop;
 using Assets._Scripts.GameControllers.GameShop.Views;
 using Assets._Scripts.GameControllers.Wallets;
 using Assets._Scripts.GameMVP.Language;
@@ -12,7 +13,9 @@ namespace Assets._Scripts.UI
 {
     internal sealed class RewardedVideoButton : MonoBehaviour
     {
-        private const int Coins = 50;
+        private ShopController _shop;
+        private int _remaining;
+        private float _nextCheck;
         private static RewardedVideoButton _active;
         private Button _button;
         private TMP_Text _label;
@@ -36,19 +39,26 @@ namespace Assets._Scripts.UI
 #endif
 
         internal static RewardedVideoButton Create(RectTransform parent, TMP_Text style,
-            WalletController wallet, IGameLoopService profile, bool finish)
+            WalletController wallet, IGameLoopService profile, ShopController shop)
         {
+            bool finish = shop == null;
+            int coins = finish ? ShopController.FinishAdCoins : ShopController.ShopAdCoins;
             var view = Offer(parent, style, finish ? "Finish video" : "Shop video",
-                () => wallet.CanReceiveCoins(Coins), () =>
+                () => wallet.CanReceiveCoins(coins), () =>
                 {
-                    if (!wallet.CanReceiveCoins(Coins)) return false;
-                    wallet.AddConis(Coins);
+                    if (finish)
+                    {
+                        if (!wallet.CanReceiveCoins(coins)) return false;
+                        wallet.AddConis(coins);
+                    }
+                    else if (!shop.ClaimShopAd()) return false;
                     profile.SaveNow();
                     return true;
                 });
+            view._shop = shop;
             view._coins = true;
             view._finish = finish;
-            view._offer = () => $"+{Coins} " + view.T("монет", "coins", "altın");
+            view._offer = () => $"+{coins} " + view.T("монет", "coins", "altın");
             return view;
         }
 
@@ -117,20 +127,22 @@ namespace Assets._Scripts.UI
         internal void Refresh()
         {
             _blocked = _active;
-            bool allowed = _canClaim();
+            _remaining = _shop?.ShopAdSeconds ?? 0;
+            bool allowed = _remaining == 0 && _canClaim();
             _button.interactable = !_active && !_claimed && allowed && _status == null;
             string offer = _offer();
             _label.text = _active == this ? T("Загрузка…", "Loading…", "Yükleniyor…") :
                 _claimed ? T("Получено!", "Claimed!", "Alındı!") :
                 _status == "error" ? T("Нет рекламы", "Ad unavailable", "Reklam yok") :
                 _status == "cancel" ? T("Без награды", "No reward", "Ödül yok") :
+                _remaining > 0 ? $"{_remaining / 60}:{_remaining % 60:00}" :
                 !allowed ? (_coins ? T("Кошелёк полон", "Wallet full", "Cüzdan dolu") : offer) :
                 T("За рекламу", "Watch ad", "Reklam izle") + "\n<color=#FFED65>" + offer + "</color>";
         }
 
         private void Request()
         {
-            if (!Available || _active || _claimed || _status != null || !_canClaim()) return;
+            if (!Available || _active || _claimed || _status != null || _shop?.ShopAdSeconds > 0 || !_canClaim()) return;
             if (_finish) RequestedThisFinish = true;
             _active = this;
             Refresh();
@@ -169,6 +181,11 @@ namespace Assets._Scripts.UI
 
         private void Update()
         {
+            if (_shop != null && Time.unscaledTime >= _nextCheck)
+            {
+                _nextCheck = Time.unscaledTime + .5f;
+                if (_remaining != _shop.ShopAdSeconds) Refresh();
+            }
             if (_blocked && !_active) Refresh();
             if (_status == null || Time.unscaledTime < _until || _active == this) return;
             _status = null;

@@ -71,7 +71,7 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
             _wallet = wallet;
             if (RewardedVideoButton.Available && !_video)
             {
-                _video = RewardedVideoButton.Create(_header, _cards[0].Caption, wallet, profile, false);
+                _video = RewardedVideoButton.Create(_header, _cards[0].Caption, wallet, profile, shop);
                 _portrait = null;
             }
             _wallet.AddView(this);

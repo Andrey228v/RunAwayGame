@@ -14,7 +14,7 @@ let finish, count=0;
 let clock=0, full, rewarded;
 const goals=[];
 const sdk={
-  environment:{payload:'hold41'},
+  environment:{payload:'hold41',i18n:{lang:'tr'}},
   adv:{
     showFullscreenAdv:({callbacks})=>{full=callbacks},
     showRewardedVideo:({callbacks})=>{rewarded=callbacks}
@@ -49,6 +49,14 @@ const latest=()=>JSON.parse(messages.filter(x=>x[1]==="PremiumResult").at(-1)[2]
 const pauses=()=>messages.filter(x=>x[1]==="SetPlatformPause").map(x=>x[2]);
 (async()=>{
   await tick();lib.RunAwayReady();await tick();
+  assert.equal(lib.RunAwayLanguage(),2);
+  assert.match(page.document.title,/^Kolay Obby/);
+  for (const [locale,id] of [["tr-TR",2],[" TR_tr ",2],[undefined,2],["ru",0],["en",1],["fr",1],["tr",2]]) {
+    page.locale=locale;
+    vm.runInContext("setLocale(locale)",page);
+    assert.equal(lib.RunAwayLanguage(),id);
+  }
+  console.log("PASS SDK Turkish over Russian browser, regional codes, missing locale and fallback");
   const canvas=vm.runInContext("canvas",page);
   let prevented=0, mobilePanel;
   for(const cancelable of [true,false])

@@ -82,7 +82,8 @@ namespace Assets._Scripts.UI._2GameHUD
 
         public void OnPointerDown(PointerEventData data)
         {
-            if (data.button != PointerEventData.InputButton.Left || _input == null ||
+            if (!_controls.gameObject.activeInHierarchy || Time.timeScale <= 0f ||
+                data.button != PointerEventData.InputButton.Left || _input == null ||
                 !_safeArea.Contains(data.position)) return;
 
             if (RectTransformUtility.RectangleContainsScreenPoint(_jump, data.position, data.pressEventCamera))
@@ -112,6 +113,7 @@ namespace Assets._Scripts.UI._2GameHUD
 
         public void OnDrag(PointerEventData data)
         {
+            if (!_controls.gameObject.activeInHierarchy || Time.timeScale <= 0f) return;
             if (data.pointerId == _moveId)
             {
                 MoveStick(data);
@@ -126,9 +128,10 @@ namespace Assets._Scripts.UI._2GameHUD
             }
             else if (data.pointerId == _lookId)
             {
+                // Look owns any free area. Stick and jump keep their own pointer IDs.
+                var delta = data.position - _lookPoint;
                 _lookPoint = data.position;
-                if (data.pressPosition.x >= _safeArea.center.x)
-                    _input.Look(data.delta * (_degreesPerScreen / _safeArea.width));
+                _input.Look(delta * (_degreesPerScreen / _safeArea.width));
             }
         }
 
@@ -166,6 +169,8 @@ namespace Assets._Scripts.UI._2GameHUD
             }
             else if (data.pointerId == _pinchId) _pinchId = null;
         }
+
+        internal void CancelTouches() => Release();
 
         private void OnApplicationFocus(bool focused)
         {

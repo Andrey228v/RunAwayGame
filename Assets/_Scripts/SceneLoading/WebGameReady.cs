@@ -30,6 +30,7 @@ namespace Assets._Scripts.SceneLoading
             _paused = pause;
             if (pause)
             {
+                FindAnyObjectByType<UI._2GameHUD.MobileControlsView>()?.CancelTouches();
                 _previousScale = Time.timeScale;
                 _previousAudio = AudioListener.pause;
                 Time.timeScale = 0;
@@ -52,6 +53,27 @@ namespace Assets._Scripts.SceneLoading
         [UnityEngine.Scripting.Preserve]
         public void ReplayReady(string _) => UI._2GameHUD.GameWinPanelView.ResumeReplay();
 
+        [DllImport("__Internal")] private static extern int RunAwayInspectTouch();
+        [DllImport("__Internal")] private static extern void RunAwayPose(float x, float y, float z, float yaw, float pitch, float radius);
+
+        // Enabled only by the explicit mobile QA payload. No reporting to analytics.
+        private IEnumerator InspectTouch()
+        {
+            var player = FindAnyObjectByType<PlayerMB>();
+            var delay = new WaitForSecondsRealtime(.1f);
+            while (player)
+            {
+                var cam = Camera.main;
+                if (cam && !_paused)
+                {
+                    var p = player.transform.position;
+                    var angles = cam.transform.eulerAngles;
+                    RunAwayPose(p.x, p.y, p.z, angles.y, angles.x, Vector3.Distance(p, cam.transform.position));
+                }
+                yield return delay;
+            }
+        }
+
         private IEnumerator Start()
         {
             while (SceneManager.loadedSceneCount < SceneManager.sceneCountInBuildSettings ||
@@ -59,6 +81,7 @@ namespace Assets._Scripts.SceneLoading
                 yield return null;
             yield return new WaitForEndOfFrame();
             RunAwayReady();
+            if (RunAwayInspectTouch() != 0) StartCoroutine(InspectTouch());
 #if RUNAWAY_WEB_TEST
             _ready = RunAwayMeasure() != 0;
 #endif

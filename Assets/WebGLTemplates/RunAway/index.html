@@ -8,6 +8,8 @@
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 html,body,canvas{margin:0;width:100%;height:100%;display:block;overflow:hidden;touch-action:none;overscroll-behavior:none;background:#d3ecfa}
+/* Fill only the game iframe. Unity controls backing pixels, never the CSS footprint. */
+#game{position:fixed;inset:0;width:100vw!important;height:100vh!important;height:100dvh!important;min-width:1px;min-height:1px;outline:none}
 #loading{position:absolute;inset:0;display:grid;place-content:center;background:linear-gradient(#83cdfc,#e8faff);text-align:center;color:#fff;font:900 clamp(20px,4vw,48px) system-ui;text-shadow:0 4px #16355f;-webkit-text-stroke:2px #16355f;pointer-events:none}
 progress{margin:24px auto;width:100%;height:18px;accent-color:#ffc52c}
 #sync{position:absolute;bottom:11%;max-width:52%;text-align:center;left:50%;transform:translateX(-50%);background:#173159df;color:white;font:600 13px system-ui;padding:5px 12px;border-radius:12px;pointer-events:none}
@@ -33,6 +35,80 @@ if (canvas.requestPointerLock) {
       if (!["WrongDocumentError","NotAllowedError","SecurityError","NotSupportedError"].includes(error.name)) throw error;
       canvas.style.cursor="auto";
     });
+  };
+}
+// Claim canvas gestures before the browser starts a scroll or page zoom.
+function keepTouch(e) {
+  if (e.type==="touchstart" && document.activeElement!==canvas) canvas.focus({preventScroll:true});
+  if (e.cancelable) e.preventDefault();
+}
+if (canvas.addEventListener) {
+  for (const type of ["touchstart","touchmove","gesturestart"])
+    canvas.addEventListener(type,keepTouch,{passive:false});
+}
+// Draft-only timing aid for desktop emulators that send a whole drag in ~20 ms.
+// Forward the actual contact coordinates. Never change normal play or taps.
+function inspectDragTiming() {
+  if (typeof TouchEvent!=="function") return;
+  let current=null;
+  function forward(event) {
+    canvas.dispatchEvent(new TouchEvent(event.type,{
+      touches:Array.from(event.touches),targetTouches:Array.from(event.targetTouches),
+      changedTouches:Array.from(event.changedTouches),bubbles:true,cancelable:true
+    }));
+  }
+  function flush() {
+    const s=current;
+    current=null;
+    if (s?.move) forward(s.move);
+    if (s?.end) forward(s.end);
+  }
+  function handle(e) {
+    if (!e.isTrusted) return;
+    if (e.type==="touchstart") {
+      flush();
+      if (e.touches.length!==1) return;
+      const s=current={id:e.touches[0].identifier};
+      setTimeout(()=>{
+        if (s!==current) return;
+        if (!s.move || !s.end) return flush();
+        forward(s.move);
+        s.move=null;
+        setTimeout(()=>{ if (s===current) flush(); },180);
+      },120);
+      return;
+    }
+    if (!current || e.changedTouches[0]?.identifier!==current.id) return;
+    if (e.type==="touchmove") current.move=e;
+    else if (current.move) current.end=e;
+    else return flush();
+    if (e.cancelable) e.preventDefault();
+    e.stopImmediatePropagation();
+  }
+  for (const type of ["touchstart","touchmove","touchend"])
+    canvas.addEventListener(type,handle,{capture:true,passive:false});
+  canvas.addEventListener("touchcancel",()=>{ current=null; },true);
+  window.addEventListener("blur",flush);
+}
+function inspectMobile(hold=false) {
+  const panel=document.createElement("pre");
+  panel.style.cssText="position:fixed;top:11%;left:14%;pointer-events:none;color:white;background:#00162bdd;z-index:5;font:bold 15px monospace;margin:0;padding:3px";
+  document.body.appendChild(panel);
+  let minY=Infinity,maxY=-Infinity,start=null,travel=0,turn=0;
+  window.runAwayPose=(x,y,z,yaw,pitch,radius)=>{
+    const rect=canvas.getBoundingClientRect();
+    const round=Math.round;
+    if (!start) start={x,z,yaw};
+    minY=Math.min(minY,y); maxY=Math.max(maxY,y);
+    travel=Math.max(travel,Math.hypot(x-start.x,z-start.z));
+    turn=Math.max(turn,Math.abs((yaw-start.yaw+540)%360-180));
+    panel.textContent=[
+      "4.1 "+(hold?"HOLD ":"")+innerWidth+"x"+innerHeight+" @"+devicePixelRatio,
+      "CSS "+round(rect.width)+"x"+round(rect.height)+" GL "+canvas.width+"x"+canvas.height,
+      "XYZ "+[x,y,z].map(n=>n.toFixed(1)).join(" "),
+      "move "+travel.toFixed(1)+" dY "+(maxY-minY).toFixed(1),
+      "cam "+[yaw,pitch,radius].map(round).join("/")+" turn "+round(turn)
+    ].join("\n");
   };
 }
 const loader = document.querySelector("#loading");
@@ -315,6 +391,11 @@ function requestVideo(sdk,placement) {
 }
 platform.then(sdk=>{
   if (!sdk) return;
+  if (location.search && new URLSearchParams(location.search).get("draft")==="true") {
+    const mode=sdk.environment?.payload;
+    if (mode==="layout41" || mode==="hold41") inspectMobile(mode==="hold41");
+    if (mode==="hold41") inspectDragTiming();
+  }
   if (metricsEnabled && sdk.environment?.payload==="metrics39") {
     metricsPanel=document.createElement("pre");
     metricsPanel.style.cssText="position:fixed;right:4px;bottom:4px;z-index:10;background:#102348df;color:white;font:13px monospace;pointer-events:none;margin:0;padding:5px";
@@ -517,6 +598,7 @@ profileReady.then(()=>createUnityInstance(canvas,{
   codeUrl:"Build/{{{ CODE_FILENAME }}}",
   streamingAssetsUrl:"StreamingAssets",
   companyName:"{{{ COMPANY_NAME }}}",productName:"{{{ PRODUCT_NAME }}}",productVersion:"{{{ PRODUCT_VERSION }}}",
+  matchWebGLToCanvasSize:true,
   devicePixelRatio:Math.min(window.devicePixelRatio || 1,1.5)
 },p=>loader.querySelector("progress").value=p)).then(instance=>{ game=instance; if(ready) refreshKits(); updatePause(); if(records.cups.length || records.time.length) displayRecords(); }).catch(fail);
 </script>

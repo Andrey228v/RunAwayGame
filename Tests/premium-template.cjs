@@ -12,6 +12,7 @@ let finish, count=0;
 let clock=0, full, rewarded;
 const goals=[];
 const sdk={
+  environment:{payload:'hold41'},
   adv:{
     showFullscreenAdv:({callbacks})=>{full=callbacks},
     showRewardedVideo:({callbacks})=>{rewarded=callbacks}
@@ -29,7 +30,7 @@ const sdk={
 };
 const page={
   performance:{now:()=>clock},UTF8ToString:value=>value,ym:(...args)=>goals.push(args),
-  console,location:{hostname:"test.invalid"},navigator:{language:"ru"},
+  console,URLSearchParams,location:{hostname:"test.invalid",search:"?payload=hold41"},navigator:{language:"ru"},
   queueMicrotask,setTimeout:(fn,ms)=>setTimeout(fn,ms).unref(),clearTimeout,
   addEventListener:listen,dispatchEvent:event=>emit(event.type),Event,
   YaGames:{init:async()=>sdk}, LibraryManager:{library:lib},mergeInto:Object.assign,
@@ -47,6 +48,28 @@ const pauses=()=>messages.filter(x=>x[1]==="SetPlatformPause").map(x=>x[2]);
 (async()=>{
   await tick();lib.RunAwayReady();await tick();
   const canvas=vm.runInContext("canvas",page);
+  let prevented=0, mobilePanel;
+  for(const cancelable of [true,false])
+    page.keepTouch({type:"touchstart",cancelable,preventDefault(){prevented++}});
+  assert.equal(prevented,1);
+  assert.equal(lib.RunAwayInspectTouch(),0);
+  page.document.body={appendChild:el=>mobilePanel=el};
+  page.document.createElement=()=>({style:{}});
+  Object.assign(page,{innerWidth:814,innerHeight:370,devicePixelRatio:2});
+  Object.assign(canvas,{width:1221,height:555,getBoundingClientRect:()=>({width:page.innerWidth,height:page.innerHeight})});
+  page.inspectMobile();
+  assert.equal(lib.RunAwayInspectTouch(),1);
+  lib.RunAwayPose(0,0,0,350,10,5);
+  lib.RunAwayPose(3,2,4,10,10,5);
+  assert.match(mobilePanel.textContent,/CSS 814x370 GL 1221x555/);
+  assert.match(mobilePanel.textContent,/move 5.0 dY 2.0/);
+  assert.match(mobilePanel.textContent,/turn 20/);
+  Object.assign(page,{innerWidth:623,innerHeight:375});
+  Object.assign(canvas,{width:623,height:375});
+  lib.RunAwayPose(3,0,4,10,10,5);
+  assert.match(mobilePanel.textContent,/CSS 623x375 GL 623x375/);
+  delete page.runAwayPose;
+  console.log("PASS mobile viewport resize, gesture cancellation, diagnostic opt-in, movement and yaw");
   page.document.activeElement=canvas;
   const tab={key:"Tab",code:"Tab",preventDefault(){this.prevented=true}};
   const keydown=e=>events.keydown.forEach(fn=>fn(e));

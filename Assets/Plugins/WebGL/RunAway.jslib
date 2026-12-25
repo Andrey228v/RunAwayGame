@@ -33,6 +33,10 @@ mergeInto(LibraryManager.library, {
   RunAwayRecords: function(cups, time) {
     if (window.runAwayRecords) window.runAwayRecords(cups, time);
   },
+  RunAwayInspectTouch: function() { return window.runAwayPose ? 1 : 0; },
+  RunAwayPose: function(x,y,z,yaw,pitch,radius) {
+    if (window.runAwayPose) window.runAwayPose(x,y,z,yaw,pitch,radius);
+  },
   RunAwayReady: function() {
     window.dispatchEvent(new Event('runaway-ready'));
   },

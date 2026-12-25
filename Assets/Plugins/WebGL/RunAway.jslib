@@ -5,7 +5,7 @@ mergeInto(LibraryManager.library, {
   RunAwayReplay: function() { return window.runAwayReplay && window.runAwayReplay() ? 1 : 0; },
   RunAwayPremium: function(slot) { window.runAwayPremium(slot); },
   RunAwayHasVideo: function() { return window.runAwayVideo ? 1 : 0; },
-  RunAwayShowVideo: function() { window.runAwayVideo(); },
+  RunAwayShowVideo: function(placement) { window.runAwayVideo(UTF8ToString(placement)); },
   RunAwayLanguage: function() {
     return window.runAwayLanguage === "ru" ? 0 : window.runAwayLanguage === "tr" ? 2 : 1;
   },

@@ -26,7 +26,7 @@ namespace Assets._Scripts.UI
 
 #if UNITY_WEBGL && !UNITY_EDITOR
         [DllImport("__Internal")] private static extern int RunAwayHasVideo();
-        [DllImport("__Internal")] private static extern void RunAwayShowVideo();
+        [DllImport("__Internal")] private static extern void RunAwayShowVideo(string placement);
         internal static bool Available => RunAwayHasVideo() != 0;
 #elif UNITY_EDITOR
         // Explicit editor-only opt-in for callback tests. No simulated grants in builds.
@@ -135,7 +135,15 @@ namespace Assets._Scripts.UI
             _active = this;
             Refresh();
 #if UNITY_WEBGL && !UNITY_EDITOR
-            RunAwayShowVideo();
+            RunAwayShowVideo(name switch
+            {
+                "Finish video" => "finish",
+                "Shop video" => "shop",
+                "Rental video" => "rental",
+                "Gold boost" => "doubleGold",
+                "Skip stage" => "skip",
+                _ => "other"
+            });
 #endif
         }
 

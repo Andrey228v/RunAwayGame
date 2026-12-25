@@ -20,6 +20,7 @@ const tests=async()=>{
     }
   };
   const platform=Promise.resolve({getPayments:async()=>service}),bounded=p=>p;
+  const hits=[],trackEvent=(name,p)=>hits.push([name,p]);
   const api=eval(source+"\nfunction updatePause(){paused=paymentActive} ;({buyKit,refreshKits})");
   const last=()=>replies.at(-1);
   await api.refreshKits();assert.equal(last().owned,0);assert.equal(last().prices[2],"102 YAN");
@@ -33,6 +34,9 @@ const tests=async()=>{
   mode="catalog";orders=[orders[0]];await api.refreshKits();assert.equal(last().owned,2);assert(!last().prices[0]);
   mode="ok";orders=[];await api.refreshKits();assert.equal(last().owned,0);
   assert(!JSON.stringify(replies).includes("purchaseToken"));
+  assert.deepEqual(hits.filter(([n])=>n==="purchaseSuccess").map(([,p])=>p.item),["solar_knight","cosmic_rift","neon_dash"]);
+  assert.equal(hits.filter(([n])=>n==="purchaseIncomplete").length,1);
+  assert(!JSON.stringify(hits).includes("purchaseToken"));
   console.log("PASS catalog, cancellation, duplicate, interrupted purchase, all kits, restore, offline, missing catalog, empty account");
 };
 tests().catch(e=>{console.error(e);process.exitCode=1});

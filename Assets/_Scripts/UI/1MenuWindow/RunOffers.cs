@@ -87,7 +87,7 @@ namespace Assets._Scripts.UI._1MenuWindow
             _badge.sizeDelta = new Vector2(347, gold > 0 && rent > 0 ? 108 : 68);
             _timer.text = (gold > 0 ? T("Золото", "Gold", "Altın") + " ×2 · " + TimeLeft(gold) : "") +
                 (gold > 0 && rent > 0 ? "\n" : "") +
-                (rent > 0 ? ShopTabs.Names[_shop.Rental] + " · " + TimeLeft(rent) : "");
+                (rent > 0 ? ShopTabs.KitName(_shop.Rental, (int)_lang) + " · " + TimeLeft(rent) : "");
         }
     }
 }

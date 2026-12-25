@@ -107,6 +107,7 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
 
         private void OnEnable()
         {
+            GameMVP.RunMetrics.Shop("shopOpen", "store");
             Arrange();
             Refresh();
         }
@@ -145,6 +146,7 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
         {
             if (_pending >= 0) return;
             _category = slot;
+            GameMVP.RunMetrics.Shop("shopTab", ((Category)slot).ToString());
             Refresh();
         }
 
@@ -153,6 +155,7 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
             if (_pending >= 0) return;
             int index = _category * 3 + slot;
             var item = ShopController.Items[index];
+            GameMVP.RunMetrics.Shop("itemSelect", item.Id, item.Price);
             if (_shop.Owns(item))
             {
                 _shop.Toggle(item);
@@ -172,7 +175,7 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
             if (_pending < 0) return;
             var item = ShopController.Items[_pending];
             Dismiss();
-            _shop.Buy(item);
+            if (_shop.Buy(item)) GameMVP.RunMetrics.Shop("goldPurchase", item.Id, item.Price);
             Refresh();
         }
 

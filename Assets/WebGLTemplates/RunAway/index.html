@@ -23,6 +23,18 @@ progress{margin:24px auto;width:100%;height:18px;accent-color:#ffc52c}
 <script>
 const local = ["localhost","127.0.0.1","[::1]"].includes(location.hostname);
 const canvas = document.querySelector("canvas");
+// Unity ignores the pointer-lock promise. An embedded browser may reject it
+// even on a click. Keep the canvas interactive instead of triggering a fatal alert.
+if (canvas.requestPointerLock) {
+  const requestLock=canvas.requestPointerLock.bind(canvas);
+  canvas.requestPointerLock=(...args)=>{
+    const pending=requestLock(...args);
+    return pending?.catch(error=>{
+      if (!["WrongDocumentError","NotAllowedError","SecurityError","NotSupportedError"].includes(error.name)) throw error;
+      canvas.style.cursor="auto";
+    });
+  };
+}
 const loader = document.querySelector("#loading");
 function fail(e) { console.error(e); loader.style.fontSize="20px"; loader.textContent="Не удалось загрузить игру"; }
 function setLocale(locale) {
@@ -36,12 +48,38 @@ function setLocale(locale) {
   }[lang];
 }
 setLocale(navigator.language);
-// Install the game's own Metrica counter above this script, then set its numeric ID here.
-const runCounterId = 0;
+// RunAwayGame 443364. Local builds stay offline.
+const runCounterId = 115672651;
+const metricsEnabled=runCounterId>0 && !local;
+if (metricsEnabled) {
+  try {
+    if (typeof window.ym!=="function") {
+      const ym=window.ym=function(){ (ym.a=ym.a||[]).push(arguments); };
+      ym.l=Date.now();
+      const tag=document.createElement("script");
+      tag.async=true;
+      tag.src="https://mc.yandex.ru/metrika/tag.js?id="+runCounterId;
+      document.head.appendChild(tag);
+    }
+    window.ym(runCounterId,"init",{webvisor:false,clickmap:false,trackLinks:false,
+      accurateTrackBounce:true,url:location.origin+location.pathname});
+  } catch { /* Optional, never block SDK startup. */ }
+}
+function trackEvent(name,params) {
+  if (!metricsEnabled) return;
+  try { window.ym(runCounterId,"reachGoal",name,{[name]:params}); } catch {}
+}
 window.runAwayTrack=(name,from,target,deaths,stageMs,skipped,resumed,goal)=>{
-  if (!runCounterId || local || typeof window.ym!=="function") return;
-  const params=goal ? {achievement:goal} : {from,target,deaths,stageMs,skipped,resumed};
-  try { window.ym(runCounterId,"reachGoal",name,params); } catch { /* Analytics must not interrupt the game. */ }
+  if (name==="achievementUnlock") return trackEvent(name,{achievement:goal});
+  if (goal) return trackEvent(name,{item:goal,coins:from});
+  const segment={from,target,deaths,stageMs,skipped,resumed};
+  if (name==="checkpoint" || name==="stageSkip") {
+    if (target<1 || target>35 || !Number.isInteger(target)) return;
+    segment.method=name==="stageSkip"?"skip":"play";
+    trackEvent("cp"+String(target).padStart(2,"0"),segment);
+    if (name==="checkpoint") return;
+  }
+  trackEvent(name,segment);
 };
 const platform = local ? Promise.resolve(null) : new Promise((resolve,reject)=>{
   const sdk=document.createElement("script");
@@ -110,7 +148,7 @@ function ownedKits(rows) {
   if(!Array.isArray(rows)) throw Error("No purchase list");
   return kitIds.reduce((bits,id,i)=>rows.some(p=>p.productID===id)?bits|(1<<i):bits,0);
 }
-async function refreshKits() {
+async function refreshKits(manual=false) {
   if(checking || paymentActive) return;
   checking=true;
   let result="error";
@@ -129,13 +167,18 @@ async function refreshKits() {
     result="ready";
   } catch {
     kitPrices=[];
-  } finally { checking=false; paymentReply(result); }
+  } finally { checking=false;
+    if (manual) trackEvent("restoreResult",{status:result});
+    paymentReply(result);
+   }
 }
 async function buyKit(slot) {
   if(paymentActive || checking) return;
   if(!ready || paused || !payClient || !kitIds[slot] || !kitPrices[slot] || (kitMask&(1<<slot)))
     return paymentReply("error");
   paymentActive=true;
+  const item=kitIds[slot];
+  trackEvent("purchaseStart",{item});
   updatePause();
   let result="cancel";
   try {
@@ -151,11 +194,12 @@ async function buyKit(slot) {
     } catch { result="error"; kitPrices=[]; }
   } finally {
     paymentActive=false;
+    trackEvent(result==="bought"?"purchaseSuccess":"purchaseIncomplete",{item,status:result==="cancel"?"unconfirmed":result});
     updatePause();
     paymentReply(result,result==="bought"?slot:-1);
   }
 }
-window.runAwayPremium=slot=>queueMicrotask(()=>slot===-1?refreshKits():buyKit(slot));
+window.runAwayPremium=slot=>queueMicrotask(()=>slot===-1?refreshKits(true):buyKit(slot));
 
 // Only the "Play again" action can request an interstitial.
 let replayActive=false, nextReplayAd=Infinity;
@@ -164,10 +208,13 @@ function requestReplay(sdk) {
   if (!ready || !game || paused || replayActive || performance.now()<nextReplayAd) return false;
   replayActive=true;
   queueMicrotask(()=>{
-    let done=false;
-    const finish=()=>{
+    const placement="replay";
+    trackEvent("adRequest",{placement});
+    let done=false, opened=false;
+    const finish=(status="error")=>{
       if (done) return;
       done=true;
+      trackEvent(status==="error"?"adError":"adClose",{placement,status});
       clearTimeout(timer);
       deferReplayAd();
       replayActive=false;
@@ -179,14 +226,16 @@ function requestReplay(sdk) {
       updatePause();
       const pending=sdk.adv.showFullscreenAdv({callbacks:{
         onOpen:()=>{
-          if (done) return;
+          if (done || opened) return;
+          opened=true;
+          trackEvent("adOpen",{placement});
           clearTimeout(timer);
           timer=setTimeout(finish,120000);
         },
-        onClose:finish,
-        onError:finish
+        onClose:shown=>finish(shown?"shown":"notShown"),
+        onError:()=>finish()
       }});
-      pending?.catch?.(finish);
+      pending?.catch?.(()=>finish());
     } catch { finish(); }
   });
   return true;
@@ -194,7 +243,7 @@ function requestReplay(sdk) {
 // A placement owns its pause independently of SDK overlays and browser focus.
 // Never infer a reward from onClose, elapsed time or the return value.
 let videoActive=false;
-function requestVideo(sdk) {
+function requestVideo(sdk,placement) {
   if (videoActive) return;
   const send=result=>game.SendMessage("WebGameReady","VideoResult",result);
   if (!ready || !game || paused) {
@@ -202,11 +251,13 @@ function requestVideo(sdk) {
     return;
   }
   videoActive=true;
+  trackEvent("adRequest",{placement});
   updatePause();
-  let finished=false, earned=false;
+  let finished=false, earned=false, opened=false;
   const finish=result=>{
     if (finished) return;
     finished=true;
+    trackEvent(result==="error"?"adError":"adClose",{placement,earned:+earned});
     clearTimeout(watchdog);
     try { send(result); }
     finally {
@@ -219,10 +270,16 @@ function requestVideo(sdk) {
   const watchdog=setTimeout(()=>finish("error"),30000);
   try {
     const pending=sdk.adv.showRewardedVideo({callbacks:{
-      onOpen:()=>clearTimeout(watchdog),
+      onOpen:()=>{
+        if (finished || opened) return;
+        opened=true;
+        clearTimeout(watchdog);
+        trackEvent("adOpen",{placement});
+      },
       onRewarded:()=>{
         if (finished || earned) return;
         earned=true;
+        trackEvent("adReward",{placement});
         send("reward");
       },
       onClose:()=>finish("cancel"),
@@ -237,7 +294,7 @@ platform.then(sdk=>{
   if (typeof sdk.adv?.showFullscreenAdv==="function")
     window.runAwayReplay=()=>requestReplay(sdk);
   if (typeof sdk.adv?.showRewardedVideo==="function")
-    window.runAwayVideo=()=>queueMicrotask(()=>requestVideo(sdk));
+    window.runAwayVideo=placement=>queueMicrotask(()=>requestVideo(sdk,placement));
   sdk.on("game_api_pause",()=>{ overlay=true; updatePause(); });
   sdk.on("game_api_resume",()=>{ overlay=false; updatePause(); });
 });

@@ -44,6 +44,10 @@ namespace Assets._Scripts.GameMVP
         private void Send(string action, int target) =>
             Track(action, _from, target, _deaths, (int)((Time.timeAsDouble - _started) * 1000), _skipped ? 1 : 0, _resumed ? 1 : 0, "");
 
+        // Only fixed catalogue keys and UI actions may be passed here.
+        internal static void Shop(string action, string item, int coins = 0) =>
+            Track(action, coins, 0, 0, 0, 0, 0, item);
+
         internal static void Unlock(string id) => Track("achievementUnlock", 0, 0, 0, 0, 0, 0, id);
 
 #if UNITY_WEBGL && !UNITY_EDITOR

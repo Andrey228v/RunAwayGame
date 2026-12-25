@@ -20,6 +20,7 @@ namespace Assets._Scripts.GameMVP
 
         private readonly System.Collections.Generic.List<Material> _finishes = new();
         private TMP_Text _flag;
+        private TMP_Text[] _kitLabels;
 
         private void Finish(Transform model, int slot, uint tint, bool checks = false)
         {
@@ -77,7 +78,7 @@ namespace Assets._Scripts.GameMVP
             _time = Attach(GameObject.Find("LiderBoardTable (1)").transform, 1, 0x28ebff);
             var gate = GameObject.Find("StartFlag").transform;
             BuildFlag(gate);
-            GameControllers.GameShop.Views.PremiumFittingRoom.BuildRoadside(gate, transform);
+            _kitLabels = GameControllers.GameShop.Views.PremiumFittingRoom.BuildRoadside(gate, transform);
         }
 
         private void LateUpdate()
@@ -99,6 +100,8 @@ namespace Assets._Scripts.GameMVP
         public void Refresh(LanguageType language, int total, int best)
         {
             _language = language;
+            for (int i = 0; i < _kitLabels.Length; i++)
+                _kitLabels[i].text = GameControllers.GameShop.Views.ShopTabs.KitName(i, (int)language);
             _total = total;
             _best = best;
             string T(string ru, string en, string tr) => language == LanguageType.Russian ? ru :

@@ -14,6 +14,10 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
         private static readonly Color32 Night = new(20, 13, 49, 255);
         private static readonly Color32[] Accents = { new(36, 228, 255, 255), Gold, new(223, 101, 255, 255) };
         internal static readonly string[] Names = { "Neon Dash", "Solar Knight", "Cosmic Rift" };
+        internal static readonly string[] ProductIds = { "neon_dash", "solar_knight", "cosmic_rift" };
+        private static readonly string[] Russian = { "Неоновый рывок", "Солнечный рыцарь", "Космический разлом" };
+        private static readonly string[] Turkish = { "Neon Atılım", "Güneş Şövalyesi", "Kozmik Yarık" };
+        internal static string KitName(int i, int language) => (language == 0 ? Russian : language == 2 ? Turkish : Names)[i];
         private readonly TMP_Text[] _prices = new TMP_Text[3];
         private TMP_Text _message, _buyLabel;
         private Button _checkout;
@@ -23,7 +27,7 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
         private string RentalCaption()
         {
             int left = _shop.RentSeconds;
-            if (left > 0) return Names[_shop.Rental] + $" · {left / 60}:{left % 60:00}";
+            if (left > 0) return KitName(_shop.Rental, Lang) + $" · {left / 60}:{left % 60:00}";
             return T("Аренда на 5 минут", "Rent for 5 min", "5 dk kirala");
         }
         private int _offer;
@@ -89,6 +93,7 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
 
         public void OpenOffer(int slot)
         {
+            GameMVP.RunMetrics.Shop("gallerySelect", ProductIds[slot]);
             OpenPremium();
             if (_premium && _premium.gameObject.activeSelf) ShowDetails(slot);
         }
@@ -166,6 +171,7 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
         private void OpenPremium()
         {
             if (_pending >= 0 || _shop == null) return;
+            GameMVP.RunMetrics.Shop("shopTab", "premium");
             if (!_premium || _builtLanguage != Lang) BuildPremium();
             _content.gameObject.SetActive(false);
             _premium.gameObject.SetActive(true);
@@ -257,7 +263,7 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
             var card = Plate(_premium, Names[i], narrow ? 0 : (i - 1) * 474, narrow ? 397 - i * 403 : -3,
                 narrow ? 954 : 460, narrow ? 385 : 602, Plum, Night, Accents[i], () => ShowDetails(i), 36);
             float x = narrow ? 172 : 0, width = narrow ? 530 : 424;
-            Label(card, Names[i], x, narrow ? 112 : 251, width, 78, narrow ? 60 : 56);
+            Label(card, KitName(i, Lang), x, narrow ? 112 : 251, width, 78, narrow ? 60 : 56);
             Portrait(card, i, narrow ? -278 : 0, narrow ? 0 : 36, narrow ? 342 : 365);
             Label(card, Contents(i), x, narrow ? 15 : -163, width, 61, narrow ? 43 : 37);
             var price = Plate(card, "Preview price", x, narrow ? -101 : -234, width - 12, 99,
@@ -268,6 +274,7 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
         private void ShowDetails(int slot)
         {
             if (_popup) return;
+            if (slot >= 0) GameMVP.RunMetrics.Shop("bundleView", ProductIds[slot]);
             _offer = slot;
             bool restore = slot < 0;
             _popup = Box(_premium, "Preview", 0, 0, _premium.sizeDelta.x, _premium.sizeDelta.y);
@@ -275,7 +282,7 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
             shade.color = new Color32(7, 3, 25, 211);
             var dialog = Plate(_popup, "Details", 0, 0, 950, restore ? 495 : 828, Plum, Night,
                 restore ? Gold : Accents[slot], radius: 42);
-            Label(dialog, restore ? RestoreText : Names[slot], 0, restore ? 155 : 324, 880, 104, 68);
+            Label(dialog, restore ? RestoreText : KitName(slot, Lang), 0, restore ? 155 : 324, 880, 104, 68);
             if (!restore)
             {
                 var stage = Box(dialog, "Fitting room", -226, 60, 392, 392);
@@ -298,7 +305,9 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
             {
                 _rental = RewardedVideoButton.Offer(dialog, _title, "Rental video",
                     () => _shop.RentSeconds == 0 && !_shop.Premium.Owns(slot),
-                    () => { _shop.Rent(slot); return _shop.Rental == slot; },
+                    () => { _shop.Rent(slot); if (_shop.Rental != slot) return false;
+                        GameMVP.RunMetrics.Shop("bundleRent", ProductIds[slot]);
+                        return true; },
                     RentalCaption, () => _close.onClick.Invoke());
                 Place((RectTransform)_rental.transform, 0, -193, 640, 96);
                 _rental.Localize(_language.CurrentLanguage);
@@ -309,7 +318,7 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
             {
                 var fit = Plate(dialog, "Try on", 212, -320, 448, 117,
                     new Color32(172, 245, 23, 255), new Color32(44, 153, 5, 255), new Color32(136, 221, 12, 255),
-                    () => { _shop.PreviewKit(slot); _close.onClick.Invoke(); });
+                    () => { GameMVP.RunMetrics.Shop("bundleTry", ProductIds[slot]); _shop.PreviewKit(slot); _close.onClick.Invoke(); });
                 Label(fit, T("Примерить · 30 с", "Try on · 30 s", "Dene · 30 sn"), 0, 0, 405, 86, 47);
             }
             var back = Plate(dialog, "Back", restore ? 0 : -231, restore ? -147 : -320, restore ? 510 : 394, 117,

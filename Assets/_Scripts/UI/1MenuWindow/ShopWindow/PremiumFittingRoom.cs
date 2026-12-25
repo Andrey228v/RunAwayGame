@@ -21,9 +21,10 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
         private static GameObject Spawn(int slot, string suffix, Transform parent) =>
             Instantiate(Resources.Load<GameObject>("RunShop/" + Ids[slot] + suffix), parent, false);
 
-        public static void BuildRoadside(Transform gate, Transform parent)
+        public static TMP_Text[] BuildRoadside(Transform gate, Transform parent)
         {
             // Gate forward follows the course. Keep the centre lane and first checkpoint clear.
+            var labels = new TMP_Text[3];
             var group = new GameObject("Premium gallery").transform;
             group.SetParent(parent, false);
             group.SetPositionAndRotation(gate.position, gate.rotation);
@@ -45,13 +46,18 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
                 rect.localScale = Vector3.one * .006f;
                 rect.sizeDelta = new Vector2(850, 102);
                 var title = caption.AddComponent<TextMeshProUGUI>();
-                title.text = ShopTabs.Names[i];
+                labels[i] = title;
+                title.enableAutoSizing = true;
+                title.textWrappingMode = TextWrappingModes.NoWrap;
+                title.fontSizeMin = 34;
+                title.fontSizeMax = 84;
                 title.fontSize = 84;
                 title.fontStyle = FontStyles.Bold;
                 title.alignment = TextAlignmentOptions.Center;
                 title.raycastTarget = false;
             }
             group.gameObject.AddComponent<GalleryVisibility>();
+            return labels;
         }
 
         public void Open(int slot)

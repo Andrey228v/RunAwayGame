@@ -1,4 +1,9 @@
 mergeInto(LibraryManager.library, {
+  RunAwayConsumeTab: function() {
+    var pressed = window.runAwayTab;
+    window.runAwayTab = false;
+    return pressed ? 1 : 0;
+  },
   RunAwayTrack: function(action, from, target, deaths, ms, skipped, resumed, goal) {
     if (window.runAwayTrack) window.runAwayTrack(UTF8ToString(action), from, target, deaths, ms, skipped, resumed, UTF8ToString(goal));
   },

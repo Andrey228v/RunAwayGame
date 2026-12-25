@@ -56,18 +56,42 @@ if (metricsEnabled) {
     if (typeof window.ym!=="function") {
       const ym=window.ym=function(){ (ym.a=ym.a||[]).push(arguments); };
       ym.l=Date.now();
-      const tag=document.createElement("script");
-      tag.async=true;
-      tag.src="https://mc.yandex.ru/metrika/tag.js?id="+runCounterId;
-      document.head.appendChild(tag);
+      // Keep the original ym queue across transient tag download failures.
+      const loadTag=attempt=>{
+        const tag=document.createElement("script");
+        tag.async=true;
+        tag.src="https://mc.yandex.ru/metrika/tag.js?id="+runCounterId;
+        tag.onerror=()=>{
+          if (window.ym!==ym) return;
+          if (attempt<2) setTimeout(()=>loadTag(attempt+1),2000*(attempt+1));
+          else console.warn("RunAway: Metrica tag unavailable");
+        };
+        document.head.appendChild(tag);
+      };
+      loadTag(0);
     }
     window.ym(runCounterId,"init",{webvisor:false,clickmap:false,trackLinks:false,
       accurateTrackBounce:true,url:location.origin+location.pathname});
   } catch { /* Optional, never block SDK startup. */ }
 }
+// Diagnostic view only. Counts dispatch callbacks, never replays a transaction or an ad.
+let metricsPanel;
+const metricsCounts=new Map();
+function inspectGoal(name,sent) {
+  if (!metricsPanel) return;
+  const counts=metricsCounts.get(name)||[0,0];
+  counts[+sent]++;
+  metricsCounts.set(name,counts);
+  metricsPanel.textContent="YM "+runCounterId+"   sent / called\n"+
+    Array.from(metricsCounts,([goal,[calls,callbacks]])=>goal+" "+callbacks+"/"+calls).join("\n");
+}
 function trackEvent(name,params) {
   if (!metricsEnabled) return;
-  try { window.ym(runCounterId,"reachGoal",name,{[name]:params}); } catch {}
+  try {
+    inspectGoal(name,false);
+    window.ym(runCounterId,"reachGoal",name,{[name]:params},
+      metricsPanel ? ()=>inspectGoal(name,true) : undefined);
+  } catch { console.warn("RunAway: Metrica dispatch failed",name); }
 }
 window.runAwayTrack=(name,from,target,deaths,stageMs,skipped,resumed,goal)=>{
   if (name==="achievementUnlock") return trackEvent(name,{achievement:goal});
@@ -108,6 +132,7 @@ window.addEventListener("keyup",e=>keys.delete(e.code),true);
 for (const type of ["touchstart","touchend","touchcancel"])
   window.addEventListener(type,e=>{ touches=Array.from(e.touches); },true);
 function releaseControls() {
+  window.runAwayTab=false;
   for (const e of keys.values()) {
     canvas.dispatchEvent(new KeyboardEvent("keyup",{
       key:e.key,code:e.code,keyCode:e.keyCode,which:e.which,bubbles:true
@@ -290,6 +315,12 @@ function requestVideo(sdk,placement) {
 }
 platform.then(sdk=>{
   if (!sdk) return;
+  if (metricsEnabled && sdk.environment?.payload==="metrics39") {
+    metricsPanel=document.createElement("pre");
+    metricsPanel.style.cssText="position:fixed;right:4px;bottom:4px;z-index:10;background:#102348df;color:white;font:13px monospace;pointer-events:none;margin:0;padding:5px";
+    metricsPanel.textContent="YM "+runCounterId;
+    document.body.appendChild(metricsPanel);
+  }
   setLocale(sdk.environment?.i18n?.lang);
   if (typeof sdk.adv?.showFullscreenAdv==="function")
     window.runAwayReplay=()=>requestReplay(sdk);
@@ -469,8 +500,12 @@ window.runAwayRecords = async (cups,time) => {
 };
 // Keep Tab in the game while it controls the pointer.
 window.addEventListener("keydown", e => {
-  if (e.key === "Tab" && document.activeElement === canvas) e.preventDefault();
-});
+  if (e.key !== "Tab" || e.ctrlKey || e.altKey || e.metaKey || !ready || paused) return;
+  if (document.activeElement !== canvas && document.pointerLockElement !== canvas) return;
+  e.preventDefault();
+  // Preserve a short key press across WebGL frames. Unity consumes it once.
+  if (!e.repeat) window.runAwayTab=!window.runAwayTab;
+},true);
 document.addEventListener("contextmenu",e=>e.preventDefault());
 document.addEventListener("dragstart",e=>e.preventDefault());
 </script>

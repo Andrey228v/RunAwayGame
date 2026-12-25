@@ -93,6 +93,14 @@ namespace Assets._Scripts.UI._1MenuWindow
             if (_notice >= 0) _name.text = AchievmentsController.Goals[_notice].Title(ru ? 0 : tr ? 2 : 1);
         }
 
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")]
+        private static extern int RunAwayConsumeTab();
+        private static bool TabPressed() => RunAwayConsumeTab() != 0;
+#else
+        private static bool TabPressed() => Keyboard.current?.tabKey.wasPressedThisFrame == true;
+#endif
+
         private void Update()
         {
             if (_windows == null) return;
@@ -103,7 +111,7 @@ namespace Assets._Scripts.UI._1MenuWindow
                 _desktop = desktop;
                 WindowChanged(_windows.Current);
             }
-            if (_desktop && _windows.Current == WindowType.InterfacePanel && Keyboard.current?.tabKey.wasPressedThisFrame == true)
+            if (TabPressed() && _desktop && _windows.Current == WindowType.InterfacePanel)
             {
                 _free = !_free;
                 ApplyCursor();

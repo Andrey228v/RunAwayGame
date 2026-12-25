@@ -17,7 +17,10 @@ namespace Assets._Scripts.GameControllers.GameShop
 
         public bool TryApply(SkinnedMeshRenderer body, Transform[] skeleton)
         {
-            if (!_mesh || !body.rootBone || body.rootBone.name != _root ||
+            // Static showroom renderers share these meshes. Refuse a stripped mesh instead of drawing a floating bind pose.
+            if (!_mesh || !_mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.BlendWeight) ||
+                !_mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.BlendIndices) ||
+                !body.rootBone || body.rootBone.name != _root ||
                 _bones == null || _bones.Length == 0 || _bones.Length != _mesh.bindposeCount ||
                 _materials == null || _materials.Length != _mesh.subMeshCount ||
                 Array.Exists(_materials, m => !m)) return false;

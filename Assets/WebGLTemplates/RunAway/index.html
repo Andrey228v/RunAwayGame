@@ -239,10 +239,68 @@ for (const type of ["keydown","mousedown","touchstart","pointerdown","wheel","mo
 }
 // Permanent bundles. Never consume a purchase or persist payment tokens in the game save.
 const kitIds=["neon_dash","solar_knight","cosmic_rift"];
+// The console can serve a catalog while the organization still prohibits purchases.
+// Set true only after enabling purchases in the Yandex Games console and rebuild.
+const salesEnabled = false;
 let paymentActive=false, checking=false, payClient=null, kitPrices=[], kitMask=0;
+let kitImages=[];
+const currencyViews=[];
+function currencySources(item) {
+  const sources=[];
+  for(const size of ["medium","small","svg"]) {
+    try {
+      const url=item.getPriceCurrencyImage?.(size);
+      if(typeof url==="string" && /^(?:https:\/\/|\/\/|data:image\/)/i.test(url) && !sources.includes(url)) sources.push(url);
+    } catch { /* Missing artwork must not prevent restoring ownership. */ }
+  }
+  return sources;
+}
+function currencyPrice(item) {
+  const price=typeof item?.price==="string"?item.price.trim():"";
+  const code=typeof item?.priceCurrencyCode==="string"?item.priceCurrencyCode.trim():"";
+  const value=typeof item?.priceValue==="string"?item.priceValue.trim():"";
+  return price || (value && code ? value+" "+code : "");
+}
+function drawCurrency(view) {
+  const {slot,img}=view;
+  const urls=kitImages[slot] || [];
+  const key=urls.join("\n");
+  if(view.key===key) return;
+  view.key=key;
+  img.hidden=true;
+  img.onerror=null;
+  img.onload=null;
+  if (!urls.length) { img.removeAttribute("src"); return; }
+  let next=0;
+  img.onload=()=>{img.hidden=false};
+  img.onerror=()=>{
+    if(next<urls.length) img.src=urls[next++];
+    else img.hidden=true;
+  };
+  img.src=urls[next++];
+}
+window.runAwayCurrency=(index,slot,x,y,w,h)=>{
+  let view=currencyViews[index];
+  if(slot<0) {
+    if(view) { view.img.remove(); currencyViews[index]=null; }
+    return;
+  }
+  if(!view) {
+    const img=document.createElement("img");
+    img.alt="";
+    img.draggable=false;
+    img.style.cssText="position:fixed;pointer-events:none;object-fit:contain;background:radial-gradient(circle closest-side,#fff9df 93%,transparent 100%);z-index:1;filter:drop-shadow(0 1px 2px #10092899)";
+    document.body.appendChild(img);
+    currencyViews[index]=view={img};
+  }
+  view.slot=slot;
+  Object.assign(view.img.style,{left:x*100+"%",top:y*100+"%",width:w*100+"%",height:h*100+"%"});
+  drawCurrency(view);
+};
 function paymentReply(status,purchased=-1) {
+  for(const view of currencyViews) if(view) drawCurrency(view);
   game.SendMessage("WebGameReady","PremiumResult",JSON.stringify({
-    status, purchased, owned:kitMask, prices:kitPrices
+    status, purchased, owned:kitMask, prices:kitPrices, sales:salesEnabled && !!payClient && status!=="error"
   }));
 }
 function ownedKits(rows) {
@@ -258,16 +316,19 @@ async function refreshKits(manual=false) {
     if(!sdk) throw Error("No SDK");
     payClient=await bounded(sdk.getPayments({signed:false}),10000);
     const [orders,products]=await Promise.allSettled([
-      bounded(payClient.getPurchases(),10000),bounded(payClient.getCatalog(),10000)
+      bounded(Promise.resolve().then(()=>payClient.getPurchases()),10000),
+      bounded(Promise.resolve().then(()=>payClient.getCatalog()),10000)
     ]);
-    kitPrices=kitIds.map(id=>{
-      const item=products.value?.find(p=>p.id===id);
-      return typeof item?.price==="string"?item.price:"";
-    });
     kitMask=ownedKits(orders.value);
+    const catalog=Array.isArray(products.value)?products.value:[];
+    const items=kitIds.map(id=>catalog.find(p=>p?.id===id));
+    kitPrices=items.map(currencyPrice);
+    kitImages=items.map(item=>item?currencySources(item):[]);
     result="ready";
   } catch {
     kitPrices=[];
+    kitImages=[];
+    payClient=null;
   } finally { checking=false;
     if (manual) trackEvent("restoreResult",{status:result});
     paymentReply(result);
@@ -275,7 +336,7 @@ async function refreshKits(manual=false) {
 }
 async function buyKit(slot) {
   if(paymentActive || checking) return;
-  if(!ready || paused || !payClient || !kitIds[slot] || !kitPrices[slot] || (kitMask&(1<<slot)))
+  if(!salesEnabled || !ready || paused || !payClient || !kitIds[slot] || !kitPrices[slot] || (kitMask&(1<<slot)))
     return paymentReply("error");
   paymentActive=true;
   const item=kitIds[slot];
@@ -292,7 +353,7 @@ async function buyKit(slot) {
     try {
       kitMask=ownedKits(await bounded(payClient.getPurchases(),10000));
       if(kitMask&(1<<slot)) result="bought";
-    } catch { result="error"; kitPrices=[]; }
+    } catch { result="error"; kitPrices=[]; kitImages=[]; payClient=null; }
   } finally {
     paymentActive=false;
     trackEvent(result==="bought"?"purchaseSuccess":"purchaseIncomplete",{item,status:result==="cancel"?"unconfirmed":result});

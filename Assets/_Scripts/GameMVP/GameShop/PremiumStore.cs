@@ -12,6 +12,7 @@ namespace Assets._Scripts.GameControllers.GameShop
         {
             public string status = "";
             public string[] prices = null;
+            public bool sales = false;
             public int owned = 0;
             public int purchased = -1;
         }
@@ -21,9 +22,10 @@ namespace Assets._Scripts.GameControllers.GameShop
         private string[] _prices;
         public event Action<int> Updated;
         public string Status { get; private set; } = "offline";
+        public bool SalesEnabled { get; private set; }
         public bool Busy => Status == "waiting";
         public bool Owns(int slot) => (uint)slot < 3 && (_owned & (1 << slot)) != 0;
-        public string Price(int slot) => _prices?.Length == 3 ? _prices[slot] : null;
+        public string Price(int slot) => (uint)slot < 3 && _prices?.Length == 3 ? _prices[slot] : null;
 
         public void Bind()
         {
@@ -43,7 +45,7 @@ namespace Assets._Scripts.GameControllers.GameShop
 #endif
         public void Request(int slot)
         {
-            if (Busy || slot < -1 || slot > 2 || (slot >= 0 && (Owns(slot) || string.IsNullOrEmpty(Price(slot))))) return;
+            if (Busy || slot < -1 || slot > 2 || (slot >= 0 && (!SalesEnabled || Owns(slot) || string.IsNullOrEmpty(Price(slot))))) return;
 #if UNITY_WEBGL && !UNITY_EDITOR
             Status = "waiting";
             RunAwayPremium(slot);
@@ -62,6 +64,7 @@ namespace Assets._Scripts.GameControllers.GameShop
             int added = reply.owned & ~store._owned;
             store._owned = reply.owned & 7;
             store._prices = reply.prices;
+            store.SalesEnabled = reply.sales;
             store.Status = reply.status;
             int i = reply.purchased;
             store.Updated?.Invoke(reply.status == "bought" && store.Owns(i) && (added & (1 << i)) != 0 ? i : -1);

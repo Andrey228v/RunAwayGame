@@ -88,7 +88,7 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
             var store = _shop.Premium;
             if (store.Owns(slot)) return T("Куплено", "Owned", "Satın alındı");
             if (store.Busy) return "…";
-            return string.IsNullOrEmpty(store.Price(slot)) ? T("Подробнее", "Details", "Detaylar") : store.Price(slot);
+            return string.IsNullOrEmpty(store.Price(slot)) ? T("Нет цены", "No price", "Fiyat yok") : store.Price(slot);
         }
 
         public void OpenOffer(int slot)
@@ -110,42 +110,128 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
             else store.Request(string.IsNullOrEmpty(store.Price(_offer)) ? -1 : _offer);
         }
 
+        private TMP_Text _premiumStatus;
+        private TMP_Text _rotationHint;
+        private static readonly Color32 Slate = new(70, 76, 116, 255);
+        private static readonly Color32 Lilac = new(161, 167, 224, 255);
+        private string Unavailable => T("Покупки недоступны", "Purchases unavailable", "Satın alma kapalı");
+        private string Permanent => T("Покупка навсегда", "Yours forever", "Kalıcı satın alma");
+
+        // SDK images may be cross-origin SVGs. Position them over the Unity price labels
+        // without reading back pixels, downloading textures or intercepting input.
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")]
+        private static extern void RunAwayCurrency(int index, int slot, float x, float y, float w, float h);
+        private readonly Rect[] _iconRects = new Rect[4];
+        private readonly int[] _iconSlots = { -1, -1, -1, -1 };
+
+        private void LateUpdate()
+        {
+            if (!_premium || !_premium.gameObject.activeInHierarchy) return;
+            for (int i = 0; i < 3; i++)
+                AlignIcon(i, _popup ? -1 : i, _prices[i]);
+            AlignIcon(3, _popup ? _offer : -1, _buyLabel);
+        }
+
+        private void AlignIcon(int index, int slot, TMP_Text label)
+        {
+            Rect rect = default;
+            var store = _shop?.Premium;
+            if (slot < 0 || store == null || !label || store.Busy || store.Owns(slot) || string.IsNullOrEmpty(store.Price(slot)))
+                slot = -1;
+            else
+            {
+                var t = label.rectTransform;
+                var canvas = label.canvas.rootCanvas;
+                var cam = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+                float left = t.rect.xMin + 4;
+                var a = RectTransformUtility.WorldToScreenPoint(cam, t.TransformPoint(new Vector3(left, -27)));
+                var b = RectTransformUtility.WorldToScreenPoint(cam, t.TransformPoint(new Vector3(left + 54, 27)));
+                rect = new Rect(a.x / Screen.width, 1 - b.y / Screen.height,
+                    (b.x - a.x) / Screen.width, (b.y - a.y) / Screen.height);
+            }
+            if (_iconSlots[index] == slot && _iconRects[index] == rect) return;
+            _iconSlots[index] = slot;
+            _iconRects[index] = rect;
+            RunAwayCurrency(index, slot, rect.x, rect.y, rect.width, rect.height);
+        }
+#endif
+        private void HidePrices()
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            for (int i = 0; i < 4; i++) AlignIcon(i, -1, null);
+#endif
+        }
+
+        private void SetPrice(TMP_Text label, int slot, string caption)
+        {
+            var store = _shop.Premium;
+            bool priced = !store.Busy && !store.Owns(slot) && !string.IsNullOrEmpty(store.Price(slot));
+            label.margin = priced ? new Vector4(64, 0, 0, 0) : Vector4.zero;
+            label.richText = false;
+            label.text = caption;
+        }
+
         private void RefreshPremium()
         {
             if (!_premium || !_premium.gameObject.activeSelf) return;
-            for (int i = 0; i < 3; i++)
-                if (_prices[i]) _prices[i].text = Price(i) + "  ›";
-            if (!_popup || !_message) return;
             var store = _shop.Premium;
+            int count = 0, missing = 0;
+            for (int i = 0; i < 3; i++)
+            {
+                bool ownedSlot = store.Owns(i);
+                bool hasPrice = !string.IsNullOrEmpty(store.Price(i));
+                if (ownedSlot) count++;
+                else if (!hasPrice) missing++;
+                if (!_prices[i]) continue;
+                SetPrice(_prices[i], i, Price(i) + "  ›");
+                var plate = _prices[i].transform.parent.GetComponent<ShopPlate>();
+                if (!ownedSlot && (!hasPrice || !store.SalesEnabled || store.Busy))
+                    plate.Style(Slate, Night, Lilac, 30);
+                else plate.Style(new Color32(181, 249, 15, 255), new Color32(39, 163, 5, 255), new Color32(126, 223, 22, 255), 30);
+            }
+            _premiumStatus.text = store.Busy ? T("Проверяем…", "Checking…", "Kontrol ediliyor…")
+                : count == 3 ? T("Все наборы куплены", "All bundles owned", "Tüm setler alındı")
+                : !store.SalesEnabled || missing == 3 - count ? Unavailable
+                : missing > 0 ? T("Не все наборы доступны", "Limited availability", "Bazı setler kapalı") : Permanent;
+            if (!_popup || !_message) return;
             bool owned = store.Owns(_offer);
-            bool available = _offer >= 0 && !string.IsNullOrEmpty(store.Price(_offer));
-            int count = 0;
-            for (int i = 0; i < 3; i++) if (store.Owns(i)) count++;
+            bool priced = !string.IsNullOrEmpty(store.Price(_offer));
+            bool closed = !store.SalesEnabled && !owned && priced;
             if (_offer >= 0)
             {
-                _checkout.interactable = !store.Busy;
-                _buyLabel.text = store.Busy ? "…" : owned ? (_shop.Wearing(_offer)
+                _checkout.interactable = !store.Busy && !closed;
+                SetPrice(_buyLabel, _offer, store.Busy ? "…" : owned ? (_shop.Wearing(_offer)
                     ? T("Снять", "Remove", "Çıkar") : T("Надеть", "Equip", "Kuşan"))
-                    : available ? T("Купить · ", "Buy · ", "Satın al · ") + Price(_offer)
-                    : T("Обновить", "Retry", "Yenile");
+                    : closed ? Price(_offer)
+                    : priced ? T("Купить · ", "Buy · ", "Satın al · ") + Price(_offer)
+                    : T("Обновить цены", "Retry prices", "Fiyatları yenile"));
+                _checkout.GetComponent<ShopPlate>().Style(closed ? Slate : Gold,
+                    closed ? Night : new Color32(235, 89, 11, 255), closed ? Lilac : Gold, 30);
             }
+            bool unavailable = !owned && (!priced || !store.SalesEnabled);
             if (_rental)
             {
-                bool show = !owned && !store.Busy && store.Status != "cancel" && store.Status != "error";
+                bool show = !owned && !store.Busy && store.Status != "cancel";
                 _rental.gameObject.SetActive(show);
                 _rental.Refresh();
-                _message.gameObject.SetActive(!show);
+                _message.gameObject.SetActive(!show || unavailable);
+                if (_rotationHint) _rotationHint.gameObject.SetActive(!(show && unavailable));
+                Place(_message.rectTransform, 0, show && unavailable ? -135 : -189, 877, show && unavailable ? 54 : 112);
+                Place((RectTransform)_rental.transform, 0, unavailable ? -211 : -193, 640, unavailable ? 86 : 96);
             }
             _message.text = store.Status switch
             {
                 "waiting" => T("Ожидаем ответ Яндекса…", "Waiting for Yandex…", "Yandex bekleniyor…"),
+                "error" when _offer < 0 => T("Не удалось проверить покупки. Повторите позже.", "Could not verify purchases. Try again later.", "Satın alımlar doğrulanamadı. Tekrar deneyin."),
                 "offline" => T("Покупки доступны в Яндекс Играх", "Available on Yandex Games", "Yandex Games üzerinde kullanılabilir"),
-                "error" => T("Нет связи. Восстановите покупки.", "Offline. Restore purchases to retry.", "Bağlantı yok. Satın alımları geri yükle."),
                 _ when _offer < 0 => T("Найдено комплектов: ", "Bundles found: ", "Bulunan setler: ") + count + " / 3",
                 _ when owned => T("Комплект куплен навсегда", "You own this bundle", "Bu set senin"),
-                _ when !available => T("Товар пока недоступен", "Currently unavailable", "Şu anda kullanılamıyor"),
+                _ when closed => Unavailable,
+                "error" => T("Не удалось проверить покупки", "Could not verify purchases", "Satın alımlar doğrulanamadı"),
+                _ when !priced => T("Цена временно недоступна", "Price unavailable", "Fiyat şu an yok"),
                 "cancel" => T("Покупка не завершена", "Purchase not completed", "Satın alma tamamlanmadı"),
-                _ => T("Покупка навсегда", "Yours forever", "Kalıcı satın alma")
+                _ => Permanent
             };
         }
 
@@ -180,6 +266,7 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
 
         private void ShowGold()
         {
+            HidePrices();
             CloseDetails();
             if (_premium) _premium.gameObject.SetActive(false);
             _content.gameObject.SetActive(true);
@@ -197,6 +284,7 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
 
         private void BuildPremium()
         {
+            HidePrices();
             CloseDetails();
             if (_premium)
             {
@@ -233,7 +321,7 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
             for (int i = 0; i < 3; i++) BuildOffer(i, narrow);
             float bottom = -h / 2 + 77;
             Box(_premium, "Shield", -w * .441f, bottom, 76, 80).gameObject.AddComponent<PremiumBadge>().SetArt(_artwork, false);
-            Label(_premium, T("Покупка навсегда", "Yours forever", "Kalıcı satın alma"),
+            _premiumStatus = Label(_premium, Permanent,
                 -w * .215f, bottom, w * .35f, 85, 44);
             var restore = Plate(_premium, "Restore", w * .225f, bottom, w * .49f, 100,
                 new Color32(37, 183, 255, 255), new Color32(20, 72, 196, 255),
@@ -288,7 +376,8 @@ namespace Assets._Scripts.GameControllers.GameShop.Views
                 var stage = Box(dialog, "Fitting room", -226, 60, 392, 392);
                 stage.gameObject.AddComponent<RawImage>();
                 stage.gameObject.AddComponent<PremiumFittingRoom>().Open(slot);
-                Label(dialog, T("Вращайте модель", "Drag to rotate", "Döndürmek için sürükle"), 211, -119, 436, 56, 35).color = Accents[slot];
+                _rotationHint = Label(dialog, T("Вращайте модель", "Drag to rotate", "Döndürmek için sürükle"), 211, -119, 436, 56, 35);
+                _rotationHint.color = Accents[slot];
                 var items = slot switch
                 {
                     0 => T("Неоновый след\nВспышка при прыжке", "Neon trail\nDiamond jump burst", "Neon iz\nZıplama parıltısı"),

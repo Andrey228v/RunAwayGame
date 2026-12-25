@@ -3,6 +3,8 @@ const vm = require("node:vm");
 const fs = require("node:fs");
 const assert = require("node:assert/strict");
 const html = fs.readFileSync(process.argv[2]||"Assets/WebGLTemplates/RunAway/index.html","utf8")
+  // Exercise the post-activation path in memory only. premium.cjs also checks the shipped gate.
+  .replace("const salesEnabled = false;", "const salesEnabled = true;")
   .replace(/const runCounterId = \d+;/,"const runCounterId = 123;");
 const bridge = fs.readFileSync("Assets/Plugins/WebGL/RunAway.jslib","utf8");
 const events={}, callbacks={}, messages=[], orders=[], lib={};

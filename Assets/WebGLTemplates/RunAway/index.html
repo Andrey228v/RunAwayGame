@@ -46,54 +46,138 @@ if (canvas.addEventListener) {
   for (const type of ["touchstart","touchmove","gesturestart"])
     canvas.addEventListener(type,keepTouch,{passive:false});
 }
-// Draft-only timing aid for desktop emulators that send a whole drag in ~20 ms.
-// Forward the actual contact coordinates. Never change normal play or taps.
-function inspectDragTiming() {
-  if (typeof TouchEvent!=="function") return;
-  let current=null;
-  function forward(event) {
-    canvas.dispatchEvent(new TouchEvent(event.type,{
-      touches:Array.from(event.touches),targetTouches:Array.from(event.targetTouches),
-      changedTouches:Array.from(event.changedTouches),bubbles:true,cancelable:true
+// Hold a short tap's release until Unity has had one input update.
+// A second finger or a drag always takes the native path.
+function installTapBuffer() {
+  if (typeof TouchEvent!=="function" || !canvas.addEventListener) return;
+  let tap=null, pointer=null, singleTouch=null;
+  // Pointer IDs and Touch identifiers are different namespaces. Pair only
+  // a single contact at the same CSS position, never by DPR or list order.
+  const near=(a,b)=>Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)<=10;
+  window.addEventListener("pointerdown",e=>{
+    if (!e.isTrusted || e.pointerType!=="touch") return;
+    pointer=e.isPrimary && e.target===canvas ? e : null;
+    if (!pointer) return;
+    try { canvas.setPointerCapture?.(e.pointerId); } catch { /* implicit capture */ }
+  },true);
+  window.addEventListener("pointercancel",e=>{
+    if (pointer?.pointerId===e.pointerId) pointer=singleTouch=null;
+  },true);
+  window.addEventListener("pointerup",e=>{
+    if (!e.isTrusted || !pointer || pointer.pointerId!==e.pointerId) return;
+    const token=pointer;
+    // Native touchend normally follows pointerup in the same browser task.
+    // Only recover a confirmed stationary release. Never auto-click on timeout.
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      if (pointer!==token || !singleTouch || singleTouch.pointer!==token) return;
+      const contact=singleTouch;
+      pointer=singleTouch=null;
+      if (paused || document.hidden || !near(contact.start,e)) return;
+      let end;
+      try {
+        end=new TouchEvent("touchend",{changedTouches:[contact.start],bubbles:true,cancelable:true});
+      } catch { return; }
+      canvas.dispatchEvent(end);
     }));
+  },true);
+  function flush(cancel=false) {
+    const old=tap;
+    tap=null;
+    if (old?.end) canvas.dispatchEvent(cancel ? old.cancel : old.end);
   }
-  function flush() {
-    const s=current;
-    current=null;
-    if (s?.move) forward(s.move);
-    if (s?.end) forward(s.end);
-  }
-  function handle(e) {
+  window.addEventListener("touchstart",e=>{
     if (!e.isTrusted) return;
-    if (e.type==="touchstart") {
-      flush();
-      if (e.touches.length!==1) return;
-      const s=current={id:e.touches[0].identifier};
-      setTimeout(()=>{
-        if (s!==current) return;
-        if (!s.move || !s.end) return flush();
-        forward(s.move);
-        s.move=null;
-        setTimeout(()=>{ if (s===current) flush(); },180);
-      },120);
-      return;
+    flush();
+    singleTouch=null;
+    if (e.target!==canvas || e.touches.length!==1 || !ready || paused) return;
+    if (pointer && near(pointer,e.touches[0])) singleTouch={pointer,start:e.touches[0]};
+    const token=tap={start:e.touches[0]};
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      if (tap===token) flush();
+    }));
+  },true);
+  window.addEventListener("touchmove",e=>{
+    if (!singleTouch || !e.isTrusted) return;
+    if (e.touches.length!==1 || !near(singleTouch.start,e.touches[0])) {
+      singleTouch=null;
+      tap=null;
     }
-    if (!current || e.changedTouches[0]?.identifier!==current.id) return;
-    if (e.type==="touchmove") current.move=e;
-    else if (current.move) current.end=e;
-    else return flush();
+  },true);
+  window.addEventListener("touchend",e=>{
+    if (e.isTrusted) pointer=singleTouch=null;
+    if (!e.isTrusted || !tap || e.touches.length || e.changedTouches.length!==1) return;
+    unlockAudio?.(e);
+    const point=e.changedTouches[0], start=tap.start;
+    if (point.identifier!==start.identifier ||
+        Math.hypot(point.clientX-start.clientX,point.clientY-start.clientY)>10) return;
+    const data={changedTouches:[point],bubbles:true,cancelable:true};
+    // Fall back to the original event on older WebKit.
+    try {
+      tap.cancel=new TouchEvent("touchcancel",data);
+      tap.end=new TouchEvent("touchend",data);
+    } catch { tap=null; return; }
     if (e.cancelable) e.preventDefault();
     e.stopImmediatePropagation();
+  },{capture:true,passive:false});
+  window.addEventListener("touchcancel",()=>{tap=pointer=singleTouch=null;},true);
+  return ()=>{pointer=singleTouch=null;flush(true);};
+}
+let touchStats;
+window.addEventListener("touchstart",countTouch,true);
+window.addEventListener("touchend",countTouch,true);
+window.addEventListener("touchcancel",countTouch,true);
+function countTouch(e) {
+  if (!touchStats || e.target!==canvas) return;
+  if (e.isTrusted) touchStats[e.type]+=e.changedTouches.length;
+  else touchStats.forwarded++;
+}
+const cancelTap=installTapBuffer();
+
+// Unity 6000.7 retries suspended audio every 400 ms. Capture its context
+// during initialization only, without creating a second audio graph.
+let audioPanel, unlockAudio;
+function watchUnityAudio() {
+  const Native=window.AudioContext;
+  if (!Native) return ()=>{};
+  const restore=()=>{ if (window.AudioContext===StartupContext) window.AudioContext=Native; };
+  class StartupContext extends Native {
+    constructor(...args) {
+      super(...args);
+      restore();
+      const ctx=this, resume=ctx.resume.bind(ctx);
+      const gestures=["pointerdown","pointerup","touchend","keydown","click"];
+      function unlock(e) {
+        if (!e.isTrusted || document.hidden || overlay || videoActive || replayActive || paymentActive) return;
+        if (ctx.state==="suspended" || ctx.state==="interrupted") resume().catch(()=>{});
+      }
+      function cleanup() {
+        if (ctx.state!=="running" && ctx.state!=="closed") return;
+        unlockAudio=null;
+        delete ctx.resume;
+        ctx.removeEventListener("statechange",cleanup);
+        for (const type of gestures) window.removeEventListener(type,unlock,true);
+      }
+      if (ctx.state==="suspended") {
+        unlockAudio=unlock;
+        ctx.resume=()=>navigator.userActivation?.hasBeenActive===false ? Promise.resolve() : resume();
+        ctx.addEventListener("statechange",cleanup);
+        for (const type of gestures) window.addEventListener(type,unlock,true);
+      }
+      if (audioPanel) {
+        const report=()=>audioPanel.textContent="Audio "+ctx.state;
+        ctx.addEventListener("statechange",report);
+        report();
+      }
+    }
   }
-  for (const type of ["touchstart","touchmove","touchend"])
-    canvas.addEventListener(type,handle,{capture:true,passive:false});
-  canvas.addEventListener("touchcancel",()=>{ current=null; },true);
-  window.addEventListener("blur",flush);
+  window.AudioContext=StartupContext;
+  return restore;
 }
 function inspectMobile(hold=false) {
   const panel=document.createElement("pre");
   panel.style.cssText="position:fixed;top:11%;left:14%;pointer-events:none;color:white;background:#00162bdd;z-index:5;font:bold 15px monospace;margin:0;padding:3px";
   document.body.appendChild(panel);
+  const stats=touchStats={touchstart:0,touchend:0,touchcancel:0,forwarded:0};
   let minY=Infinity,maxY=-Infinity,start=null,travel=0,turn=0;
   window.runAwayPose=(x,y,z,yaw,pitch,radius)=>{
     const rect=canvas.getBoundingClientRect();
@@ -103,8 +187,9 @@ function inspectMobile(hold=false) {
     travel=Math.max(travel,Math.hypot(x-start.x,z-start.z));
     turn=Math.max(turn,Math.abs((yaw-start.yaw+540)%360-180));
     panel.textContent=[
-      "4.1 "+(hold?"HOLD ":"")+innerWidth+"x"+innerHeight+" @"+devicePixelRatio,
+      "4.9 "+(hold?"HOLD ":"")+innerWidth+"x"+innerHeight+" @"+devicePixelRatio,
       "CSS "+round(rect.width)+"x"+round(rect.height)+" GL "+canvas.width+"x"+canvas.height,
+      "Touch "+stats.touchstart+"/"+stats.touchend+" cancel "+stats.touchcancel+" replay "+stats.forwarded,
       "XYZ "+[x,y,z].map(n=>n.toFixed(1)).join(" "),
       "move "+travel.toFixed(1)+" dY "+(maxY-minY).toFixed(1),
       "cam "+[yaw,pitch,radius].map(round).join("/")+" turn "+round(turn)
@@ -208,6 +293,7 @@ window.addEventListener("keyup",e=>keys.delete(e.code),true);
 for (const type of ["touchstart","touchend","touchcancel"])
   window.addEventListener(type,e=>{ touches=Array.from(e.touches); },true);
 function releaseControls() {
+  cancelTap?.();
   window.runAwayTab=false;
   for (const e of keys.values()) {
     canvas.dispatchEvent(new KeyboardEvent("keyup",{
@@ -488,7 +574,12 @@ platform.then(sdk=>{
   if (location.search && new URLSearchParams(location.search).get("draft")==="true") {
     const mode=sdk.environment?.payload;
     if (mode==="layout41" || mode==="hold41") inspectMobile(mode==="hold41");
-    if (mode==="hold41") inspectDragTiming();
+    if (mode==="layout48" || mode==="layout49") {
+      inspectMobile();
+      audioPanel=document.createElement("span");
+      audioPanel.style.cssText="position:fixed;left:40%;bottom:1%;color:white;background:#00162bdd;pointer-events:none";
+      document.body.appendChild(audioPanel);
+    }
   }
   if (metricsEnabled && sdk.environment?.payload==="metrics39") {
     metricsPanel=document.createElement("pre");
@@ -695,15 +786,20 @@ document.addEventListener("dragstart",e=>e.preventDefault());
 </script>
 <script src="Build/{{{ LOADER_FILENAME }}}"></script>
 <script>
-profileReady.then(()=>createUnityInstance(canvas,{
-  dataUrl:"Build/{{{ DATA_FILENAME }}}",
-  frameworkUrl:"Build/{{{ FRAMEWORK_FILENAME }}}",
-  codeUrl:"Build/{{{ CODE_FILENAME }}}",
-  streamingAssetsUrl:"StreamingAssets",
-  companyName:"{{{ COMPANY_NAME }}}",productName:"{{{ PRODUCT_NAME }}}",productVersion:"{{{ PRODUCT_VERSION }}}",
-  matchWebGLToCanvasSize:true,
-  devicePixelRatio:Math.min(window.devicePixelRatio || 1,1.5)
-},p=>loader.querySelector("progress").value=p)).then(instance=>{ game=instance; if(ready) refreshKits(); updatePause(); if(records.cups.length || records.time.length) displayRecords(); }).catch(fail);
+profileReady.then(async()=>{
+  const restoreAudio=watchUnityAudio();
+  try {
+    return await createUnityInstance(canvas,{
+      dataUrl:"Build/{{{ DATA_FILENAME }}}",
+      frameworkUrl:"Build/{{{ FRAMEWORK_FILENAME }}}",
+      codeUrl:"Build/{{{ CODE_FILENAME }}}",
+      streamingAssetsUrl:"StreamingAssets",
+      companyName:"{{{ COMPANY_NAME }}}",productName:"{{{ PRODUCT_NAME }}}",productVersion:"{{{ PRODUCT_VERSION }}}",
+      matchWebGLToCanvasSize:true,
+      devicePixelRatio:Math.min(window.devicePixelRatio || 1,1.5)
+    },p=>loader.querySelector("progress").value=p);
+  } finally { restoreAudio(); }
+}).then(instance=>{ game=instance; if(ready) refreshKits(); updatePause(); if(records.cups.length || records.time.length) displayRecords(); }).catch(fail);
 </script>
 </body>
 </html>

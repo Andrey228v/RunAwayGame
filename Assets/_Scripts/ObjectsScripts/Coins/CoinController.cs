@@ -1,4 +1,4 @@
-﻿using Assets._Scripts.SaveLoad.Data;
+using Assets._Scripts.SaveLoad.Data;
 using Assets._Scripts.SaveLoad.Data.Interfaces;
 using Assets._Scripts.Utilites.Loger;
 using Assets.Scripts.SaveLoad.Data;
@@ -15,6 +15,19 @@ namespace Assets._Scripts.ObjectsScripts.Coins
         private readonly Dictionary<string, CoinView> _dictinaryView;
 
         public event Action<int> CoinCollected;
+        public event Action PickupRegistered;
+        public event Action<Vector3> PickedAt;
+        public int Total => _dictinaryView.Count;
+        public int Collected
+        {
+            get
+            {
+                int count = 0;
+                foreach (var coin in _dictinaryModel.ObjectModelds.Values)
+                    if (coin.IsActivate) count++;
+                return count;
+            }
+        }
 
         public CoinController(
             CoinDictinaryModel dictinaryModel,
@@ -77,6 +90,7 @@ namespace Assets._Scripts.ObjectsScripts.Coins
 
         private void OnCoinCollected(int amount)
         {
+            PickupRegistered?.Invoke();
             CoinCollected?.Invoke(amount);
         }
 
@@ -85,8 +99,10 @@ namespace Assets._Scripts.ObjectsScripts.Coins
         {
             if (_dictinaryModel.ObjectModelds.TryGetValue(id, out var model))
             {
-                model.SetActivateStatus(status);
+                if (!status || model.IsActivate) return;
+                model.SetActivateStatus(true);
                 model.Take();
+                PickedAt?.Invoke(coords);
             }
             else
             {

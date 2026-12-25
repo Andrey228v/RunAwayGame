@@ -1,4 +1,4 @@
-﻿using Assets._Scripts.ObjectsScripts.Player;
+using Assets._Scripts.ObjectsScripts.Player;
 using System;
 using UnityEngine;
     
@@ -16,6 +16,7 @@ namespace Assets._Scripts.ObjectsScripts.Points.CheckPoint
         public event Action<string, bool, Vector3> OnActivateObject;
 
         public string Id => _id;
+        internal Vector3 Spawn => _savePointPlayerPosition.position;
 
         private bool _isActivated = false;
 
@@ -55,22 +56,16 @@ namespace Assets._Scripts.ObjectsScripts.Points.CheckPoint
             OnActivateObject = null;
         }
 
+        private Material[] _sharedSlots;
+
         public void UpdateView(bool isActivated)
         {
-            if(isActivated == true)
-            {
-                _isActivated = true;
-                Material[] mats = _targetRenderer.materials;
-                mats[1] = _activateMaterial;
-                _targetRenderer.materials = mats;
-            }
-            else
-            {
-                _isActivated = false;
-                Material[] mats = _targetRenderer.materials;
-                mats[1] = _diactivateMaterail;
-                _targetRenderer.materials = mats;
-            }
+            _isActivated = isActivated;
+            _sharedSlots ??= _targetRenderer.sharedMaterials;
+            var next = isActivated ? _activateMaterial : _diactivateMaterail;
+            if (_sharedSlots[1] == next) return;
+            _sharedSlots[1] = next;
+            _targetRenderer.sharedMaterials = _sharedSlots;
         }
     }
 }

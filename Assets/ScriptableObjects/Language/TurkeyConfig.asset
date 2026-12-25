@@ -23,6 +23,11 @@ MonoBehaviour:
   _newPersonalBest: Yeni rekor
   LanguageLabel: Dil
   CameraLabel: Kamera
+  GraphicsLabel: Grafik
+  Sensitivity: Fare hassasiyeti
+  Low: "D\xFC\u015F\xFCk"
+  Medium: Orta
+  High: "Y\xFCksek"
   FreeCamera: Serbest
   HoldCamera: "Sa\u011F tu\u015Fu tut"
   SoundOn: "A\xC7IK"

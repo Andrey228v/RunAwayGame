@@ -115,8 +115,8 @@ Animator:
   m_GameObject: {fileID: 1657607636285203191}
   m_Enabled: 1
   m_Avatar: {fileID: 9000000, guid: 07fdf15dc00e6ee4f948b014250e55e9, type: 3}
-  m_Controller: {fileID: 9100000, guid: 6a77b932e88c0874fa58871f504d869e, type: 2}
-  m_CullingMode: 0
+  m_Controller: {fileID: 9100000, guid: 1d35a16f1b123cb4e9eb64202d4273e2, type: 2}
+  m_CullingMode: 1
   m_UpdateMode: 0
   m_ApplyRootMotion: 0
   m_LinearVelocityBlending: 0
@@ -278,8 +278,8 @@ NavMeshAgent:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1657607636285203191}
   m_Enabled: 1
-  m_AgentTypeID: 0
-  m_Radius: 0.5
+  m_AgentTypeID: -334000983
+  m_Radius: 0.94
   m_Speed: 3.5
   m_Acceleration: 8
   avoidancePriority: 50
@@ -288,7 +288,7 @@ NavMeshAgent:
   m_AutoTraverseOffMeshLink: 1
   m_AutoBraking: 1
   m_AutoRepath: 1
-  m_Height: 2
+  m_Height: 5.74
   m_BaseOffset: 0.1
   m_WalkableMask: 4294967295
   m_ObstacleAvoidanceType: 4
@@ -912,7 +912,7 @@ SkinnedMeshRenderer:
   serializedVersion: 2
   m_Quality: 0
   m_UpdateWhenOffscreen: 0
-  m_SkinnedMotionVectors: 1
+  m_SkinnedMotionVectors: 0
   m_Mesh: {fileID: -5473922428828633816, guid: 07fdf15dc00e6ee4f948b014250e55e9, type: 3}
   m_Bones:
   - {fileID: 8220426298845450367}

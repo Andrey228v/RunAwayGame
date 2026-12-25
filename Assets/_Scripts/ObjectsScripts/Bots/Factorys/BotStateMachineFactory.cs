@@ -1,21 +1,17 @@
-﻿using Assets._Scripts.ObjectsScripts.Bots.BotStateMachine;
-using Assets._Scripts.ObjectsScripts.Player;
-using Assets._Scripts.ObjectsScripts.Points;
-using Assets.Scripts.Points;
+using Assets._Scripts.ObjectsScripts.Bots.BotStateMachine;
 using ECM2;
 
 namespace Assets._Scripts.ObjectsScripts.Bots.Factorys
 {
     public class BotStateMachineFactory
     {
-        public BotAISM Create(NavMeshCharacter agent, RoadPointAIController roadPointAIController)
+        private int _nextBot;
+
+        public BotAISM Create(NavMeshCharacter agent)
         {
-
-            AnimatorController animatorController = new AnimatorController(agent.character.animator);
-
-            BotAISM botAISM = new BotAISM(agent, animatorController, roadPointAIController);
-
-            return botAISM;
+            // Spread consecutive spawns across the range, even with a small population.
+            float confidence = UnityEngine.Mathf.Repeat(++_nextBot * 0.618034f, 1f);
+            return new BotAISM(agent, confidence);
         }
     }
 }

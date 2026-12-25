@@ -1,4 +1,4 @@
-﻿using System.Runtime.CompilerServices;
+using System.Runtime.CompilerServices;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -27,6 +27,7 @@ namespace Assets.ScriptableObjects.Language
         [Header("Settings window")]
         public string LanguageLabel;
         public string CameraLabel;
+        public string GraphicsLabel, Sensitivity, Low, Medium, High;
         public string FreeCamera;
         public string HoldCamera;
         public string SoundOn;

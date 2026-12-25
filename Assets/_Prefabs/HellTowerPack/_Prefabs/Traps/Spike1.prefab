@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 6210253585745806571}
   - component: {fileID: 7683684332277326061}
   - component: {fileID: 5638426611778401029}
+  - component: {fileID: 273759105017302982}
   m_Layer: 0
   m_Name: Spike1
   m_TagString: Untagged
@@ -103,3 +104,25 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 820bd4038b6124f4f91da6a687048d95, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Assets._Scripts.ObjectsScripts.DiePlatform.DiePlatformMB
+--- !u!64 &273759105017302982
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2427988326672064852}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 1
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 6490062733674072950, guid: 39485b7539f883644951c63d6edd1520, type: 3}

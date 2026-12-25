@@ -1,0 +1,839 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Лёгкий обби — скорость и прыжок за каждый финиш</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%239229de'/%3E%3Cpath fill='%23ffcb27' d='M16 2l4 9 10 1-7.5 7 2 10L16 24l-8.5 5 2-10L2 12l10-1z'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body,canvas{margin:0;width:100%;height:100%;display:block;overflow:hidden;touch-action:none;overscroll-behavior:none;background:#d3ecfa}
+/* Fill only the game iframe. Unity controls backing pixels, never the CSS footprint. */
+#game{position:fixed;inset:0;width:100vw!important;height:100vh!important;height:100dvh!important;min-width:1px;min-height:1px;outline:none}
+#loading{position:absolute;inset:0;display:grid;place-content:center;background:linear-gradient(#83cdfc,#e8faff);text-align:center;color:#fff;font:900 clamp(20px,4vw,48px) system-ui;text-shadow:0 4px #16355f;-webkit-text-stroke:2px #16355f;pointer-events:none}
+progress{margin:24px auto;width:100%;height:18px;accent-color:#ffc52c}
+#sync{position:absolute;bottom:0;max-width:98%;white-space:nowrap;text-align:center;left:50%;transform:translateX(-50%);background:#173159df;color:white;font:600 min(13px,2.1vh,3vw)/1.16 system-ui;padding:0 8px;border-radius:6px 6px 0 0;pointer-events:none}
+#loading{pointer-events:auto;}
+#loading:has(button){pointer-events:auto;text-align:center;font-size:clamp(18px,3vw,32px);-webkit-text-stroke:0;text-shadow:0 2px 3px #15365a}
+#loading button{background:#1768bc;color:white;border:2px solid white;border-radius:16px;margin:6px;padding:12px;font:bold 17px system-ui;cursor:pointer}
+</style>
+</head>
+<body>
+<canvas id="game" tabindex="0"></canvas>
+<div id="sync" role="status" hidden></div>
+<div id="loading"><span id="title"></span><progress value="0" max="1"></progress></div>
+<script>
+const local = ["localhost","127.0.0.1","[::1]"].includes(location.hostname);
+const canvas = document.querySelector("canvas");
+// A portal click, SDK resume or Unity focus change must never give us pointer lock.
+let lockUntil = -1;
+function releaseLock() {
+  lockUntil = -1;
+  if (document.pointerLockElement === canvas) document.exitPointerLock?.();
+}
+window.addEventListener("pointerdown",e=>{
+  if (e.isTrusted && ready && !paused && !document.hidden && e.target===canvas &&
+      e.pointerType==="mouse" && e.button===2) lockUntil=performance.now()+1000;
+},true);
+// Unity ignores the pointer-lock promise. An embedded browser may reject it
+// even on a click. Keep the canvas interactive instead of triggering a fatal alert.
+if (canvas.requestPointerLock) {
+  const requestLock=canvas.requestPointerLock.bind(canvas);
+  canvas.requestPointerLock=(...args)=>{
+    if (!ready || paused || document.hidden || !document.hasFocus() ||
+        performance.now()>lockUntil) return;
+    lockUntil=-1;
+    const pending=requestLock(...args);
+    return pending?.catch(error=>{
+      if (!["WrongDocumentError","NotAllowedError","SecurityError","NotSupportedError"].includes(error.name)) throw error;
+      canvas.style.cursor="auto";
+    });
+  };
+}
+// Claim canvas gestures before the browser starts a scroll or page zoom.
+function keepTouch(e) {
+  if (e.type==="touchstart" && document.activeElement!==canvas) canvas.focus({preventScroll:true});
+  if (e.cancelable) e.preventDefault();
+}
+if (canvas.addEventListener) {
+  for (const type of ["touchstart","touchmove","gesturestart"])
+    canvas.addEventListener(type,keepTouch,{passive:false});
+}
+// Hold a short tap's release until Unity has had one input update.
+// A second finger or a drag always takes the native path.
+function installTapBuffer() {
+  if (typeof TouchEvent!=="function" || !canvas.addEventListener) return;
+  let tap=null, pointer=null, singleTouch=null;
+  // Pointer IDs and Touch identifiers are different namespaces. Pair only
+  // a single contact at the same CSS position, never by DPR or list order.
+  const near=(a,b)=>Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)<=10;
+  window.addEventListener("pointerdown",e=>{
+    if (!e.isTrusted || e.pointerType!=="touch") return;
+    pointer=e.isPrimary && e.target===canvas ? e : null;
+    if (!pointer) return;
+    try { canvas.setPointerCapture?.(e.pointerId); } catch { /* implicit capture */ }
+  },true);
+  window.addEventListener("pointercancel",e=>{
+    if (pointer?.pointerId===e.pointerId) pointer=singleTouch=null;
+  },true);
+  window.addEventListener("pointerup",e=>{
+    if (!e.isTrusted || !pointer || pointer.pointerId!==e.pointerId) return;
+    const token=pointer;
+    // Native touchend normally follows pointerup in the same browser task.
+    // Only recover a confirmed stationary release. Never auto-click on timeout.
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      if (pointer!==token || !singleTouch || singleTouch.pointer!==token) return;
+      const contact=singleTouch;
+      pointer=singleTouch=null;
+      if (paused || document.hidden || !near(contact.start,e)) return;
+      let end;
+      try {
+        end=new TouchEvent("touchend",{changedTouches:[contact.start],bubbles:true,cancelable:true});
+      } catch { return; }
+      canvas.dispatchEvent(end);
+    }));
+  },true);
+  function flush(cancel=false) {
+    const old=tap;
+    tap=null;
+    if (old?.end) canvas.dispatchEvent(cancel ? old.cancel : old.end);
+  }
+  window.addEventListener("touchstart",e=>{
+    if (!e.isTrusted) return;
+    flush();
+    singleTouch=null;
+    if (e.target!==canvas || e.touches.length!==1 || !ready || paused) return;
+    if (pointer && near(pointer,e.touches[0])) singleTouch={pointer,start:e.touches[0]};
+    const token=tap={start:e.touches[0]};
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      if (tap===token) flush();
+    }));
+  },true);
+  window.addEventListener("touchmove",e=>{
+    if (!singleTouch || !e.isTrusted) return;
+    if (e.touches.length!==1 || !near(singleTouch.start,e.touches[0])) {
+      singleTouch=null;
+      tap=null;
+    }
+  },true);
+  window.addEventListener("touchend",e=>{
+    if (e.isTrusted) pointer=singleTouch=null;
+    if (!e.isTrusted || !tap || e.touches.length || e.changedTouches.length!==1) return;
+    unlockAudio?.(e);
+    const point=e.changedTouches[0], start=tap.start;
+    if (point.identifier!==start.identifier ||
+        Math.hypot(point.clientX-start.clientX,point.clientY-start.clientY)>10) return;
+    const data={changedTouches:[point],bubbles:true,cancelable:true};
+    // Fall back to the original event on older WebKit.
+    try {
+      tap.cancel=new TouchEvent("touchcancel",data);
+      tap.end=new TouchEvent("touchend",data);
+    } catch { tap=null; return; }
+    if (e.cancelable) e.preventDefault();
+    e.stopImmediatePropagation();
+  },{capture:true,passive:false});
+  window.addEventListener("touchcancel",()=>{tap=pointer=singleTouch=null;},true);
+  return ()=>{pointer=singleTouch=null;flush(true);};
+}
+let touchStats;
+window.addEventListener("touchstart",countTouch,true);
+window.addEventListener("touchend",countTouch,true);
+window.addEventListener("touchcancel",countTouch,true);
+function countTouch(e) {
+  if (!touchStats || e.target!==canvas) return;
+  if (e.isTrusted) touchStats[e.type]+=e.changedTouches.length;
+  else touchStats.forwarded++;
+}
+const cancelTap=installTapBuffer();
+
+// Unity 6000.7 retries suspended audio every 400 ms. Capture its context
+// during initialization only, without creating a second audio graph.
+let audioPanel, unlockAudio;
+function watchUnityAudio() {
+  const Native=window.AudioContext;
+  if (!Native) return ()=>{};
+  const restore=()=>{ if (window.AudioContext===StartupContext) window.AudioContext=Native; };
+  class StartupContext extends Native {
+    constructor(...args) {
+      super(...args);
+      restore();
+      const ctx=this, resume=ctx.resume.bind(ctx);
+      const gestures=["pointerdown","pointerup","touchend","keydown","click"];
+      function unlock(e) {
+        if (!e.isTrusted || document.hidden || overlay || videoActive || replayActive || paymentActive) return;
+        if (ctx.state==="suspended" || ctx.state==="interrupted") resume().catch(()=>{});
+      }
+      function cleanup() {
+        if (ctx.state!=="running" && ctx.state!=="closed") return;
+        unlockAudio=null;
+        delete ctx.resume;
+        ctx.removeEventListener("statechange",cleanup);
+        for (const type of gestures) window.removeEventListener(type,unlock,true);
+      }
+      if (ctx.state==="suspended") {
+        unlockAudio=unlock;
+        ctx.resume=()=>navigator.userActivation?.hasBeenActive===false ? Promise.resolve() : resume();
+        ctx.addEventListener("statechange",cleanup);
+        for (const type of gestures) window.addEventListener(type,unlock,true);
+      }
+      if (audioPanel) {
+        const report=()=>audioPanel.textContent="Audio "+ctx.state;
+        ctx.addEventListener("statechange",report);
+        report();
+      }
+    }
+  }
+  window.AudioContext=StartupContext;
+  return restore;
+}
+function inspectMobile(hold=false) {
+  const panel=document.createElement("pre");
+  panel.style.cssText="position:fixed;top:11%;left:14%;pointer-events:none;color:white;background:#00162bdd;z-index:5;font:bold 15px monospace;margin:0;padding:3px";
+  document.body.appendChild(panel);
+  const stats=touchStats={touchstart:0,touchend:0,touchcancel:0,forwarded:0};
+  let minY=Infinity,maxY=-Infinity,start=null,travel=0,turn=0;
+  window.runAwayPose=(x,y,z,yaw,pitch,radius)=>{
+    const rect=canvas.getBoundingClientRect();
+    const round=Math.round;
+    if (!start) start={x,z,yaw};
+    minY=Math.min(minY,y); maxY=Math.max(maxY,y);
+    travel=Math.max(travel,Math.hypot(x-start.x,z-start.z));
+    turn=Math.max(turn,Math.abs((yaw-start.yaw+540)%360-180));
+    panel.textContent=[
+      "4.9 "+(hold?"HOLD ":"")+innerWidth+"x"+innerHeight+" @"+devicePixelRatio,
+      "CSS "+round(rect.width)+"x"+round(rect.height)+" GL "+canvas.width+"x"+canvas.height,
+      "Touch "+stats.touchstart+"/"+stats.touchend+" cancel "+stats.touchcancel+" replay "+stats.forwarded,
+      "XYZ "+[x,y,z].map(n=>n.toFixed(1)).join(" "),
+      "move "+travel.toFixed(1)+" dY "+(maxY-minY).toFixed(1),
+      "cam "+[yaw,pitch,radius].map(round).join("/")+" turn "+round(turn)
+    ].join("\n");
+  };
+}
+const loader = document.querySelector("#loading");
+function fail(e) {
+  console.error(e);
+  loader.style.fontSize="20px";
+  loader.textContent={
+    ru:"Не удалось загрузить игру", tr:"Oyun yüklenemedi", en:"Could not load the game"
+  }[window.runAwayLanguage];
+}
+function setLocale(locale) {
+  const code = (locale || "").trim().toLowerCase().split(/[-_]/)[0];
+  if (!code && window.runAwayLanguage) return; // Keep browser fallback when SDK has no locale.
+  const lang = code === "ru" || code === "tr" ? code : "en";
+  window.runAwayLanguage = document.documentElement.lang = lang;
+  document.title = document.querySelector("#title").textContent = {
+    ru:"Лёгкий обби — скорость и прыжок за каждый финиш",
+    tr:"Kolay Obby — Her bitişte hız ve zıplama bonusu",
+    en:"Easy Obby — Speed and Jump Boosts Every Finish"
+  }[lang];
+}
+setLocale(navigator.language);
+// RunAwayGame 443364. Local builds stay offline.
+const runCounterId = 115672651;
+const metricsEnabled=runCounterId>0 && !local;
+let metricsPanel, tagFailed=false;
+if (metricsEnabled) {
+  try {
+    if (typeof window.ym!=="function") {
+      const ym=window.ym=function(){ (ym.a=ym.a||[]).push(arguments); };
+      ym.l=Date.now();
+      // Keep the original ym queue across transient tag download failures.
+      const loadTag=attempt=>{
+        const tag=document.createElement("script");
+        tag.async=true;
+        tag.src="https://mc.yandex.ru/metrika/tag.js?id="+runCounterId;
+        tag.onerror=()=>{
+          if (window.ym!==ym) return;
+          if (attempt<2) setTimeout(()=>loadTag(attempt+1),2000*(attempt+1));
+          else { tagFailed=true; renderMetrics(); console.warn("RunAway: Metrica tag unavailable"); }
+        };
+        document.head.appendChild(tag);
+      };
+      loadTag(0);
+    }
+    window.ym(runCounterId,"init",{webvisor:false,clickmap:false,trackLinks:false,
+      accurateTrackBounce:true,url:location.origin+location.pathname});
+  } catch { /* Optional, never block SDK startup. */ }
+}
+// Diagnostic view only. Counts dispatch callbacks, never replays a transaction or an ad.
+const draftMetrics=metricsEnabled && new URLSearchParams(location.search).get("draft")==="true";
+function renderMetrics() {
+  if (!metricsPanel) return;
+  metricsPanel.textContent="YM "+runCounterId+" | 5.4 | "+(tagFailed?"tag unavailable":"callback / call")+"\n"+
+    Array.from(metricsCounts,([goal,[calls,callbacks]])=>goal+" "+callbacks+"/"+calls).join("\n");
+  metricsPanel.scrollTop=metricsPanel.scrollHeight;
+}
+const metricsCounts=new Map();
+function inspectGoal(name,sent) {
+  if (!metricsPanel) return;
+  const counts=metricsCounts.get(name)||[0,0];
+  counts[+sent]++;
+  metricsCounts.delete(name);
+  metricsCounts.set(name,counts);
+  renderMetrics();
+}
+function trackEvent(name,params) {
+  if (!metricsEnabled) return;
+  try {
+    // Distinguish draft traffic without sending an account identifier or the draft URL.
+    const properties=draftMetrics ? {...params,build:"5.4",environment:"draft"} : params;
+    const label=params.placement ? name+"."+params.placement : name;
+    inspectGoal(label,false);
+    window.ym(runCounterId,"reachGoal",name,{[name]:properties},
+      metricsPanel ? ()=>inspectGoal(label,true) : undefined);
+  } catch { console.warn("RunAway: Metrica dispatch failed",name); }
+}
+window.runAwayTrack=(name,from,target,deaths,stageMs,skipped,resumed,goal)=>{
+  if (name==="achievementUnlock") return trackEvent(name,{achievement:goal});
+  if (goal) return trackEvent(name,{item:goal,coins:from});
+  const segment={from,target,deaths,stageMs,skipped,resumed};
+  if (name==="checkpoint" || name==="stageSkip") {
+    if (target<1 || target>35 || !Number.isInteger(target)) return;
+    segment.method=name==="stageSkip"?"skip":"play";
+    trackEvent("cp"+String(target).padStart(2,"0"),segment);
+    if (name==="checkpoint") return;
+  }
+  trackEvent(name,segment);
+};
+const platform = local ? Promise.resolve(null) : new Promise((resolve,reject)=>{
+  const sdk=document.createElement("script");
+  sdk.src="/sdk.js";
+  sdk.onload=()=>resolve(YaGames.init());
+  sdk.onerror=reject;
+  document.head.appendChild(sdk);
+}).catch(e=>{ console.error("SDK",e); return null; });
+window.addEventListener("runaway-ready",async()=>{
+  loader.remove();
+  ready=true;
+  deferReplayAd();
+  if(game) refreshKits();
+  updatePause();
+  if (window.runAwayProfile?.online && window.runAwayProfile.pending) syncProfile();
+  if (!paused && !document.hidden && document.hasFocus()) canvas.focus();
+  const ysdk=await platform;
+  if(ysdk) ysdk.features.LoadingAPI.ready();
+},{once:true});
+// The SDK overlay, page visibility and focus are independent reasons to pause.
+let overlay=false, blurred=!document.hasFocus(), ready=false, paused=false;
+const keys=new Map();
+let touches=[];
+window.addEventListener("keydown",e=>{ if (!paused) keys.set(e.code,e); },true);
+window.addEventListener("keyup",e=>keys.delete(e.code),true);
+for (const type of ["touchstart","touchend","touchcancel"])
+  window.addEventListener(type,e=>{ touches=Array.from(e.touches); },true);
+function releaseControls() {
+  releaseLock();
+  cancelTap?.();
+  window.runAwayTab=false;
+  for (const e of keys.values()) {
+    canvas.dispatchEvent(new KeyboardEvent("keyup",{
+      key:e.key,code:e.code,keyCode:e.keyCode,which:e.which,bubbles:true
+    }));
+  }
+  keys.clear();
+  if (touches.length && typeof TouchEvent==="function") {
+    try { canvas.dispatchEvent(new TouchEvent("touchcancel",{changedTouches:touches,bubbles:true})); }
+    catch { /* Older browsers only expose native touch events. */ }
+  }
+}
+function updatePause() {
+  const stop=replayActive || paymentActive || videoActive || overlay || document.hidden || blurred;
+  if (!ready || !game || stop===paused) return;
+  paused=stop;
+  if (stop) releaseControls();
+  game.SendMessage("WebGameReady","SetPlatformPause",stop?"1":"0");
+}
+window.addEventListener("blur",()=>{ blurred=true; updatePause(); });
+window.addEventListener("focus",()=>{ blurred=false; updatePause(); });
+document.addEventListener("visibilitychange",updatePause);
+window.addEventListener("pagehide",()=>{ blurred=true; updatePause(); });
+window.addEventListener("pageshow",()=>{ blurred=!document.hasFocus(); updatePause(); });
+for (const type of ["keydown","mousedown","touchstart","pointerdown","wheel","mousemove","touchmove"]) {
+  window.addEventListener(type,e=>{
+    if (type==="pointerdown" && openAd && e.isTrusted && e.target===canvas &&
+        !overlay && !document.hidden && performance.now()-openAd.since>=5000) {
+      e.stopImmediatePropagation();
+      openAd.finish("error");
+      return;
+    }
+    if (paused && (replayActive || paymentActive || videoActive || overlay || document.hidden || type==="keydown")) e.stopImmediatePropagation();
+  },true);
+}
+// Permanent bundles. Never consume a purchase or persist payment tokens in the game save.
+const kitIds=["neon_dash","solar_knight","cosmic_rift"];
+// The console can serve a catalog while the organization still prohibits purchases.
+// Set true only after enabling purchases in the Yandex Games console and rebuild.
+const salesEnabled = false;
+let paymentActive=false, checking=false, payClient=null, kitPrices=[], kitMask=0;
+let kitImages=[];
+const currencyViews=[];
+function currencySources(item) {
+  const sources=[];
+  for(const size of ["medium","small","svg"]) {
+    try {
+      const url=item.getPriceCurrencyImage?.(size);
+      if(typeof url==="string" && /^(?:https:\/\/|\/\/|data:image\/)/i.test(url) && !sources.includes(url)) sources.push(url);
+    } catch { /* Missing artwork must not prevent restoring ownership. */ }
+  }
+  return sources;
+}
+function currencyPrice(item) {
+  const price=typeof item?.price==="string"?item.price.trim():"";
+  const code=typeof item?.priceCurrencyCode==="string"?item.priceCurrencyCode.trim():"";
+  const value=typeof item?.priceValue==="string"?item.priceValue.trim():"";
+  return price || (value && code ? value+" "+code : "");
+}
+function drawCurrency(view) {
+  const {slot,img}=view;
+  const urls=kitImages[slot] || [];
+  const key=urls.join("\n");
+  if(view.key===key) return;
+  view.key=key;
+  img.hidden=true;
+  img.onerror=null;
+  img.onload=null;
+  if (!urls.length) { img.removeAttribute("src"); return; }
+  let next=0;
+  img.onload=()=>{img.hidden=false};
+  img.onerror=()=>{
+    if(next<urls.length) img.src=urls[next++];
+    else img.hidden=true;
+  };
+  img.src=urls[next++];
+}
+window.runAwayCurrency=(index,slot,x,y,w,h)=>{
+  let view=currencyViews[index];
+  if(slot<0) {
+    if(view) { view.img.remove(); currencyViews[index]=null; }
+    return;
+  }
+  if(!view) {
+    const img=document.createElement("img");
+    img.alt="";
+    img.draggable=false;
+    img.style.cssText="position:fixed;pointer-events:none;object-fit:contain;background:radial-gradient(circle closest-side,#fff9df 93%,transparent 100%);z-index:1;filter:drop-shadow(0 1px 2px #10092899)";
+    document.body.appendChild(img);
+    currencyViews[index]=view={img};
+  }
+  view.slot=slot;
+  Object.assign(view.img.style,{left:x*100+"%",top:y*100+"%",width:w*100+"%",height:h*100+"%"});
+  drawCurrency(view);
+};
+function paymentReply(status,purchased=-1) {
+  for(const view of currencyViews) if(view) drawCurrency(view);
+  game.SendMessage("WebGameReady","PremiumResult",JSON.stringify({
+    status, purchased, owned:kitMask, prices:kitPrices, sales:salesEnabled && !!payClient && status!=="error"
+  }));
+}
+function ownedKits(rows) {
+  if(!Array.isArray(rows)) throw Error("No purchase list");
+  return kitIds.reduce((bits,id,i)=>rows.some(p=>p.productID===id)?bits|(1<<i):bits,0);
+}
+async function refreshKits(manual=false) {
+  if(checking || paymentActive) return;
+  checking=true;
+  let result="error";
+  try {
+    const sdk=await bounded(platform,8000);
+    if(!sdk) throw Error("No SDK");
+    payClient=await bounded(sdk.getPayments({signed:false}),10000);
+    const [orders,products]=await Promise.allSettled([
+      bounded(Promise.resolve().then(()=>payClient.getPurchases()),10000),
+      bounded(Promise.resolve().then(()=>payClient.getCatalog()),10000)
+    ]);
+    kitMask=ownedKits(orders.value);
+    const catalog=Array.isArray(products.value)?products.value:[];
+    const items=kitIds.map(id=>catalog.find(p=>p?.id===id));
+    kitPrices=items.map(currencyPrice);
+    kitImages=items.map(item=>item?currencySources(item):[]);
+    result="ready";
+  } catch {
+    kitPrices=[];
+    kitImages=[];
+    payClient=null;
+  } finally { checking=false;
+    if (manual) trackEvent("restoreResult",{status:result});
+    paymentReply(result);
+   }
+}
+async function buyKit(slot) {
+  if(paymentActive || checking) return;
+  if(!salesEnabled || !ready || paused || !payClient || !kitIds[slot] || !kitPrices[slot] || (kitMask&(1<<slot)))
+    return paymentReply("error");
+  paymentActive=true;
+  const item=kitIds[slot];
+  trackEvent("purchaseStart",{item});
+  updatePause();
+  let result="cancel";
+  try {
+    const order=await bounded(payClient.purchase({id:kitIds[slot]}),180000);
+    if(order?.productID!==kitIds[slot] || !order.purchaseToken) throw Error("Unconfirmed");
+    kitMask|=1<<slot;
+    result="bought";
+  } catch {
+    // A disconnected checkout can have succeeded. Reconcile before allowing a retry.
+    try {
+      kitMask=ownedKits(await bounded(payClient.getPurchases(),10000));
+      if(kitMask&(1<<slot)) result="bought";
+    } catch { result="error"; kitPrices=[]; kitImages=[]; payClient=null; }
+  } finally {
+    paymentActive=false;
+    trackEvent(result==="bought"?"purchaseSuccess":"purchaseIncomplete",{item,status:result==="cancel"?"unconfirmed":result});
+    updatePause();
+    paymentReply(result,result==="bought"?slot:-1);
+  }
+}
+window.runAwayPremium=slot=>queueMicrotask(()=>slot===-1?refreshKits(true):buyKit(slot));
+
+// Only the "Play again" action can request an interstitial.
+let replayActive=false, nextReplayAd=Infinity;
+function deferReplayAd() { nextReplayAd=performance.now()+180000; }
+// An open ad has no fixed duration. Recover only after the platform returns
+// control, or after a real tap on the uncovered game when no overlay is active.
+let openAd=null;
+function watchOpenAd(finish) {
+  openAd={finish, since:performance.now(), timer:null};
+}
+function stopWatchingAd(finish) {
+  if (openAd?.finish!==finish) return;
+  clearTimeout(openAd.timer);
+  openAd=null;
+}
+function platformResume() {
+  overlay=false;
+  const ad=openAd;
+  if (ad && !ad.timer) {
+    // Let onRewarded and onClose arrive in either SDK event turn.
+    ad.timer=setTimeout(()=>{
+      if (ad!==openAd) return;
+      ad.timer=null;
+      if (!overlay) ad.finish("error");
+    },2000);
+  }
+  updatePause();
+}
+function requestReplay(sdk) {
+  if (!ready || !game || paused || replayActive || performance.now()<nextReplayAd) return false;
+  replayActive=true;
+  queueMicrotask(()=>{
+    const placement="replay";
+    trackEvent("adRequest",{placement});
+    let done=false, opened=false;
+    const finish=(status="error")=>{
+      if (done) return;
+      done=true;
+      stopWatchingAd(finish);
+      trackEvent(status==="error"?"adError":"adClose",{placement,status});
+      clearTimeout(timer);
+      deferReplayAd();
+      replayActive=false;
+      updatePause();
+      game.SendMessage("WebGameReady","ReplayReady","");
+    };
+    let timer=setTimeout(finish,12000);
+    try {
+      updatePause();
+      const pending=sdk.adv.showFullscreenAdv({callbacks:{
+        onOpen:()=>{
+          if (done || opened) return;
+          opened=true;
+          trackEvent("adOpen",{placement});
+          clearTimeout(timer);
+          watchOpenAd(finish);
+        },
+        onClose:shown=>finish(shown?"shown":"notShown"),
+        onError:()=>finish()
+      }});
+      pending?.catch?.(()=>finish());
+    } catch { finish(); }
+  });
+  return true;
+}
+// A placement owns its pause independently of SDK overlays and browser focus.
+// Never infer a reward from onClose, elapsed time or the return value.
+let videoActive=false;
+function requestVideo(sdk,placement) {
+  if (videoActive) return;
+  const send=result=>game.SendMessage("WebGameReady","VideoResult",result);
+  if (!ready || !game || paused) {
+    if (game) send("error");
+    return;
+  }
+  videoActive=true;
+  trackEvent("adRequest",{placement});
+  updatePause();
+  let finished=false, earned=false, opened=false;
+  const finish=result=>{
+    if (finished) return;
+    finished=true;
+    stopWatchingAd(finish);
+    trackEvent(result==="error"?"adError":"adClose",{placement,earned:+earned});
+    clearTimeout(watchdog);
+    try { send(result); }
+    finally {
+      deferReplayAd();
+      videoActive=false;
+      updatePause();
+    }
+  };
+  // Recover from a request that never opens, even if the SDK supplies no callback.
+  const watchdog=setTimeout(()=>finish("error"),30000);
+  try {
+    const pending=sdk.adv.showRewardedVideo({callbacks:{
+      onOpen:()=>{
+        if (finished || opened) return;
+        opened=true;
+        clearTimeout(watchdog);
+        watchOpenAd(finish);
+        trackEvent("adOpen",{placement});
+      },
+      onRewarded:()=>{
+        if (finished || earned) return;
+        earned=true;
+        trackEvent("adReward",{placement});
+        send("reward");
+      },
+      onClose:()=>finish("cancel"),
+      onError:()=>finish("error")
+    }});
+    pending?.catch?.(()=>finish("error"));
+  } catch { finish("error"); }
+}
+platform.then(sdk=>{
+  if (!sdk) return;
+  setLocale(sdk.environment?.i18n?.lang);
+  if (location.search && new URLSearchParams(location.search).get("draft")==="true") {
+    const mode=sdk.environment?.payload;
+    if (mode==="layout41" || mode==="hold41") inspectMobile(mode==="hold41");
+    if (mode==="layout48" || mode==="layout49") {
+      inspectMobile();
+      audioPanel=document.createElement("span");
+      audioPanel.style.cssText="position:fixed;left:40%;bottom:1%;color:white;background:#00162bdd;pointer-events:none";
+      document.body.appendChild(audioPanel);
+    }
+  }
+  if (draftMetrics && sdk.environment?.payload==="metrics39") {
+    metricsPanel=document.createElement("pre");
+    metricsPanel.style.cssText="position:fixed;right:4px;bottom:4px;max-height:34vh;overflow:hidden;z-index:10;background:#102348df;color:white;font:11px monospace;pointer-events:none;margin:0;padding:5px";
+    renderMetrics();
+    document.body.appendChild(metricsPanel);
+  }
+  if (typeof sdk.adv?.showFullscreenAdv==="function")
+    window.runAwayReplay=()=>requestReplay(sdk);
+  if (typeof sdk.adv?.showRewardedVideo==="function")
+    window.runAwayVideo=placement=>queueMicrotask(()=>requestVideo(sdk,placement));
+  sdk.on("game_api_pause",()=>{
+    if (openAd) { clearTimeout(openAd.timer); openAd.timer=null; }
+    overlay=true;
+    updatePause();
+  });
+  sdk.on("game_api_resume",platformResume);
+});
+
+// Cache the last acknowledged base and the unacknowledged snapshot per verified ID.
+// Never infer an account from the last browser session.
+const words={
+  ru:["Сохранено на устройстве","Две версии прогресса. Какую оставить?","На устройстве","В облаке","Для выбора сохранения перезагрузите игру"],
+  en:["Saved on device","Which progress should we keep?","On device","In cloud","Reload to choose a save"],
+  tr:["Cihaza kaydedildi","Hangi kayıt kalsın?","Cihaz","Bulut","Kayıt seçmek için yeniden yükle"]
+};
+let noticeTimer, localNoticeShown=false;
+function notice(index) {
+  const el=document.getElementById("sync");
+  if (index===0 && localNoticeShown) return;
+  clearTimeout(noticeTimer);
+  localNoticeShown=index===0;
+  el.textContent=index==null?"":words[window.runAwayLanguage][index];
+  el.hidden=index==null;
+  if (index===0) noticeTimer=setTimeout(()=>{ el.hidden=true; },2400);
+}
+function chooseSave() {
+  const label=document.getElementById("title"), row=document.createElement("div");
+  const t=words[window.runAwayLanguage];
+  label.textContent=t[1];
+  loader.appendChild(row);
+  return new Promise(resolve=>{
+    for (const i of [2,3]) {
+      const button=document.createElement("button");
+      button.textContent=t[i];
+      button.onclick=()=>{ row.remove(); label.textContent=document.title; resolve(i===2); };
+      row.appendChild(button);
+    }
+  });
+}
+function remember(p) {
+  try { localStorage.setItem(p.key,JSON.stringify({base:p.base,pending:p.pending})); }
+  catch { console.warn("Snapshot cache unavailable"); }
+}
+const matches=p=>p.player.isAuthorized() && p.player.getUniqueID()===p.id;
+const bounded=(promise,ms)=>Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(Error("timeout")),ms))]);
+async function readCloud(p) {
+  if (!matches(p)) throw Error("Account changed");
+  const data=await bounded(p.player.getData(["runAwayV1"]),5000);
+  const remote=data.runAwayV1 ?? "";
+  if (typeof remote!=="string" || !matches(p)) throw Error("Invalid profile");
+  return remote;
+}
+async function loadProfile() {
+  const player=await bounded(platform.then(s=>s?.getPlayer()),5000);
+  if (!player?.isAuthorized()) return null;
+  const id=player.getUniqueID();
+  if (!id) return null;
+  const key="runAwayV1:"+id;
+  let cache;
+  try { cache=JSON.parse(localStorage.getItem(key)); } catch {}
+  const p={player,id,key,base:cache?.base || "",pending:cache?.pending || "",preference:0,online:false};
+  let remote;
+  try { remote=await readCloud(p); }
+  catch {
+    p.save=p.pending || p.base;
+    notice(0);
+    return p;
+  }
+  if (remote===p.pending) p.pending="";
+  if (p.pending && remote && remote!==p.base) {
+    if (await chooseSave()) p.preference=2;
+    else { p.preference=1; p.pending=""; }
+  }
+  p.online=true;
+  p.base=remote;
+  p.save=p.pending || remote;
+  remember(p);
+  return p;
+}
+let writing=false, retryTimer, nextSave=0, delay=5000;
+function retryLater() {
+  clearTimeout(retryTimer);
+  retryTimer=setTimeout(syncProfile,delay);
+  delay=Math.min(delay*2,60000);
+}
+async function syncProfile() {
+  const p=window.runAwayProfile;
+  if (!p || writing || p.conflict || !matches(p)) return;
+  writing=true;
+  try {
+    if (!p.online) {
+      const remote=await readCloud(p);
+      if (remote && remote!==p.base && remote!==p.pending) {
+        // Live Unity models must not be replaced under an active run.
+        p.conflict=true;
+        notice(4);
+        return;
+      }
+      p.base=remote;
+      p.online=true;
+    }
+    while (p.pending) {
+      await waitUntil(nextSave);
+      if (!matches(p)) return;
+      const snapshot=p.pending;
+      if (snapshot!==p.base) {
+        nextSave=Date.now()+4000;
+        await p.player.setData({runAwayV1:snapshot},true);
+      }
+      p.base=snapshot;
+      if (p.pending===snapshot) p.pending="";
+      remember(p);
+    }
+    delay=5000;
+    notice(null);
+  } catch {
+    p.online=false;
+    notice(0);
+    retryLater();
+  } finally { writing=false; }
+}
+window.runAwaySave=value=>{
+  const p=window.runAwayProfile;
+  if (!p || !value || value.length>195000) return;
+  p.pending=value;
+  remember(p);
+  if (p.online) syncProfile();
+};
+window.addEventListener("online",syncProfile);
+const profileReady=loadProfile().catch(()=>{ notice(0); return null; }).then(p=>{
+  window.runAwayProfile=p;
+  if (p && !p.online) retryLater();
+});
+
+// Board IDs in the Yandex Games console: cups (descending), time (ascending, ms).
+const records = {cups: [], time: []};
+let game, pendingScores, syncing = false, nextWrite = 0, nextRead = 0;
+const waitUntil = t => new Promise(resolve => setTimeout(resolve, Math.max(0, t-Date.now())));
+function displayRecords() {
+  if (game) game.SendMessage("StartRecords","SetRecords",JSON.stringify(records));
+}
+async function improve(sdk, id, score) {
+  if (!window.runAwayProfile || !(score > 0) || !await sdk.isAvailableMethod("leaderboards.setScore") ||
+      !await sdk.isAvailableMethod("leaderboards.getPlayerEntry")) return;
+  try {
+    const old = await sdk.leaderboards.getPlayerEntry(id);
+    if (id === "time" ? old.score <= score : old.score >= score) return;
+  } catch (e) {
+    if (e.code !== "LEADERBOARD_PLAYER_NOT_PRESENT") throw e;
+  }
+  await waitUntil(nextWrite);
+  nextWrite = Date.now()+1100;
+  await sdk.leaderboards.setScore(id,score);
+}
+window.runAwayRecords = async (cups,time) => {
+  pendingScores = {cups,time};
+  if (syncing) return;
+  syncing = true;
+  try {
+    const sdk = await platform;
+    if (!sdk) return;
+    while (pendingScores) {
+      await waitUntil(nextRead);
+      const scores = pendingScores;
+      pendingScores = null;
+      for (const id of ["cups","time"]) {
+        try { await improve(sdk,id,scores[id]); }
+        catch(e) { console.warn("Record update",id,e.code); }
+        try {
+          const result = await sdk.leaderboards.getEntries(id,{quantityTop:8,includeUser:false});
+          records[id] = result.entries.slice(0,8).map(e=>({
+            rank:e.rank, score:e.score,
+            player:Array.from(e.player.publicName||"").slice(0,24).join("").replace(/[\x00-\x1f\x7f]/g," ")
+          }));
+          displayRecords();
+        } catch(e) { console.warn("Record list",id,e.code); }
+      }
+      nextRead=Date.now()+32000;
+    }
+  } finally { syncing=false; }
+};
+// Keep Tab in the game while it controls the pointer.
+window.addEventListener("keydown", e => {
+  if (e.key !== "Tab" || e.ctrlKey || e.altKey || e.metaKey || !ready || paused) return;
+  if (document.activeElement !== canvas && document.pointerLockElement !== canvas) return;
+  e.preventDefault();
+  // Preserve a short key press across WebGL frames. Unity consumes it once.
+  if (!e.repeat) {
+    if (e.isTrusted) lockUntil=performance.now()+1000;
+    window.runAwayTab=!window.runAwayTab;
+  }
+},true);
+document.addEventListener("contextmenu",e=>e.preventDefault());
+document.addEventListener("dragstart",e=>e.preventDefault());
+</script>
+<script src="Build/{{{ LOADER_FILENAME }}}"></script>
+<script>
+profileReady.then(async()=>{
+  const restoreAudio=watchUnityAudio();
+  try {
+    return await createUnityInstance(canvas,{
+      dataUrl:"Build/{{{ DATA_FILENAME }}}",
+      frameworkUrl:"Build/{{{ FRAMEWORK_FILENAME }}}",
+      codeUrl:"Build/{{{ CODE_FILENAME }}}",
+      streamingAssetsUrl:"StreamingAssets",
+      companyName:"{{{ COMPANY_NAME }}}",productName:"{{{ PRODUCT_NAME }}}",productVersion:"{{{ PRODUCT_VERSION }}}",
+      matchWebGLToCanvasSize:true,
+      devicePixelRatio:Math.min(window.devicePixelRatio || 1,1.5)
+    },p=>loader.querySelector("progress").value=p);
+  } finally { restoreAudio(); }
+}).then(instance=>{ game=instance; if(ready) refreshKits(); updatePause(); if(records.cups.length || records.time.length) displayRecords(); }).catch(fail);
+</script>
+</body>
+</html>

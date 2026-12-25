@@ -1,4 +1,4 @@
-﻿using Assets._Scripts.SaveLoad.Data;
+using Assets._Scripts.SaveLoad.Data;
 using Assets._Scripts.SaveLoad.Data.Interfaces.Game;
 using Assets._Scripts.UI._1MenuWindow;
 using Assets._Scripts.Utilites.Loger;
@@ -66,7 +66,7 @@ namespace Assets._Scripts.GameControllers.Wallets
 
         public void Finish(GameSaveData gameSaveData)
         {
-
+            AddGobelets(1);
         }
 
         public void Reset(GameSaveData gameSaveData)
@@ -117,6 +117,8 @@ namespace Assets._Scripts.GameControllers.Wallets
 
         //from Entery =>
         public bool SpendCoins(int amount) => _model.SpendCoins(amount);
+
+        public bool CanReceiveCoins(int amount) => _model.CanReceiveCoins(amount);
 
         public void AddConis(int count)
         {

@@ -1,4 +1,4 @@
-﻿using Assets._Scripts.SaveLoad.Data;
+using Assets._Scripts.SaveLoad.Data;
 using Assets.Scripts.SaveLoad.Data;
 using System;
 
@@ -16,6 +16,12 @@ namespace Assets._Scripts.GameMVP.Language
     {
         private LanguageType _currentLanguage = LanguageType.None;
         private bool _isMenuVisible;
+        private bool _manual;
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")]
+        private static extern int RunAwayLanguage();
+#endif
 
         public event Action OnChangedForSave;
         public event Action<LanguageType> OnLanguageChanged;
@@ -32,6 +38,8 @@ namespace Assets._Scripts.GameMVP.Language
             {
                 gameSaveData.SettingsData = new SettingsData();
             }
+            gameSaveData.SettingsData.AutoLocale = !_manual;
+            gameSaveData.SettingsData.LanguageSelected = _manual;
             gameSaveData.SettingsData.IdLanguage = (int)_currentLanguage;
         }
 
@@ -39,10 +47,13 @@ namespace Assets._Scripts.GameMVP.Language
         {
             var settings = gameSaveData.SettingsData;
 
-            if (settings != null)
-            {
-                SetLanguage((LanguageType)settings.IdLanguage);
-            }
+            _manual = settings != null && settings.IdLanguage >= 0 && settings.IdLanguage <= 2 &&
+                (settings.LanguageSelected || settings.IdLanguage != 0 && !settings.AutoLocale);
+            int id = settings?.IdLanguage ?? 0;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if (!_manual) id = RunAwayLanguage();
+#endif
+            Apply(id >= 0 && id <= 2 ? (LanguageType)id : LanguageType.English);
         }
 
         public void ToggleMenuVisibility()
@@ -52,6 +63,12 @@ namespace Assets._Scripts.GameMVP.Language
         }
 
         public void SetLanguage(LanguageType language)
+        {
+            _manual = true;
+            Apply(language);
+        }
+
+        private void Apply(LanguageType language)
         {
             _currentLanguage = language;
             OnLanguageChanged?.Invoke(language);
@@ -63,7 +80,12 @@ namespace Assets._Scripts.GameMVP.Language
 
         public void Reset()
         {
-            SetLanguage(0);
+            _manual = false;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            Apply((LanguageType)RunAwayLanguage());
+#else
+            Apply(LanguageType.Russian);
+#endif
         }
 
         private void SetVisibility(bool IsVisible)

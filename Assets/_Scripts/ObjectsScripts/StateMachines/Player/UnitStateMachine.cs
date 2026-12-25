@@ -75,6 +75,8 @@ namespace Assets._Scripts.ObjectsScripts.StateMachines.Player
             _currentState.Enter();
         }
 
+        internal bool HasRunInput => _playerMovement.IsMove || _inputReader.IsJumpPress;
+
         public void FixedTick()
         {
             if(_inputReader.IsJumpPress == true)

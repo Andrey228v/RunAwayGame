@@ -20,8 +20,16 @@ namespace Assets._Scripts.UI._2GameHUD
         [SerializeField] private float _degreesPerScreen = 180f;
 
         private MobileInput _input;
+        private TouchControlGraphic _padArt, _jumpArt;
+
+        private void Awake()
+        {
+            _padArt = _stick.GetComponent<TouchControlGraphic>();
+            _jumpArt = _jump.GetComponent<TouchControlGraphic>();
+        }
         private int? _moveId;
-        private int? _lookId;
+        private int? _lookId, _pinchId;
+        private Vector2 _lookPoint, _pinchPoint;
         private int? _jumpId;
         private Rect _safeArea;
         private Vector2 _screen;
@@ -74,14 +82,15 @@ namespace Assets._Scripts.UI._2GameHUD
 
         public void OnPointerDown(PointerEventData data)
         {
-            if (data.button != PointerEventData.InputButton.Left || _input == null ||
+            if (!_controls.gameObject.activeInHierarchy || Time.timeScale <= 0f ||
+                data.button != PointerEventData.InputButton.Left || _input == null ||
                 !_safeArea.Contains(data.position)) return;
 
             if (RectTransformUtility.RectangleContainsScreenPoint(_jump, data.position, data.pressEventCamera))
             {
                 if (_jumpId.HasValue) return;
                 _jumpId = data.pointerId;
-                _jump.GetComponent<Image>().color = new Color(0.65f, 1f, 0.85f);
+                _jumpArt.Pressed = true;
                 _input.Jump();
             }
             else if (RectTransformUtility.RectangleContainsScreenPoint(_stick, data.position, data.pressEventCamera))
@@ -90,21 +99,39 @@ namespace Assets._Scripts.UI._2GameHUD
                 _moveId = data.pointerId;
                 MoveStick(data);
             }
-            else if (!_lookId.HasValue && data.position.x >= _safeArea.center.x)
+            else if (!_lookId.HasValue)
             {
                 _lookId = data.pointerId;
+                _lookPoint = data.position;
+            }
+            else if (!_pinchId.HasValue)
+            {
+                _pinchId = data.pointerId;
+                _pinchPoint = data.position;
             }
         }
 
         public void OnDrag(PointerEventData data)
         {
+            if (!_controls.gameObject.activeInHierarchy || Time.timeScale <= 0f) return;
             if (data.pointerId == _moveId)
             {
                 MoveStick(data);
             }
+            else if (_pinchId.HasValue && (data.pointerId == _lookId || data.pointerId == _pinchId))
+            {
+                float previous = Vector2.Distance(_lookPoint, _pinchPoint);
+                if (data.pointerId == _lookId) _lookPoint = data.position;
+                else _pinchPoint = data.position;
+                float distance = Vector2.Distance(_lookPoint, _pinchPoint);
+                _input.Zoom((previous - distance) * 64f / Mathf.Min(_safeArea.width, _safeArea.height));
+            }
             else if (data.pointerId == _lookId)
             {
-                _input.Look(data.delta * (_degreesPerScreen / _safeArea.width));
+                // Look owns any free area. Stick and jump keep their own pointer IDs.
+                var delta = data.position - _lookPoint;
+                _lookPoint = data.position;
+                _input.Look(delta * (_degreesPerScreen / _safeArea.width));
             }
         }
 
@@ -116,6 +143,7 @@ namespace Assets._Scripts.UI._2GameHUD
             float radius = (_stick.rect.width - _knob.rect.width) * 0.5f;
             var direction = Vector2.ClampMagnitude(point / radius, 1f);
             _knob.anchoredPosition = direction * radius;
+            _padArt.Direction = direction;
             _input.Move(direction.normalized * Mathf.InverseLerp(_deadZone, 1f, direction.magnitude));
         }
 
@@ -125,15 +153,24 @@ namespace Assets._Scripts.UI._2GameHUD
             {
                 _moveId = null;
                 _knob.anchoredPosition = Vector2.zero;
+                _padArt.Direction = Vector2.zero;
                 _input.Move(Vector2.zero);
             }
             if (data.pointerId == _jumpId)
             {
                 _jumpId = null;
-                _jump.GetComponent<Image>().color = Color.white;
+                _jumpArt.Pressed = false;
             }
-            if (data.pointerId == _lookId) _lookId = null;
+            if (data.pointerId == _lookId)
+            {
+                _lookId = _pinchId;
+                _lookPoint = _pinchPoint;
+                _pinchId = null;
+            }
+            else if (data.pointerId == _pinchId) _pinchId = null;
         }
+
+        internal void CancelTouches() => Release();
 
         private void OnApplicationFocus(bool focused)
         {
@@ -147,9 +184,10 @@ namespace Assets._Scripts.UI._2GameHUD
 
         private void Release()
         {
-            _moveId = _lookId = _jumpId = null;
+            _moveId = _lookId = _pinchId = _jumpId = null;
             _knob.anchoredPosition = Vector2.zero;
-            _jump.GetComponent<Image>().color = Color.white;
+            _padArt.Direction = Vector2.zero;
+            _jumpArt.Pressed = false;
             _input?.Release();
         }
     }

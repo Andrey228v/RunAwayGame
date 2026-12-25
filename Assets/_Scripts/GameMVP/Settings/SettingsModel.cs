@@ -1,9 +1,11 @@
-﻿using Assets._Scripts.SaveLoad.Data;
+using Assets._Scripts.SaveLoad.Data;
 using Assets.Scripts.SaveLoad.Data;
 using System;
 
 namespace Assets._Scripts.GameControllers.Settings
 {
+    public enum GraphicsMode { Low, Medium, High }
+
     public class SettingsModel
     {
         private SettingsData _settingsData;
@@ -17,7 +19,32 @@ namespace Assets._Scripts.GameControllers.Settings
         public event Action<bool> OnSoundStatusChanged;
         public event Action OnChangedForSave;
         public event Action<bool> OnCameraChanged;
-        public bool HoldRightMouse => _settingsData?.HoldRightMouse ?? false;
+        public bool HoldRightMouse => _settingsData?.HoldRightMouse ?? SettingsData.DefaultHoldRightMouse;
+
+        public int MousePercent => _settingsData?.MousePercent > 0 ? Math.Clamp(_settingsData.MousePercent, 25, 200) : 100;
+        public GraphicsMode Graphics => _settingsData?.ExtendedView == true ? GraphicsMode.High :
+            _settingsData?.HighGraphics == true ? GraphicsMode.Medium : GraphicsMode.Low;
+        public const float MediumDistance = 620f;
+        public event Action DisplayChanged;
+
+        public void SetDisplay(int percent, GraphicsMode graphics)
+        {
+            percent = Math.Clamp(percent, 25, 200);
+            if (percent == MousePercent && graphics == Graphics) return;
+            _settingsData.MousePercent = percent;
+            _settingsData.HighGraphics = graphics != GraphicsMode.Low;
+            _settingsData.ExtendedView = graphics == GraphicsMode.High;
+            ApplyDisplay();
+            RaiseChangedForSave();
+        }
+
+        private void ApplyDisplay()
+        {
+            UnityEngine.RenderSettings.fog = Graphics != GraphicsMode.High;
+            UnityEngine.RenderSettings.fogStartDistance = Graphics == GraphicsMode.Medium ? 300f : 140f;
+            UnityEngine.RenderSettings.fogEndDistance = Graphics == GraphicsMode.Medium ? MediumDistance - 15f : 296f;
+            DisplayChanged?.Invoke();
+        }
 
         public void SetCameraMode(bool hold)
         {
@@ -55,6 +82,7 @@ namespace Assets._Scripts.GameControllers.Settings
                 SetEffectsValue(_settingsData.VolumeEffects);
                 OnSoundStatusChanged?.Invoke(_settingsData.IsSoundOn);
                 OnCameraChanged?.Invoke(HoldRightMouse);
+                ApplyDisplay();
             }
             finally
             {
@@ -113,11 +141,12 @@ namespace Assets._Scripts.GameControllers.Settings
 
             try
             {
-                SetAudioValue(0.5);
-                SetMusicValue(0.5);
-                SetEffectsValue(0.5);
+                SetAudioValue(SettingsData.DefaultVolume);
+                SetMusicValue(SettingsData.DefaultVolume);
+                SetEffectsValue(SettingsData.DefaultVolume);
                 SetSoundStatus(true);
                 SetCameraMode(false);
+                SetDisplay(100, GraphicsMode.High);
             }
             finally 
             { 

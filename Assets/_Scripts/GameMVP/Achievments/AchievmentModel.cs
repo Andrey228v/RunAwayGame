@@ -1,4 +1,4 @@
-﻿using Assets._Scripts.SaveLoad.Data;
+using Assets._Scripts.SaveLoad.Data;
 using Assets._Scripts.Utilites.Loger;
 using System;
 using UnityEngine;
@@ -54,8 +54,9 @@ namespace Assets._Scripts.GameControllers.Achievments
 
         public void TakeReward() // Событие для нажатия кнопки взять награду. Доступно после открытия.
         {
-            _achievmentsReward.GetRewards();
+            if (!_data.IsUnlock || !_data.IsRevardEnable) return;
             _data.IsRevardEnable = false;
+            _achievmentsReward.GetRewards();
             OnAchievementDataChanged?.Invoke(_data.Id, _data);
         }
 
@@ -67,7 +68,8 @@ namespace Assets._Scripts.GameControllers.Achievments
 
         public void ChangeCurrentProgress(int progress) // прибавляет прогресс к текущему.
         {
-            _data.CurrentValue += progress;
+            if (progress <= 0 || _data.IsUnlock) return;
+            _data.CurrentValue += Math.Min(progress, _data.TargetValue - _data.CurrentValue);
 
             if (_data.CurrentValue >= _data.TargetValue)
             {

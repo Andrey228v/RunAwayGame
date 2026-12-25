@@ -1,4 +1,4 @@
-﻿using Assets.Input;
+using Assets.Input;
 using Assets._Scripts.Audio;
 using Assets._Scripts.EnteryPoints;
 using Assets._Scripts.GameControllers;
@@ -58,6 +58,8 @@ namespace Assets._Scripts.Installers
             builder.Register<FinishModel>(Lifetime.Singleton);
             builder.RegisterEntryPoint<LevelEnteryPoint>();
             builder.RegisterEntryPoint<LevelAudio>();
+            builder.RegisterEntryPoint<RouteGuide>();
+            builder.RegisterEntryPoint<StartRecords>();
             builder.RegisterEntryPoint<LevelAchievementTracker>();
 
             var start = _startGate != null

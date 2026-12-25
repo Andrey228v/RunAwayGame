@@ -1,4 +1,5 @@
 using Assets.ScriptableObjects.Language;
+using Assets._Scripts.GameControllers.Settings;
 using System;
 using TMPro;
 using UnityEngine;
@@ -20,7 +21,33 @@ namespace Assets._Scripts.UI._1MenuWindow
         [SerializeField] private GameObject _confirmation;
         [SerializeField] private Language.LanguageViewMenu _languages;
 
+        [SerializeField] private Slider _sensitivity;
+        [SerializeField] private TMP_Text _mouseLabel, _mouseValue, _graphicsLabel;
+        [SerializeField] private Button _low, _medium, _high;
+        private SettingsModel _display;
         private LanguageConfig _strings;
+
+        public void BindDisplay(SettingsModel model)
+        {
+            _display = model;
+            model.DisplayChanged += RefreshDisplay;
+            RefreshDisplay();
+        }
+
+        public void UnbindDisplay()
+        {
+            if (_display != null) _display.DisplayChanged -= RefreshDisplay;
+            _display = null;
+        }
+
+        private void RefreshDisplay()
+        {
+            _sensitivity.SetValueWithoutNotify(_display.MousePercent);
+            _mouseValue.text = _display.MousePercent + "%";
+            _low.image.sprite = _display.Graphics == GraphicsMode.Low ? _selected : _idle;
+            _medium.image.sprite = _display.Graphics == GraphicsMode.Medium ? _selected : _idle;
+            _high.image.sprite = _display.Graphics == GraphicsMode.High ? _selected : _idle;
+        }
         private bool _soundOn;
         private bool? _mobile;
         public event Action<bool> CameraModeChanged;
@@ -28,6 +55,10 @@ namespace Assets._Scripts.UI._1MenuWindow
 
         private void Awake()
         {
+            _sensitivity.onValueChanged.AddListener(value => _display.SetDisplay((int)value, _display.Graphics));
+            _low.onClick.AddListener(() => _display.SetDisplay(_display.MousePercent, GraphicsMode.Low));
+            _medium.onClick.AddListener(() => _display.SetDisplay(_display.MousePercent, GraphicsMode.Medium));
+            _high.onClick.AddListener(() => _display.SetDisplay(_display.MousePercent, GraphicsMode.High));
             _free.onClick.AddListener(() => CameraModeChanged?.Invoke(false));
             _hold.onClick.AddListener(() => CameraModeChanged?.Invoke(true));
             _reset.onClick.AddListener(() => Confirm(true));
@@ -47,8 +78,11 @@ namespace Assets._Scripts.UI._1MenuWindow
             if (_mobile == mobile) return;
             _mobile = mobile;
             _hold.transform.parent.gameObject.SetActive(!mobile);
-            _frame.sizeDelta = new Vector2(1040, mobile ? 874 : 996);
-            ((RectTransform)_reset.transform).anchoredPosition = new Vector2(0, mobile ? -814 : -936);
+            _sensitivity.transform.parent.gameObject.SetActive(!mobile);
+            _frame.sizeDelta = new Vector2(1040, mobile ? 996 : 1240);
+            _frame.localScale = Vector3.one * (mobile ? 1f : .84f);
+            ((RectTransform)_low.transform.parent).anchoredPosition = new Vector2(0, mobile ? -826 : -1070);
+            ((RectTransform)_reset.transform).anchoredPosition = new Vector2(0, mobile ? -936 : -1180);
         }
 
         private void OnDisable()
@@ -82,6 +116,11 @@ namespace Assets._Scripts.UI._1MenuWindow
             _title.text = language.ButtonSettingName;
             _language.text = language.LanguageLabel;
             _camera.text = language.CameraLabel;
+            _graphicsLabel.text = language.GraphicsLabel;
+            _mouseLabel.text = language.Sensitivity;
+            Caption(_low, language.Low);
+            Caption(_medium, language.Medium);
+            Caption(_high, language.High);
             _question.text = language.ResetQuestion;
             _warning.text = language.ResetWarning;
             Caption(_free, language.FreeCamera);

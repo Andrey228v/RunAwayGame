@@ -1,4 +1,4 @@
-﻿using Assets._Scripts.ObjectsScripts.UI.GamePanel;
+using Assets._Scripts.ObjectsScripts.UI.GamePanel;
 using Assets._Scripts.GameControllers.Wallets;
 using Assets._Scripts.GameMVP;
 using Assets._Scripts.ObjectsScripts.Coins;
@@ -44,8 +44,15 @@ namespace Assets._Scripts.EnteryPoints
             _windows = windows;
         }
 
+        private PickupBurst _burst;
+
         public void Initialize()
         {
+            _windows.Skip = Skip;
+            _levelLoopService.Died += OnDeath;
+            _burst = new PickupBurst();
+            _coinController.PickedAt += _burst.Coin;
+            _checkPointsController.CheckPointReached += _burst.Flag;
             _coinController.CoinCollected += OnCoinCollected;
             _checkPointsController.ProgressChanged += _windows.SetProgress;
             _checkPointsController.CheckPointReached += OnCheckPointReached;
@@ -60,15 +67,35 @@ namespace Assets._Scripts.EnteryPoints
 
         public void Dispose()
         {
+            _windows.Skip = null;
+            _levelLoopService.Died -= OnDeath;
             _finishModel.OnFinish -= FinishLevel;
+            _coinController.PickedAt -= _burst.Coin;
+            _checkPointsController.CheckPointReached -= _burst.Flag;
+            _burst.Dispose();
             _coinController.CoinCollected -= OnCoinCollected;
             _checkPointsController.ProgressChanged -= _windows.SetProgress;
             _checkPointsController.CheckPointReached -= OnCheckPointReached;
         }
 
+        private void OnDeath()
+        {
+            _windows.Attempts++;
+            _checkPointsController.RecordDeath();
+        }
+
+        private bool Skip()
+        {
+            if (!_windows.CanSkip || _levelLoopService.State != LevelState.Playing ||
+                !_checkPointsController.SkipNext()) return false;
+            _levelLoopService.PlaceAtCheckpoint();
+            _levelLoopService.SaveProgress();
+            return true;
+        }
+
         private void OnCoinCollected(int amount)
         {
-            _walletController.AddConis(amount);
+            _walletController.AddConis(_windows.GoldSeconds > 0 ? amount * 2 : amount);
             _levelLoopService.SaveProgress();
         }
 
@@ -80,6 +107,9 @@ namespace Assets._Scripts.EnteryPoints
 
         private void FinishLevel()
         {
+            if (_levelLoopService.State != LevelState.Playing) return;
+            _windows.CaptureFinish(_coinController.Collected, _coinController.Total,
+                _levelData.PlayerData.NextBoost);
             _levelLoopService.TryFinish();
         }
     }

@@ -1,4 +1,4 @@
-﻿using Assets._Scripts.GameMVP.Language;
+using Assets._Scripts.GameMVP.Language;
 using Assets._Scripts.GameMVP.Levels;
 using Assets._Scripts.UI._1MenuWindow.Language;
 using Assets.ScriptableObjects.Language;
@@ -20,6 +20,7 @@ namespace Assets._Scripts.UI._1MenuWindow
 
     public interface ISettingsView
     {
+        SettingsWindow DisplayOptions { get; }
         public void UpdateSettingsDisplay();
         public void SetAudioValue(double value);
         public void SetMusicValue(double value);
@@ -44,6 +45,7 @@ namespace Assets._Scripts.UI._1MenuWindow
     public class MenuTabsView : MonoBehaviour, ILanguageFlip, ISettingsView, IWalletView
     {
         [SerializeField] private SettingsWindow _settingsWindow;
+        public SettingsWindow DisplayOptions => _settingsWindow;
         public event Action<bool> CameraModeChanged
         {
             add => _settingsWindow.CameraModeChanged += value;
@@ -117,7 +119,30 @@ namespace Assets._Scripts.UI._1MenuWindow
 
         private MenuScreenLayout _layout;
 
-        private void LateUpdate() => _layout?.Refresh();
+        private WalletGain _coins, _cups;
+
+        private void Awake()
+        {
+            _coins = new WalletGain(_goldsTextAmount, new Color32(255, 224, 52, 255));
+            _cups = new WalletGain(_gobeletsTextAmount, new Color32(103, 255, 238, 255));
+            ShopHighlights.Attach(_shopButton);
+            foreach (var button in new[] { _shopButton, _settingsButton, _soundControllButton, _achievementsButton, _exitButton })
+                button.gameObject.AddComponent<HudPress>();
+        }
+
+        internal void BindRewards(ObjectsScripts.UI.GamePanel.GamePanelModel windows,
+            GameControllers.GameShop.ShopController shop, LanguageModel language)
+        {
+            if (RewardedVideoButton.Available)
+                _panels[0].AddComponent<RunOffers>().Bind(windows, shop, language, _progressCount);
+        }
+
+        private void LateUpdate()
+        {
+            _layout?.Refresh();
+            _coins.Tick();
+            _cups.Tick();
+        }
 
         private void OnEnable()
         {
@@ -141,8 +166,7 @@ namespace Assets._Scripts.UI._1MenuWindow
 
         private void Start()
         {
-            _layout = new MenuScreenLayout(_panels, (RectTransform)_progressFill.transform.parent,
-                _backButtonAchievements);
+            _layout = new MenuScreenLayout(_panels, (RectTransform)_progressFill.transform.parent);
             _layout.Refresh();
             SetupButtons();
 
@@ -160,6 +184,8 @@ namespace Assets._Scripts.UI._1MenuWindow
             UnSetupButtons();
             OnDestroyView?.Invoke();
         }
+
+        public bool IsPlaying => isActiveAndEnabled && _panels[0].activeInHierarchy;
 
         public void ShowPage(PageName pageName)
         {
@@ -269,12 +295,14 @@ namespace Assets._Scripts.UI._1MenuWindow
 
         public void SetCoinsCountText(int actualCoin, int addCoin)
         {
-            _goldsTextAmount.text  = actualCoin.ToString();
+            _goldsTextAmount.text = actualCoin.ToString();
+            _coins?.Show(addCoin);
         }
 
         public void SetGobeletsCountText(int actualGobelets, int addGobelets)
         {
             _gobeletsTextAmount.text = actualGobelets.ToString();
+            _cups?.Show(addGobelets);
         }
 
         public void SetLanguage(LanguageConfig languageConfig)
@@ -295,7 +323,6 @@ namespace Assets._Scripts.UI._1MenuWindow
             SetButtonText(_deletSaveButton, languageConfig.TextDeletSaveButton);
             _settingsWindow.Localize(languageConfig);
 
-            SetButtonText(_backButtonAchievements, languageConfig.TextBackButton);
             SetButtonText(_exitButton, languageConfig.ButtonExitName);
         }
 

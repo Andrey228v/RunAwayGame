@@ -8,6 +8,8 @@ namespace Assets.Input
     {
         public event Action<Vector2> MovementChanged;
         public event Action<Vector2> LookDelta;
+        public event Action<float> ZoomDelta;
+        public void Zoom(float delta) => ZoomDelta?.Invoke(delta);
         public event Action JumpPressed;
         public event Action Released;
 

@@ -1,4 +1,4 @@
-﻿using Assets._Scripts.GameControllers.Wallets;
+using Assets._Scripts.GameControllers.Wallets;
 using System.Collections.Generic;
 
 namespace Assets._Scripts.GameControllers.Achievments
@@ -40,23 +40,6 @@ namespace Assets._Scripts.GameControllers.Achievments
         public void GetReward()
         {
             _walletController.AddConis(_coinCount);
-        }
-    }
-
-    public class GobeletReward : IRevard
-    {
-        private int _gobeletCount;
-        private WalletController _walletController;
-
-        public GobeletReward(int gobeletCount, WalletController walletController)
-        {
-            _gobeletCount = gobeletCount;
-            _walletController = walletController;
-        }
-
-        public void GetReward()
-        {
-            _walletController.AddGobelets(_gobeletCount);
         }
     }
 }

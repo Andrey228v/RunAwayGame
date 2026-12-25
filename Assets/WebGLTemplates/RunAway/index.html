@@ -36,6 +36,13 @@ function setLocale(locale) {
   }[lang];
 }
 setLocale(navigator.language);
+// Install the game's own Metrica counter above this script, then set its numeric ID here.
+const runCounterId = 0;
+window.runAwayTrack=(name,from,target,deaths,stageMs,skipped,resumed,goal)=>{
+  if (!runCounterId || local || typeof window.ym!=="function") return;
+  const params=goal ? {achievement:goal} : {from,target,deaths,stageMs,skipped,resumed};
+  try { window.ym(runCounterId,"reachGoal",name,params); } catch { /* Analytics must not interrupt the game. */ }
+};
 const platform = local ? Promise.resolve(null) : new Promise((resolve,reject)=>{
   const sdk=document.createElement("script");
   sdk.src="/sdk.js";
@@ -46,6 +53,7 @@ const platform = local ? Promise.resolve(null) : new Promise((resolve,reject)=>{
 window.addEventListener("runaway-ready",async()=>{
   loader.remove();
   ready=true;
+  deferReplayAd();
   if(game) refreshKits();
   updatePause();
   if (window.runAwayProfile?.online && window.runAwayProfile.pending) syncProfile();
@@ -74,7 +82,7 @@ function releaseControls() {
   }
 }
 function updatePause() {
-  const stop=paymentActive || videoActive || overlay || document.hidden || blurred;
+  const stop=replayActive || paymentActive || videoActive || overlay || document.hidden || blurred;
   if (!ready || !game || stop===paused) return;
   paused=stop;
   if (stop) releaseControls();
@@ -87,7 +95,7 @@ window.addEventListener("pagehide",()=>{ blurred=true; updatePause(); });
 window.addEventListener("pageshow",()=>{ blurred=!document.hasFocus(); updatePause(); });
 for (const type of ["keydown","mousedown","touchstart","pointerdown","wheel","mousemove","touchmove"]) {
   window.addEventListener(type,e=>{
-    if (paused && (paymentActive || videoActive || overlay || document.hidden || type==="keydown")) e.stopImmediatePropagation();
+    if (paused && (replayActive || paymentActive || videoActive || overlay || document.hidden || type==="keydown")) e.stopImmediatePropagation();
   },true);
 }
 // Permanent bundles. Never consume a purchase or persist payment tokens in the game save.
@@ -149,6 +157,40 @@ async function buyKit(slot) {
 }
 window.runAwayPremium=slot=>queueMicrotask(()=>slot===-1?refreshKits():buyKit(slot));
 
+// Only the "Play again" action can request an interstitial.
+let replayActive=false, nextReplayAd=Infinity;
+function deferReplayAd() { nextReplayAd=performance.now()+180000; }
+function requestReplay(sdk) {
+  if (!ready || !game || paused || replayActive || performance.now()<nextReplayAd) return false;
+  replayActive=true;
+  queueMicrotask(()=>{
+    let done=false;
+    const finish=()=>{
+      if (done) return;
+      done=true;
+      clearTimeout(timer);
+      deferReplayAd();
+      replayActive=false;
+      updatePause();
+      game.SendMessage("WebGameReady","ReplayReady","");
+    };
+    let timer=setTimeout(finish,12000);
+    try {
+      updatePause();
+      const pending=sdk.adv.showFullscreenAdv({callbacks:{
+        onOpen:()=>{
+          if (done) return;
+          clearTimeout(timer);
+          timer=setTimeout(finish,120000);
+        },
+        onClose:finish,
+        onError:finish
+      }});
+      pending?.catch?.(finish);
+    } catch { finish(); }
+  });
+  return true;
+}
 // A placement owns its pause independently of SDK overlays and browser focus.
 // Never infer a reward from onClose, elapsed time or the return value.
 let videoActive=false;
@@ -168,6 +210,7 @@ function requestVideo(sdk) {
     clearTimeout(watchdog);
     try { send(result); }
     finally {
+      deferReplayAd();
       videoActive=false;
       updatePause();
     }
@@ -191,6 +234,8 @@ function requestVideo(sdk) {
 platform.then(sdk=>{
   if (!sdk) return;
   setLocale(sdk.environment?.i18n?.lang);
+  if (typeof sdk.adv?.showFullscreenAdv==="function")
+    window.runAwayReplay=()=>requestReplay(sdk);
   if (typeof sdk.adv?.showRewardedVideo==="function")
     window.runAwayVideo=()=>queueMicrotask(()=>requestVideo(sdk));
   sdk.on("game_api_pause",()=>{ overlay=true; updatePause(); });

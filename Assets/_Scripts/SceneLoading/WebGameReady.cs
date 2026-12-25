@@ -49,6 +49,9 @@ namespace Assets._Scripts.SceneLoading
         [UnityEngine.Scripting.Preserve]
         public void PremiumResult(string json) => GameControllers.GameShop.PremiumStore.Receive(json);
 
+        [UnityEngine.Scripting.Preserve]
+        public void ReplayReady(string _) => UI._2GameHUD.GameWinPanelView.ResumeReplay();
+
         private IEnumerator Start()
         {
             while (SceneManager.loadedSceneCount < SceneManager.sceneCountInBuildSettings ||

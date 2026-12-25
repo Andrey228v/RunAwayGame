@@ -13,6 +13,8 @@ namespace Assets._Scripts.ObjectsScripts.Points.CheckPoint
         private readonly CheckPointDictinaryModel _dictinaryModel;
         private readonly Dictionary<string, CheckPointView> _dictinaryView;
 
+        private readonly GameMVP.RunMetrics _metrics = new();
+        internal void RecordDeath() => _metrics.Death();
         private double? _startedAt;
         private int ElapsedMs => _startedAt is double start
             ? (int)Math.Clamp((Time.timeAsDouble - start) * 1000, 1, int.MaxValue) : 0;
@@ -94,11 +96,15 @@ namespace Assets._Scripts.ObjectsScripts.Points.CheckPoint
             CheckPointReached?.Invoke(position);
         }
 
-        public void ObjectActivateView(string id, bool status, Vector3 coords)
+        public void ObjectActivateView(string id, bool status, Vector3 coords) => Activate(id, status, coords, false);
+
+        private void Activate(string id, bool status, Vector3 coords, bool skipped)
         {
             if (_dictinaryModel.ObjectModelds.TryGetValue(id, out var model))
             {
                 if (status && id == "Ch1" && !model.IsActivate) _startedAt ??= Time.timeAsDouble;
+                if (status && !model.IsActivate && id.StartsWith("Ch") && int.TryParse(id.Substring(2), out int number))
+                    _metrics.Reach(number, skipped);
                 model.SetActivateStatus(status);
                 model.Take(coords);
             }
@@ -126,12 +132,13 @@ namespace Assets._Scripts.ObjectsScripts.Points.CheckPoint
             if (last == 0 || !_dictinaryView.TryGetValue("Ch" + (last + 1), out var next)) return false;
             // Keep the finish and trophy, but exclude assisted runs from the time leaderboard.
             _startedAt = null;
-            ObjectActivateView(next.Id, true, next.Spawn);
+            Activate(next.Id, true, next.Spawn, true);
             return true;
         }
 
         public void Finish(LevelData levelData)
         {
+            _metrics.Finish();
             int elapsed = ElapsedMs;
             if (elapsed > 0 && (levelData.BestRunMs == 0 || elapsed < levelData.BestRunMs))
                 levelData.BestRunMs = elapsed;
@@ -173,6 +180,13 @@ namespace Assets._Scripts.ObjectsScripts.Points.CheckPoint
 
         public void Load(LevelData levelData)
         {
+            int last = 0;
+            if (levelData?.CheckPoints != null)
+                foreach (var pair in levelData.CheckPoints)
+                    if (pair.Value?.IsActivated == true && _dictinaryView.ContainsKey(pair.Key) &&
+                        pair.Key.StartsWith("Ch") && int.TryParse(pair.Key.Substring(2), out int n))
+                        last = Mathf.Max(last, n);
+            _metrics.Begin(last);
             _startedAt = levelData != null && levelData.ActiveRunMs > 0 && levelData.HasActiveCheckpoint()
                 ? Time.timeAsDouble - levelData.ActiveRunMs / 1000d : (double?)null;
             if (levelData?.CheckPoints == null || levelData.CheckPoints.Count == 0)

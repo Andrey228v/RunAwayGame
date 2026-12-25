@@ -112,6 +112,30 @@ namespace Assets._Scripts.UI._2GameHUD
             IsVisible = false;
         }
 
-        private void ClickBackToGame() => OnButtonBackToGameClick?.Invoke(WindowType.InterfacePanel);
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")]
+        private static extern int RunAwayReplay();
+        private static GameWinPanelView _pendingReplay;
+
+        internal static void ResumeReplay()
+        {
+            var view = _pendingReplay;
+            _pendingReplay = null;
+            if (view && view.IsVisible) view.OnButtonBackToGameClick?.Invoke(WindowType.InterfacePanel);
+        }
+#endif
+        private void ClickBackToGame()
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if (_pendingReplay) return;
+            if (!_video || !_video.RequestedThisFinish)
+            {
+                _pendingReplay = this;
+                if (RunAwayReplay() != 0) return;
+                _pendingReplay = null;
+            }
+#endif
+            OnButtonBackToGameClick?.Invoke(WindowType.InterfacePanel);
+        }
     }
 }

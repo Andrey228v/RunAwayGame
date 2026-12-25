@@ -1,4 +1,8 @@
 mergeInto(LibraryManager.library, {
+  RunAwayTrack: function(action, from, target, deaths, ms, skipped, resumed, goal) {
+    if (window.runAwayTrack) window.runAwayTrack(UTF8ToString(action), from, target, deaths, ms, skipped, resumed, UTF8ToString(goal));
+  },
+  RunAwayReplay: function() { return window.runAwayReplay && window.runAwayReplay() ? 1 : 0; },
   RunAwayPremium: function(slot) { window.runAwayPremium(slot); },
   RunAwayHasVideo: function() { return window.runAwayVideo ? 1 : 0; },
   RunAwayShowVideo: function() { window.runAwayVideo(); },

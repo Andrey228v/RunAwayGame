@@ -78,7 +78,11 @@ namespace Assets._Scripts.EnteryPoints
             _checkPointsController.CheckPointReached -= OnCheckPointReached;
         }
 
-        private void OnDeath() => _windows.Attempts++;
+        private void OnDeath()
+        {
+            _windows.Attempts++;
+            _checkPointsController.RecordDeath();
+        }
 
         private bool Skip()
         {

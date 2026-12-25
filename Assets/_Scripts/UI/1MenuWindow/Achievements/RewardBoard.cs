@@ -39,7 +39,7 @@ namespace Assets._Scripts.UI._1MenuWindow.Achievements
         [SerializeField] private Row[] _rows;
         [SerializeField] private Sprite[] _icons;
         [SerializeField] private Sprite _normal, _ready, _done, _claim, _locked, _taken,
-            _active, _idle, _coin, _cup, _progress, _full;
+            _active, _idle, _coin, _progress, _full;
 
         private AchievmentsController _controller;
         private LanguageModel _language;
@@ -163,15 +163,11 @@ namespace Assets._Scripts.UI._1MenuWindow.Achievements
                 row.Fill.sprite = data.IsUnlock ? _full : _progress;
                 row.Fill.fillAmount = data.Progress;
                 row.Progress.text = data.CurrentValue + " / " + data.TargetValue;
-                row.Currency.sprite = goal.Coins > 0 ? _coin : _cup;
-                row.Amount.text = "+" + (goal.Coins > 0 ? goal.Coins : goal.Cups);
-                var extra = row.Prize.GetChild(2);
-                extra.gameObject.SetActive(goal.Coins > 0 && goal.Cups > 0);
-                if (extra.gameObject.activeSelf)
-                    extra.GetComponentInChildren<TMP_Text>().text = "+" + goal.Cups;
-                float y = goal.Coins > 0 && goal.Cups > 0 ? 37 : 0;
-                row.Currency.rectTransform.anchoredPosition = new Vector2(-60,y);
-                row.Amount.rectTransform.anchoredPosition = new Vector2(42,y);
+                row.Currency.sprite = _coin;
+                row.Amount.text = "+" + goal.Coins;
+                row.Prize.GetChild(2).gameObject.SetActive(false);
+                row.Currency.rectTransform.anchoredPosition = new Vector2(-60, 0);
+                row.Amount.rectTransform.anchoredPosition = new Vector2(42, 0);
                 row.Claim.interactable = claimable;
                 row.Claim.image.sprite = claimable ? _claim : data.IsUnlock ? _taken : _locked;
                 row.Action.text = claimable ? T("Забрать","Claim","Al") : data.IsUnlock
@@ -189,8 +185,7 @@ namespace Assets._Scripts.UI._1MenuWindow.Achievements
 
         private IEnumerator FloatPrize(Row row, AchievementGoal goal)
         {
-            _float.text = (goal.Coins > 0 ? "+" + goal.Coins + T(" монет"," coins"," altın") : "") +
-                (goal.Cups > 0 ? " +" + goal.Cups + T(goal.Cups == 1 ? " кубок" : " кубка",goal.Cups == 1 ? " cup" : " cups"," kupa") : "");
+            _float.text = "+" + goal.Coins + T(" монет"," coins"," altın");
             _float.gameObject.SetActive(true);
             var start = row.Panel.rectTransform.anchoredPosition + new Vector2(_portrait == true ? 188 : 420, _portrait == true ? -25 : 52);
             for (float t = 0; t < 1; t += Time.unscaledDeltaTime)

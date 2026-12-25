@@ -100,9 +100,12 @@ namespace Assets._Scripts.UI
             Refresh();
         }
 
+        internal bool RequestedThisFinish { get; private set; }
+
         internal void NewFinish()
         {
             if (_active == this) return;
+            RequestedThisFinish = false;
             _claimed = false;
             _status = null;
             Refresh();
@@ -128,6 +131,7 @@ namespace Assets._Scripts.UI
         private void Request()
         {
             if (!Available || _active || _claimed || _status != null || !_canClaim()) return;
+            if (_finish) RequestedThisFinish = true;
             _active = this;
             Refresh();
 #if UNITY_WEBGL && !UNITY_EDITOR
